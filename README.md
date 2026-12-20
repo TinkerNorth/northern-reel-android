@@ -95,8 +95,11 @@ when reusing files.
 ## Install
 
 - **From Google Play**, once Northern Reel is listed there: Google Play
-  installs and updates it on Google TV, Android TV, phones and tablets, and
-  tips go through Google Play.
+  installs and updates it on Google TV and Android TV, and tips go
+  through Google Play. Google Play signs its build with its own key, not
+  the GitHub APK's, so to switch between the two, uninstall the one you
+  have first. Uninstalling deletes a paused trivia and, unless Android's
+  backup brings them back, your settings.
 - **From GitHub Releases**: download
   [`trivia.apk`](https://github.com/TinkerNorth/northern-reel-android/releases/latest/download/trivia.apk)
   from the latest release. On a phone, open it and allow your browser to
