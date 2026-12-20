@@ -1,6 +1,6 @@
 # Trivia Android: privacy policy
 
-**Effective date:** 2026-11-29.
+**Effective date:** 2026-12-19.
 **Hosted copy:** [`https://trivia.tinkernorth.com/privacy/`](https://trivia.tinkernorth.com/privacy/).
 The hosted copy at that URL is the canonical version; this file mirrors it
 in the repository so the code and the policy ship together. Google Play
@@ -93,10 +93,10 @@ the app then cuts the person out on the device, with on-device image
 segmentation, and keeps the result on the device.
 
 **The default server.** TinkerNorth serves `trivia.tinkernorth.com` as
-static files from Amazon Web Services (Amazon S3, delivered through
-Amazon CloudFront) with access logging turned off, so we keep no record of
-these requests. Amazon processes your IP address to deliver the files,
-under the [AWS Privacy Notice](https://aws.amazon.com/privacy/).
+static files from GitHub Pages. TinkerNorth keeps no record of these
+requests. GitHub processes your IP address to deliver the files and
+protect its service, under the
+[GitHub General Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
 **Another server.** The address in Settings determines where the app first
 asks for the list. The operator of each host named in the list, a pack or
@@ -279,14 +279,14 @@ through a window flag, which needs no permission.
   and session records on our behalf. We are the data controller; Google
   is the processor. See Google's
   [Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms).
-- **Amazon Web Services** hosts the default trivia server and delivers its
-  files on our behalf (section 2.2).
 - **Google Play** handles tips in the Google Play build under Google's own
   policies (section 2.4).
-- **GitHub, Inc.** receives the update check described in **section 2.5**
-  from the GitHub build: a plain HTTPS request carrying your IP address and
-  a `User-Agent` header, nothing else. GitHub is not our processor for it;
-  its own privacy statement applies, and you can turn the check off.
+- **GitHub, Inc.** hosts the default trivia server on GitHub Pages
+  (section 2.2) and, in the GitHub build, receives the update check
+  described in **section 2.5**: plain HTTPS requests carrying your IP
+  address and a `User-Agent` header, nothing else. GitHub processes those
+  requests under its own privacy statement; you can choose another trivia
+  server and turn the update check off in Settings.
 - **Another trivia server** that you enter in Settings receives the
   requests described in section 2.2. Its operator is not our processor,
   and its own privacy policy applies.
@@ -336,8 +336,8 @@ delete it.
 ## 7. International transfers
 
 Crash reports may be processed in Google data centres outside your
-country of residence, and the default trivia server may answer from an
-Amazon data centre outside it. Both companies publish the transfer
+country of residence, and the default trivia server may answer from a
+GitHub Pages edge server outside it. Both companies publish the transfer
 mechanisms they rely on (Standard Contractual Clauses and the like) in
 the terms linked above.
 
