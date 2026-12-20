@@ -3,7 +3,7 @@ Northern Reel convierte tu televisor con Android TV o Google TV en un concurso d
 CÓMO FUNCIONA EN TU TELEVISOR
 
 • Abre Northern Reel, elige uno o más paquetes e indica cuánto falta para la película (o juega el paquete completo).
-• Juega sin conexión con el paquete incluido o explora paquetes temáticos desde trivia.tinkernorth.com o tu propio servidor.
+• Juega sin conexión con el paquete incluido o explora paquetes temáticos desde northern-reel.tinkernorth.com o tu propio servidor.
 • Northern Reel descarga imágenes, fuentes y música e inicia la presentación automáticamente.
 • Pausa, salta o retrocede con la cruceta o las teclas multimedia del mando.
 • Pausa a mitad y retoma exactamente donde lo dejaste más tarde, incluso tras cerrar la app.
@@ -32,7 +32,7 @@ HAZ TU PROPIO SHOW
 
 TEN TU PROPIO SERVIDOR
 
-Northern Reel carga paquetes desde trivia.tinkernorth.com o cualquier servidor HTTPS configurado en Ajustes. Un servidor de trivia es solo una carpeta de archivos estáticos: lista de paquetes, paquetes, imágenes, fuentes y música. El formato, el servidor de ejemplo y el verificador son públicos y gratuitos.
+Northern Reel carga paquetes desde northern-reel.tinkernorth.com o cualquier servidor HTTPS configurado en Ajustes. Un servidor de trivia es solo una carpeta de archivos estáticos: lista de paquetes, paquetes, imágenes, fuentes y música. El formato, el servidor de ejemplo y el verificador son públicos y gratuitos.
 
 PRIVACIDAD
 
@@ -40,4 +40,4 @@ Northern Reel descarga paquetes desde el servidor elegido. Las credenciales de b
 
 PARA EXPERIMENTADORES
 
-Northern Reel es gratis y de código abierto bajo la LGPL-3.0. Código fuente, API de contenido y política de seguridad en GitHub: github.com/TinkerNorth/trivia-android.
+Northern Reel es gratis y de código abierto bajo la LGPL-3.0. Código fuente, API de contenido y política de seguridad en GitHub: github.com/TinkerNorth/northern-reel-android.

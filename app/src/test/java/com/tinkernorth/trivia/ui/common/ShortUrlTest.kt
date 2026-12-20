@@ -9,9 +9,12 @@ import org.junit.Test
 class ShortUrlTest {
     @Test
     fun `a web address loses its scheme and its closing slash`() {
-        assertEquals("trivia.tinkernorth.com", shortUrlOf("https://trivia.tinkernorth.com"))
-        assertEquals("trivia.tinkernorth.com/privacy", shortUrlOf("https://trivia.tinkernorth.com/privacy/"))
-        assertEquals("github.com/TinkerNorth/trivia-android", shortUrlOf("https://github.com/TinkerNorth/trivia-android"))
+        assertEquals("northern-reel.tinkernorth.com", shortUrlOf("https://northern-reel.tinkernorth.com"))
+        assertEquals("northern-reel.tinkernorth.com/privacy", shortUrlOf("https://northern-reel.tinkernorth.com/privacy/"))
+        assertEquals(
+            "github.com/TinkerNorth/northern-reel-android",
+            shortUrlOf("https://github.com/TinkerNorth/northern-reel-android"),
+        )
         assertEquals("127.0.0.1:8787", shortUrlOf("http://127.0.0.1:8787/"))
     }
 

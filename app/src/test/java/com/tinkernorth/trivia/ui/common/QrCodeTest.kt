@@ -75,8 +75,8 @@ class QrCodeTest {
 
     @Test
     fun `a code whose best scoring mask a scanner cannot find is drawn with a mask it can`() {
-        assertThrows(NotFoundException::class.java) { detect(encoderChoiceOf(SOURCE), modulePx = 6) }
-        assertEquals(SOURCE, detect(qrModulesOf(SOURCE), modulePx = 6))
+        assertThrows(NotFoundException::class.java) { detect(encoderChoiceOf(UNSCANNABLE_PREFERRED_MASK), modulePx = 6) }
+        assertEquals(UNSCANNABLE_PREFERRED_MASK, detect(qrModulesOf(UNSCANNABLE_PREFERRED_MASK), modulePx = 6))
     }
 
     @Test
@@ -151,8 +151,11 @@ class QrCodeTest {
     }
 
     private companion object {
-        const val PRIVACY = "https://trivia.tinkernorth.com/privacy/"
-        const val SOURCE = "https://github.com/TinkerNorth/trivia-android"
+        const val PRIVACY = "https://northern-reel.tinkernorth.com/privacy/"
+        const val SOURCE = "https://github.com/TinkerNorth/northern-reel-android"
+
+        // A URL whose ZXing best-scoring mask cannot be located by QRCodeReader at 6 px.
+        const val UNSCANNABLE_PREFERRED_MASK = "https://example.com/p/4884"
 
         // The GitHub build's ways to leave a tip and the page that lists them, which a TV shows as codes.
         val SUPPORT_PAGES =

@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateMachineTest {
-    private val notes = "https://github.com/TinkerNorth/trivia-android/releases/tag/2.1.0"
+    private val notes = "https://github.com/TinkerNorth/northern-reel-android/releases/tag/2.1.0"
 
     private fun status(
         phase: UpdatePhase = UpdatePhase.Idle,

@@ -101,7 +101,7 @@ class PackListViewModel internal constructor(
         replace.value = null
     }
 
-    /** Switches to trivia.tinkernorth.com, whose packs then load by themselves. */
+    /** Switches to northern-reel.tinkernorth.com, whose packs then load by themselves. */
     fun useDefaultServer() = servers.resetToDefault()
 
     private fun playable(show: ShowRequest): Pair<PackEntry, Catalog>? {

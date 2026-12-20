@@ -25,7 +25,7 @@ media server.
 ## Network access
 
 Northern Reel fetches curated open-source movie trivia packs from its
-default server, `https://trivia.tinkernorth.com`, and also includes an
+default server, `https://northern-reel.tinkernorth.com`, and also includes an
 offline built-in pack (`Movie night mix`) so first launch works even without
 a network connection. Nothing else needs to be set up.
 
@@ -38,7 +38,7 @@ a network connection. Nothing else needs to be set up.
    Connections immediately.)
 3. On **Home**, *Start trivia* has initial focus, with the **Trivia
    packs** shelf below it (*All movie trivia*, *Halloween movie night*,
-   *Christmas movie night* from `trivia.tinkernorth.com`, plus the
+   *Christmas movie night* from `northern-reel.tinkernorth.com`, plus the
    included offline pack). Top-bar navigation offers *Connections*,
    *Settings*, and *Support*.
 4. Press Select on *Start trivia* (or on any pack card) to open **Show
@@ -114,7 +114,7 @@ trivia play:
 
 ## Content
 
-Default packs on `https://trivia.tinkernorth.com` contain family-friendly
+Default packs on `https://northern-reel.tinkernorth.com` contain family-friendly
 movie trivia with verified Wikimedia Commons open-source photography,
 SIL OFL typography, Lucide icons, and CC BY 4.0 music. The host can also
 enter a custom HTTPS trivia server in Settings ([`CONTENT_RATING.md`](CONTENT_RATING.md)).
@@ -122,12 +122,12 @@ enter a custom HTTPS trivia server in Settings ([`CONTENT_RATING.md`](CONTENT_RA
 ## Privacy summary
 
 Detailed in `PRIVACY.md`
-(https://github.com/TinkerNorth/trivia-android/blob/main/PRIVACY.md) and
-hosted at `https://trivia.tinkernorth.com/privacy/`.
+(https://github.com/TinkerNorth/northern-reel-android/blob/main/PRIVACY.md) and
+hosted at `https://northern-reel.tinkernorth.com/privacy/`.
 
 - No ads, no accounts, no advertising ID. Firebase Analytics is not in
   the build.
-- Requests to `trivia.tinkernorth.com` (hosted as static files on GitHub
+- Requests to `northern-reel.tinkernorth.com` (hosted as static files on GitHub
   Pages) carry no user identifiers.
 - Optional movie-source credentials stay on-device in private storage
   excluded from cloud backup and are never sent to TinkerNorth.

@@ -23,7 +23,7 @@ data class ServerState(
     val address: String,
     val catalogUrl: String,
 ) {
-    /** True for trivia.tinkernorth.com, however it was typed. */
+    /** True for northern-reel.tinkernorth.com, however it was typed. */
     val isDefault: Boolean get() = catalogUrl == DEFAULT_SERVER.catalogUrl
 }
 

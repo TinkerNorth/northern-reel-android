@@ -44,7 +44,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXPECTED_FILE = REPO_ROOT / "api" / "fixtures" / "expected.json"
-USER_AGENT = "Trivia/check (Python; +https://github.com/TinkerNorth/trivia-android)"
+USER_AGENT = "NorthernReel/check (Python; +https://github.com/TinkerNorth/northern-reel-android)"
 TIMEOUT_SECONDS = 15
 
 # docs/api.md, "Limits". 1 MB is 1,048,576 bytes.

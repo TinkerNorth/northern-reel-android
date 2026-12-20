@@ -12,7 +12,7 @@
     <!-- Ce que paie un pourboire : un titre, puis un paragraphe par raison, qui commence par ce dont il
          s'agit. -->
     <string name="donate_why_title">Ce que votre soutien finance</string>
-    <string name="donate_why_hosting">Hébergement. trivia.tinkernorth.com sert chaque question, image et chanson, et tinkernorth.com héberge le reste. AWS n\'est pas gratuit, même à notre échelle de trafic.</string>
+    <string name="donate_why_hosting">Hébergement. northern-reel.tinkernorth.com sert chaque question, image et chanson, et tinkernorth.com héberge le reste. AWS n\'est pas gratuit, même à notre échelle de trafic.</string>
     <string name="donate_why_play">Frais de développeur Google Play. 25 $ uniques plus le temps nécessaire pour garder la fiche Play conforme à chaque nouvelle vague de règles.</string>
     <string name="donate_why_time">Le temps. Réponse honnête\u00A0: la majeure partie. Northern Reel est un projet du soir et du week-end. Votre soutien me permet de dire «\u00A0oui\u00A0» à y travailler plutôt que d\'accepter des contrats supplémentaires.</string>
     <!-- Le rappel de soutien (view_donate_pill.xml) du menu principal : le titre au-dessus de la demande

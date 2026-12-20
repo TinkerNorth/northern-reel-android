@@ -106,7 +106,7 @@ class ContentDownloadIntegrationTest {
         client.fetchDocument(url(CATALOG_PATH), MAX_DOCUMENT_BYTES)
 
         val request = server.takeRequest()
-        val userAgent = "NorthernReel/${BuildConfig.VERSION_NAME} (Android; +https://github.com/TinkerNorth/trivia-android)"
+        val userAgent = "NorthernReel/${BuildConfig.VERSION_NAME} (Android; +https://github.com/TinkerNorth/northern-reel-android)"
         assertEquals(userAgent, request.headers["User-Agent"])
         // Android's stack asks for gzip on its own unless the request says otherwise.
         assertEquals("identity", request.headers["Accept-Encoding"])

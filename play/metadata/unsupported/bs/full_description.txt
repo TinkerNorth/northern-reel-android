@@ -3,7 +3,7 @@ Northern Reel pretvara vaš Android TV ili Google TV u kviz za filmsku večer. O
 KAKO RADI NA VAŠEM TELEVIZORU
 
 • Otvorite aplikaciju Northern Reel, odaberite jedan ili više paketa i postavite vrijeme do početka filma (ili igrajte cijeli paket).
-• Igrajte offline uz uključeni paket ili istražite tematske pakete na trivia.tinkernorth.com ili vlastitom serveru.
+• Igrajte offline uz uključeni paket ili istražite tematske pakete na northern-reel.tinkernorth.com ili vlastitom serveru.
 • Northern Reel preuzima slike, fontove i muziku te automatski pokreće prikazivanje.
 • Pauzirajte, preskočite ili se vratite strelicama ili medijskim tipkama daljinskog upravljača.
 • Prekinite usred kviza i nastavite tačno gdje ste stali kasnije, čak i nakon zatvaranja aplikacije.
@@ -32,7 +32,7 @@ PRILAGODITE KVIZ SEBI
 
 POKRENITE VLASTITI SERVER
 
-Northern Reel učitava pakete s trivia.tinkernorth.com ili s bilo kojeg HTTPS servera u postavkama. Server za kviz je samo folder sa statičnim datotekama: katalog, paketi, slike, fontovi i muzika. Format, primjer servera i alat za provjeru javni su i besplatni.
+Northern Reel učitava pakete s northern-reel.tinkernorth.com ili s bilo kojeg HTTPS servera u postavkama. Server za kviz je samo folder sa statičnim datotekama: katalog, paketi, slike, fontovi i muzika. Format, primjer servera i alat za provjeru javni su i besplatni.
 
 PRIVATNOST
 
@@ -40,4 +40,4 @@ Northern Reel preuzima pakete s odabranog servera. Podaci za opcionalne filmske 
 
 ZA ENTUZIJASTE
 
-Northern Reel je besplatan i otvorenog koda pod licencom LGPL-3.0. Izvorni kod, API za sadržaj i sigurnosna politika javni su na GitHubu: github.com/TinkerNorth/trivia-android.
+Northern Reel je besplatan i otvorenog koda pod licencom LGPL-3.0. Izvorni kod, API za sadržaj i sigurnosna politika javni su na GitHubu: github.com/TinkerNorth/northern-reel-android.

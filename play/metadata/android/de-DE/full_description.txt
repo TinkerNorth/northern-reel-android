@@ -3,7 +3,7 @@ Northern Reel macht deinen Fernseher mit Android TV oder Google TV zur Quizshow 
 SO FUNKTIONIERT ES AUF DEM FERNSEHER
 
 • Öffne Northern Reel, wähle ein oder mehrere Pakete und stelle die Zeit bis zum Filmstart ein (oder spiele das ganze Paket).
-• Spiele das mitgelieferte Paket offline oder entdecke Themenpakete von trivia.tinkernorth.com oder deinem eigenen Server.
+• Spiele das mitgelieferte Paket offline oder entdecke Themenpakete von northern-reel.tinkernorth.com oder deinem eigenen Server.
 • Northern Reel lädt Bilder, Schriften und Musik herunter und startet die Diashow automatisch.
 • Mit dem Steuerkreuz oder den Medientasten deiner Fernbedienung kannst du pausieren, überspringen oder zurückgehen.
 • Unterbrich das Quiz und mach später an derselben Stelle weiter, auch nach dem Schließen der App.
@@ -32,7 +32,7 @@ MACH ES ZU DEINER SHOW
 
 BETREIBE DEINEN EIGENEN SERVER
 
-Northern Reel lädt Pakete von trivia.tinkernorth.com oder jedem HTTPS-Server aus den Einstellungen. Ein Quiz-Server ist nur ein Ordner mit statischen Dateien: Paketliste, Pakete, Bilder, Schriften und Musik. Das Format, ein Beispielserver und ein Prüfprogramm sind öffentlich und frei nutzbar.
+Northern Reel lädt Pakete von northern-reel.tinkernorth.com oder jedem HTTPS-Server aus den Einstellungen. Ein Quiz-Server ist nur ein Ordner mit statischen Dateien: Paketliste, Pakete, Bilder, Schriften und Musik. Das Format, ein Beispielserver und ein Prüfprogramm sind öffentlich und frei nutzbar.
 
 DATENSCHUTZ
 
@@ -40,4 +40,4 @@ Northern Reel lädt Pakete vom gewählten Server. Zugangsdaten optionaler Filmqu
 
 FÜR BASTLER
 
-Northern Reel ist kostenlos und Open Source unter der LGPL-3.0. Quellcode, Inhalts-API und Sicherheitsrichtlinie sind öffentlich auf GitHub unter github.com/TinkerNorth/trivia-android.
+Northern Reel ist kostenlos und Open Source unter der LGPL-3.0. Quellcode, Inhalts-API und Sicherheitsrichtlinie sind öffentlich auf GitHub unter github.com/TinkerNorth/northern-reel-android.

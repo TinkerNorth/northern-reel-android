@@ -14,7 +14,7 @@ import org.junit.Test
 class UpdateManifestTest {
     private val sha = "a".repeat(64)
     private val apkUrl = ASSET_URL_PREFIX + "2.1.0/trivia.apk"
-    private val notesUrl = "https://github.com/TinkerNorth/trivia-android/releases/tag/2.1.0"
+    private val notesUrl = "https://github.com/TinkerNorth/northern-reel-android/releases/tag/2.1.0"
 
     private fun asset(
         url: String = apkUrl,
@@ -34,7 +34,7 @@ class UpdateManifestTest {
         val root =
             mutableMapOf<String, JsonElement>(
                 "schema" to JsonPrimitive(1),
-                "product" to JsonPrimitive("trivia-android"),
+                "product" to JsonPrimitive("northern-reel-android"),
                 "version" to JsonPrimitive("2.1.0"),
                 "channel" to JsonPrimitive("stable"),
                 "publishedAt" to JsonPrimitive("2026-09-21T00:00:00Z"),
@@ -106,11 +106,13 @@ class UpdateManifestTest {
         assertEquals(ManifestError.MissingApkAsset, rejection(body { it.remove("assets") }))
         assertEquals(
             ManifestError.BadAssetUrl,
-            rejection(body(asset(url = "http://github.com/TinkerNorth/trivia-android/releases/download/2.1.0/trivia.apk"))),
+            rejection(body(asset(url = "http://github.com/TinkerNorth/northern-reel-android/releases/download/2.1.0/trivia.apk"))),
         )
         assertEquals(
             ManifestError.BadAssetUrl,
-            rejection(body(asset(url = "https://github.com.evil.example/TinkerNorth/trivia-android/releases/download/2.1.0/trivia.apk"))),
+            rejection(
+                body(asset(url = "https://github.com.evil.example/TinkerNorth/northern-reel-android/releases/download/2.1.0/trivia.apk")),
+            ),
         )
         assertEquals(
             ManifestError.BadAssetUrl,

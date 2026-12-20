@@ -5,15 +5,15 @@ for running it in Play Console: the text, graphics and release notes that
 the release workflow uploads, the answers to Play Console's forms, and the
 product catalog of the tip jar.
 
-> **No Play upload until `trivia.tinkernorth.com` serves real packs and
+> **No Play upload until `northern-reel.tinkernorth.com` serves real packs and
 > the privacy page.** Everything Northern Reel shows comes from its default
 > server. Play's pre-launch report and the TV review both open the app,
 > and an app whose pack list can only say that the server cannot be
 > reached fails Play's minimum functionality policy. The privacy policy
-> URL Play Console asks for, `https://trivia.tinkernorth.com/privacy/`,
+> URL Play Console asks for, `https://northern-reel.tinkernorth.com/privacy/`,
 > has to answer too, and what `PRIVACY.md` says about that server (static
 > files, access logging off) has to be true. Check the server first:
-> `python3 scripts/check_trivia_server.py https://trivia.tinkernorth.com`.
+> `python3 scripts/check_trivia_server.py https://northern-reel.tinkernorth.com`.
 
 ## Structure
 
@@ -305,7 +305,7 @@ In this order:
    then `play-products.yml`, first as a dry run.
 8. **Android TV:** the opt-in above.
 9. **App content:** the privacy policy URL
-   (`https://trivia.tinkernorth.com/privacy/`); ads: none; app access:
+   (`https://northern-reel.tinkernorth.com/privacy/`); ads: none; app access:
    everything works without an account; target audience
    ([`TARGET_AUDIENCE.md`](TARGET_AUDIENCE.md)); content rating
    ([`CONTENT_RATING.md`](CONTENT_RATING.md)); Data safety
@@ -322,7 +322,7 @@ In this order:
 
 ## Privacy policy
 
-The hosted copy at `https://trivia.tinkernorth.com/privacy/` is the
+The hosted copy at `https://northern-reel.tinkernorth.com/privacy/` is the
 canonical policy; [`PRIVACY.md`](../PRIVACY.md) at the repository root
 mirrors it. Paste the hosted URL into Play Console's privacy policy field
 on the *App content* page.

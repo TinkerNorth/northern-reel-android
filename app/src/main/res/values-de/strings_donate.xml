@@ -11,7 +11,7 @@
 
     <!-- Was ein Trinkgeld bezahlt: ein Titel, dann ein Absatz je Grund, der jeweils mit dem Grund beginnt. -->
     <string name="donate_why_title">Was deine Unterstützung bezahlt</string>
-    <string name="donate_why_hosting">Hosting. trivia.tinkernorth.com liefert jede Frage, jedes Bild und jeden Song aus, und tinkernorth.com hostet den Rest. AWS ist nicht kostenlos, auch nicht bei unserem Traffic-Volumen.</string>
+    <string name="donate_why_hosting">Hosting. northern-reel.tinkernorth.com liefert jede Frage, jedes Bild und jeden Song aus, und tinkernorth.com hostet den Rest. AWS ist nicht kostenlos, auch nicht bei unserem Traffic-Volumen.</string>
     <string name="donate_why_play">Google-Play-Entwicklergebühr. Eine einmalige Gebühr von 25 $ plus die Zeit, die nötig ist, um den Play-Eintrag mit jeder neuen Richtlinienrunde konform zu halten.</string>
     <string name="donate_why_time">Zeit. Ehrliche Antwort: das meiste davon. Northern Reel ist ein Abend- und Wochenend-Projekt. Deine Unterstützung erlaubt mir, „ja“ zur Arbeit daran zu sagen, statt zusätzliches Consulting anzunehmen.</string>
     <!-- Die Erinnerung an die Unterstützung (view_donate_pill.xml) im Hauptmenü: die Überschrift über der

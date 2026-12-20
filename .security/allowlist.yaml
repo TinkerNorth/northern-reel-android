@@ -1,4 +1,4 @@
-# Vulnerability allowlist for trivia-android.
+# Vulnerability allowlist for northern-reel-android.
 #
 # Each entry MUST have all four fields. Any entry past `expires` fails CI
 # (see the allowlist-expiry job in the shared _security.yml workflow).

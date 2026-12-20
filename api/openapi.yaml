@@ -20,9 +20,9 @@ jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 security: []
 externalDocs:
     description: The contract in prose (docs/api.md)
-    url: https://github.com/TinkerNorth/trivia-android/blob/main/docs/api.md
+    url: https://github.com/TinkerNorth/northern-reel-android/blob/main/docs/api.md
 servers:
-    - url: https://trivia.tinkernorth.com
+    - url: https://northern-reel.tinkernorth.com
       description: The default server.
     - url: http://127.0.0.1:8787
       description: The sample server on a developer's machine (scripts/serve_sample_api.py). Debug builds only.
@@ -136,10 +136,10 @@ components:
         UserAgent:
             name: User-Agent
             in: header
-            description: Trivia/<version> (Android; +https://github.com/TinkerNorth/trivia-android)
+            description: NorthernReel/<version> (Android; +https://github.com/TinkerNorth/northern-reel-android)
             schema:
                 type: string
-            example: Trivia/1.0.0 (Android; +https://github.com/TinkerNorth/trivia-android)
+            example: NorthernReel/1.0.0 (Android; +https://github.com/TinkerNorth/northern-reel-android)
         AcceptEncoding:
             name: Accept-Encoding
             in: header

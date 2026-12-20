@@ -101,7 +101,7 @@ Every other category:
   Catalogs, packs and redirects may point to other hosts. Each host sees
   the IP address and the requested URL, including any supplied query.
   The app adds no identifier or query parameter. TinkerNorth publishes
-  `trivia.tinkernorth.com` as static files on GitHub Pages, receives no
+  `northern-reel.tinkernorth.com` as static files on GitHub Pages, receives no
   server access logs from GitHub, and keeps no record of these requests.
   A custom trivia server the user enters is one they chose.
 - **Optional movie library connections.** Movie connections (Jellyfin,
@@ -167,6 +167,6 @@ Update the form, and `PRIVACY.md` with it, whenever:
 
 ## Privacy policy
 
-The hosted copy at `https://trivia.tinkernorth.com/privacy/` is the
+The hosted copy at `https://northern-reel.tinkernorth.com/privacy/` is the
 canonical version and the URL Play Console points at; `PRIVACY.md` at
 the repository root mirrors it.

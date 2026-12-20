@@ -1,6 +1,6 @@
 name: Security
 
-# Security gates for trivia-android on every push, pull request and week.
+# Security gates for northern-reel-android on every push, pull request and week.
 # Pulls the shared jobs from this repo's local copy of `_security.yml`
 # (action-pin lint, allowlist expiry, OSV-Scanner, dependency review,
 # gitleaks). CodeQL lives in codeql.yml.

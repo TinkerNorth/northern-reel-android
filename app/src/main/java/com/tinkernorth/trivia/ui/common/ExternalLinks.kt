@@ -82,7 +82,7 @@ private fun canResolveExternalIntent(
 
 /**
  * [url] the short way people read a web address out and type it: without its scheme and without a
- * closing slash ("trivia.tinkernorth.com/privacy").
+ * closing slash ("northern-reel.tinkernorth.com/privacy").
  */
 fun shortUrlOf(url: String): String {
     val scheme = SCHEME.find(url)?.value.orEmpty()

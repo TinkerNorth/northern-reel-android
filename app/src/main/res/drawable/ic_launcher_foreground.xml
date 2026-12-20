@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by scripts/render_brand_assets.py: change the script and run it again.
-     The Northern Reel master mark on the adaptive icon's 108dp canvas: canonical TinkerNorth /
+     The Northern Reel master mark on the adaptive icon's 108dp canvas: intact TinkerNorth /
      Dish / Satellite flared rounded gear and halo-split inner ring in @color/tn_logo
-     (#8FCFE3), sculptural geometric question mark with faceted north-arrowhead dot and
+     (#8FCFE3), flowing wavy 35mm film strip with centered faceted north-compass arrowhead and
      @color/tn_logo_highlight (#CCE9F2). The gear spans 61.5dp inside Android's 66dp safe
      zone. Theme.App.Starting renders this layer directly on the splash screen. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -21,29 +21,46 @@
             android:strokeLineJoin="round"
             android:strokeWidth="10" />
         <path
-            android:pathData="M145.705,64.292A58,58 0 0,1 121.727,153.777"
+            android:pathData="M47.56,75.21A58,58 0 0,1 145.58,64.14"
             android:strokeColor="@color/tn_logo"
             android:strokeLineCap="butt"
             android:strokeWidth="10" />
         <path
-            android:pathData="M78.273,153.777A58,58 0 0,1 54.295,64.292"
+            android:pathData="M152.44,124.79A58,58 0 0,1 54.42,135.86"
             android:strokeColor="@color/tn_logo"
             android:strokeLineCap="butt"
             android:strokeWidth="10" />
         <path
             android:fillColor="@color/tn_logo"
-            android:pathData="M62,67C62,43 78,31 101,31C124,31 139,44 139,64C139,81 128,91.5 117.5,98.5C112,102.5 110.5,107 110.5,115.5L110.5,121.5Q110.5,124.5 107.5,124.5L92.5,124.5Q89.5,124.5 89.5,121.5L89.5,113.5C89.5,100 95.5,92 105.5,85C113.5,79.5 118,73.5 118,64.5C118,54.5 111,48.5 101,48.5C90,48.5 83,55.5 83,67Q83,70 80,70L65,70Q62,70 62,67Z" />
+            android:fillType="evenOdd"
+            android:pathData="M52,81.8C67.1,86.7 82.6,81 96.7,76L91.8,89.9C87.5,91.3 83.2,92.7 78.8,93.7L84.2,117.5L83.4,118.4Q86.2,121.0 89.2,119.4L100.0,113.8L109.2,118.5L113.2,120.7C90,129.5 64.4,135.3 40,127.8ZM54.5,94.8C61,96.1 67.7,96.3 74.3,95.2L77.9,118.1C68.7,119.6 59.3,119.4 50.2,117.6ZM58.3,89L64.8,89.5L64.5,93.7L57.9,93.2ZM55.7,120.9L62.2,121.4L61.9,125.6L55.3,125.1ZM68.2,89.4L74.7,88.6L75.2,92.8L68.7,93.6ZM72.1,121.2L78.7,120.4L79.2,124.5L72.7,125.3ZM78.9,87.6L85.3,85.9L86.4,89.9L80.1,91.7ZM87.6,118.4L94,116.6L95.1,120.7L88.8,122.5Z" />
         <path
             android:fillColor="@color/tn_logo"
-            android:pathData="M100,131.5L115.5,165.5L100,158L84.5,165.5Z"
+            android:fillType="evenOdd"
+            android:pathData="M102.6,74.1C121,67.9 141.2,66.8 160,72.2L148,118.2C139.7,115.8 130.7,115.7 122.4,118L121.2,106.3L115.8,82.5C112.7,83.2 109.6,84.1 106.5,85ZM122.1,81.9C131.3,80.4 140.7,80.6 149.8,82.4L145.5,105.2C139,103.9 132.3,103.7 125.7,104.8ZM104.9,79.3L111.2,77.5L112.4,81.6L106,83.4ZM113.6,110.1L119.9,108.3L121.1,112.4L114.7,114.1ZM120.8,75.5L127.3,74.7L127.9,78.8L121.3,79.6ZM124.8,107.2L131.3,106.4L131.8,110.6L125.3,111.4ZM138.1,74.4L144.7,74.9L144.3,79.1L137.8,78.6ZM135.5,106.3L142.1,106.8L141.7,111L135.2,110.5Z" />
+        <path
+            android:fillColor="@color/tn_logo"
+            android:pathData="M100,78L113.5,116L100,109.5L86.5,116Z"
             android:strokeColor="@color/tn_logo"
             android:strokeLineJoin="round"
-            android:strokeWidth="2" />
+            android:strokeWidth="1.8" />
+        <path
+            android:pathData="M54.2,86.2C68.5,90 83,84.8 96.5,80.1"
+            android:strokeColor="@color/tn_logo_highlight"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.9" />
+        <path
+            android:pathData="M105.3,77.2C121.1,72.2 138.2,70.9 154.4,74.7"
+            android:strokeColor="@color/tn_logo_highlight"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.9" />
+        <path
+            android:pathData="M45.6,125.3C67.5,130.9 90,125.2 110.7,117.5M122.6,114C130.2,112.1 138.2,112 145.8,113.8"
+            android:strokeColor="@color/tn_logo_highlight"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.9" />
         <path
             android:fillColor="@color/tn_logo_highlight"
-            android:pathData="M69,64C69,47.5 82,37.5 101,37.5C120,37.5 132,48 132,64C132,78 122.5,86.5 113.5,92.5C106,97.5 103.5,103 103.5,113.5L103.5,118.5L96.5,118.5L96.5,112.5C96.5,100 101.5,93 110,87C118.5,81 124.5,74.5 124.5,64C124.5,51 115,43.5 101,43.5C86.5,43.5 76,51.5 76,64Z" />
-        <path
-            android:fillColor="@color/tn_logo_highlight"
-            android:pathData="M100,136L100,155.5L88.5,161Z" />
+            android:pathData="M100,83L100,106.5L90.5,111.5Z" />
     </group>
 </vector>

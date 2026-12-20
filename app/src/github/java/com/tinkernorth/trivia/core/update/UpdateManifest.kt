@@ -17,10 +17,10 @@ import kotlinx.serialization.json.doubleOrNull
 
 // The permalink the app fetches (GitHub's Latest pointer; no api.github.com)
 // and the only prefix a manifest asset URL may carry.
-const val LATEST_MANIFEST_URL = "https://github.com/TinkerNorth/trivia-android/releases/latest/download/latest.json"
-const val ASSET_URL_PREFIX = "https://github.com/TinkerNorth/trivia-android/releases/download/"
+const val LATEST_MANIFEST_URL = "https://github.com/TinkerNorth/northern-reel-android/releases/latest/download/latest.json"
+const val ASSET_URL_PREFIX = "https://github.com/TinkerNorth/northern-reel-android/releases/download/"
 const val APK_ASSET_NAME = "trivia.apk"
-const val MANIFEST_PRODUCT = "trivia-android"
+const val MANIFEST_PRODUCT = "northern-reel-android"
 const val MANIFEST_CHANNEL = "stable"
 
 // Caps: the body is size-checked BEFORE the JSON parse (a captive portal's
@@ -33,7 +33,7 @@ enum class ManifestError {
     Oversize, // body > 64 KiB before parsing
     BadJson, // unparseable, or the root is not an object (portal HTML)
     UnsupportedSchema, // schema != 1 (greater = newer client required)
-    WrongProduct, // product != "trivia-android"
+    WrongProduct, // product != "northern-reel-android"
     WrongChannel, // channel != "stable"
     BadVersion, // version not strict M.m.p
     BadMinimum, // minimumSupportedVersion malformed or > version
@@ -55,7 +55,7 @@ data class UpdateManifest(
     val publishedAt: String, // display only, NEVER ordering
     val apkAsset: UpdateAsset, // the trivia.apk entry (required)
 ) {
-    val downloadUrl: String get() = "https://github.com/TinkerNorth/trivia-android/releases/tag/$version"
+    val downloadUrl: String get() = "https://github.com/TinkerNorth/northern-reel-android/releases/tag/$version"
 }
 
 sealed interface ParsedManifest {

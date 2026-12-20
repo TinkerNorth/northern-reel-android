@@ -26,7 +26,7 @@ library behind every line.
 
 **Why we declare it:** Northern Reel plays packs from a trivia server. It
 downloads the list of packs, then the pack the host picks with every
-picture, font and music track it uses, from `trivia.tinkernorth.com` or
+picture, font and music track it uses, from `northern-reel.tinkernorth.com` or
 the server set in Settings. It also talks to an optional movie server
 (Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV NAS) when the host sets one
 up in Connections. The same permission carries crash reports and session
@@ -56,7 +56,7 @@ this permission; older versions need only `INTERNET`.
 
 **When it is requested:** at run time, on Android 17 and newer, and only
 when the host configures a trivia server or movie server on the local
-network. The default server (`trivia.tinkernorth.com`) never triggers
+network. The default server (`northern-reel.tinkernorth.com`) never triggers
 it, and neither does a server on the device itself. Declining leaves
 internet trivia servers working.
 

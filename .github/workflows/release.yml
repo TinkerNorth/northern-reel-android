@@ -393,7 +393,7 @@ jobs:
             --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${version}/trivia.apk" \
             --arg sha256 "$(sha256sum dist/trivia.apk | cut -d' ' -f1)" \
             --argjson size "$(stat -c %s dist/trivia.apk)" \
-            '{schema: 1, product: "trivia-android", version: $version, channel: "stable",
+            '{schema: 1, product: "northern-reel-android", version: $version, channel: "stable",
               publishedAt: $publishedAt, minimumSupportedVersion: $min, releaseNotesUrl: $notes,
               assets: {"trivia.apk": {url: $url, sha256: $sha256, size: $size}}}' \
             > dist/latest.json
@@ -466,7 +466,7 @@ jobs:
         with:
           path: scan/
           format: spdx-json
-          output-file: release/trivia-android.sbom.spdx.json
+          output-file: release/northern-reel-android.sbom.spdx.json
           upload-artifact: false
           upload-release-assets: false
 
@@ -475,7 +475,7 @@ jobs:
         with:
           path: scan/
           format: cyclonedx-json
-          output-file: release/trivia-android.sbom.cdx.json
+          output-file: release/northern-reel-android.sbom.cdx.json
           upload-artifact: false
           upload-release-assets: false
 
@@ -555,7 +555,7 @@ jobs:
     uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0 # f7dd8c54c2067bafc12ca7a55595d5ee9b75204a
     with:
       base64-subjects: ${{ needs.harden.outputs.hashes }}
-      provenance-name: trivia-android.intoto.jsonl
+      provenance-name: northern-reel-android.intoto.jsonl
       upload-assets: false
 
   publish:

@@ -5,7 +5,7 @@ Copy and paste everything below the horizontal rule into another agent (or use i
 ---
 
 ```markdown
-You are setting up and configuring the Android TV app **Northern Reel: Movie Trivia** (`com.tinkernorth.northernreel`), published by **TinkerNorth**, across **Google Play Console**, **Firebase**, **Google Cloud**, and **GitHub Actions** (`TinkerNorth/trivia-android`) for its initial `1.0.0` (`versionCode = 10000`) release.
+You are setting up and configuring the Android TV app **Northern Reel: Movie Trivia** (`com.tinkernorth.northernreel`), published by **TinkerNorth**, across **Google Play Console**, **Firebase**, **Google Cloud**, and **GitHub Actions** (`TinkerNorth/northern-reel-android`) for its initial `1.0.0` (`versionCode = 10000`) release.
 
 ## Hard Rules & Safety Checkpoints
 
@@ -18,7 +18,7 @@ You are setting up and configuring the Android TV app **Northern Reel: Movie Tri
 3. **Follow the exact sequence below.** Google Play Developer API endpoints (`fastlane supply`, `scripts/play_products.py`) fail until (a) the app exists in Play Console AND (b) at least one signed AAB declaring `com.android.vending.BILLING` has been uploaded manually to a track (e.g., Internal testing).
 4. **All store graphics, localized metadata, compliance sheets, and screenshots are ALREADY prepared and verified** in two places:
    - Repository (fastlane `supply` layout): `/Users/emir/movie/trivia-android/play/metadata/android/`
-   - Flat manual-upload kit: `/Users/emir/movie/play-release-kit/`
+   - Flat manual-upload kit (including the updated wavy film-strip + compass Northern Reel icon): `/Users/emir/movie/play-release-kit/`
    - Detailed compliance docs: `/Users/emir/movie/trivia-android/play/` (`DATA_SAFETY.md`, `PERMISSIONS_JUSTIFICATION.md`, `CONTENT_RATING.md`, `TARGET_AUDIENCE.md`, `REVIEWER_NOTES.md`, `BILLING.md`, `products.json`, `README.md`)
 
 ---
@@ -41,9 +41,9 @@ You are setting up and configuring the Android TV app **Northern Reel: Movie Tri
 | **Initial Version Tag / Name / Code** | Bare tag `1.0.0` (NO `v` prefix) → `versionName = 1.0.0`, `versionCode = 10000` (formula: `major*10000 + minor*100 + patch`) |
 | **Play Build Task & Flavor** | `./gradlew :app:bundlePlayRelease` → `trivia-1.0.0.aab` + R8 mapping `trivia-1.0.0-play-mapping.txt` (`play` flavor: Play Billing enabled, NO external donation links, NO GitHub update checker) |
 | **GitHub Sideload Build Task & Flavor** | `./gradlew :app:assembleGithubRelease` → `trivia-1.0.0.apk` + `trivia.apk` (`github` flavor: external tip links, GitHub update check, NO Play Billing) |
-| **Default Content Server (Live)** | `https://trivia.tinkernorth.com` (static files on GitHub Pages, repo `TinkerNorth/trivia-content`) |
-| **Privacy Policy URL (Live)** | `https://trivia.tinkernorth.com/privacy/` (mirrors `PRIVACY.md`) |
-| **Source Code Repository** | `https://github.com/TinkerNorth/trivia-android` (`LGPL-3.0-or-later`) |
+| **Default Content Server (Live)** | `https://northern-reel.tinkernorth.com` (static files on GitHub Pages, repo `TinkerNorth/northern-reel-content`) |
+| **Privacy Policy URL (Live)** | `https://northern-reel.tinkernorth.com/privacy/` (mirrors `PRIVACY.md`) |
+| **Source Code Repository** | `https://github.com/TinkerNorth/northern-reel-android` (`LGPL-3.0-or-later`) |
 | **Privacy Email** | `privacy@tinkernorth.com` |
 | **Security Contact Email** | `security@tinkernorth.com` |
 
@@ -54,8 +54,8 @@ You are setting up and configuring the Android TV app **Northern Reel: Movie Tri
 ### Step 0: Pre-flight Live Infrastructure Check
 Confirm the live default server and privacy page respond 200 OK before Play Console or Google's automated reviewers open the app:
 ```bash
-python3 /Users/emir/movie/trivia-android/scripts/check_trivia_server.py --strict https://trivia.tinkernorth.com
-curl -fsSI https://trivia.tinkernorth.com/privacy/
+python3 /Users/emir/movie/trivia-android/scripts/check_trivia_server.py --strict https://northern-reel.tinkernorth.com
+curl -fsSI https://northern-reel.tinkernorth.com/privacy/
 ```
 Expected: `PASS: 3 of 3 packs ready` (`all-movie-trivia`, `halloween-night`, `christmas-night`) and HTTP `200` on `/privacy/`.
 
@@ -68,9 +68,9 @@ Expected: `PASS: 3 of 3 packs ready` (`all-movie-trivia`, `halloween-night`, `ch
 4. Add an Android app with package name **`com.tinkernorth.northernreel`** (App nickname: `Northern Reel Android TV`).
 5. Enable **Crashlytics** in the Firebase Console sidebar.
 6. Download `google-services.json`. Do NOT commit it to git (it is in `.gitignore`).
-7. Base64-encode it and save it as GitHub Actions repository secret **`GOOGLE_SERVICES_JSON_BASE64`** on `TinkerNorth/trivia-android`:
+7. Base64-encode it and save it as GitHub Actions repository secret **`GOOGLE_SERVICES_JSON_BASE64`** on `TinkerNorth/northern-reel-android`:
    ```bash
-   base64 -i path/to/google-services.json | tr -d '\n' | gh secret set GOOGLE_SERVICES_JSON_BASE64 -R TinkerNorth/trivia-android
+   base64 -i path/to/google-services.json | tr -d '\n' | gh secret set GOOGLE_SERVICES_JSON_BASE64 -R TinkerNorth/northern-reel-android
    ```
    *(When this secret is present, `release.yml` automatically wires Firebase Crashlytics into both release builds and uploads R8 mapping files.)*
 
@@ -78,7 +78,7 @@ Expected: `PASS: 3 of 3 packs ready` (`all-movie-trivia`, `halloween-night`, `ch
 
 ### Step 2: Release Signing Keystore & GitHub Actions Secrets
 1. Check whether TinkerNorth already has a release keystore for Northern Reel or generate a fresh RSA-4096 PKCS12 keystore (`validity 10000` days) and back it up securely (e.g., user's personal/TinkerNorth 1Password vault).
-2. Add these **4 required GitHub Actions secrets** on `TinkerNorth/trivia-android` (`release.yml` hard-fails tagged builds if any are missing):
+2. Add these **4 required GitHub Actions secrets** on `TinkerNorth/northern-reel-android` (`release.yml` hard-fails tagged builds if any are missing):
    - `KEYSTORE_BASE64`: `base64 -i release.keystore | tr -d '\n'`
    - `KEYSTORE_PASSWORD`
    - `KEY_ALIAS`
@@ -111,7 +111,7 @@ Navigate to **Test and release → Setup → App signing** BEFORE creating any O
 ---
 
 ### Step 5: Build `1.0.0` & Manually Upload the First AAB to Internal Testing
-1. Ensure the `release/1.0.0-play-prep` PR (with the Northern Reel rebrand) is merged into `TinkerNorth/trivia-android` `main` and all CI checks are green.
+1. Ensure `main` on `TinkerNorth/northern-reel-android` is up to date and all CI checks are green (includes the Northern Reel rebrand, wavy film-strip + compass icon, and `northern-reel.tinkernorth.com` domain).
 2. Confirm `PLAY_SERVICE_ACCOUNT_JSON` is still **unset** on GitHub, then push the bare tag `1.0.0` (ask user before tagging):
    ```bash
    git checkout main && git pull --ff-only
@@ -147,9 +147,9 @@ Navigate to **Test and release → Setup → App signing** BEFORE creating any O
      - Manage testing tracks and edit tester lists
      - Manage in-app products
    - Save invitation.
-4. Store the raw JSON key in GitHub Actions secret **`PLAY_SERVICE_ACCOUNT_JSON`** on `TinkerNorth/trivia-android`:
+4. Store the raw JSON key in GitHub Actions secret **`PLAY_SERVICE_ACCOUNT_JSON`** on `TinkerNorth/northern-reel-android`:
    ```bash
-   gh secret set PLAY_SERVICE_ACCOUNT_JSON -R TinkerNorth/trivia-android < path/to/play-key.json
+   gh secret set PLAY_SERVICE_ACCOUNT_JSON -R TinkerNorth/northern-reel-android < path/to/play-key.json
    ```
 
 ---
@@ -194,7 +194,7 @@ Navigate to **Test and release → Setup → App signing** BEFORE creating any O
 Go to **Monitor and improve → Policy and programmes → App content** and complete every declaration below:
 
 #### 9.1 Privacy Policy
-- **URL:** `https://trivia.tinkernorth.com/privacy/`
+- **URL:** `https://northern-reel.tinkernorth.com/privacy/`
 
 #### 9.2 Ads
 - **Does your app contain ads?** → **No, my app does not contain ads.**
@@ -202,7 +202,7 @@ Go to **Monitor and improve → Policy and programmes → App content** and comp
 #### 9.3 App Access
 - **Answer:** **All functionality in my app is available without any access restrictions.**
 - *(If Play Console provides a reviewer notes / instructions field, paste the summary below:)*
-  > Northern Reel is a dedicated Android TV / Google TV app (`leanback required="true"`) with no accounts or login. First launch opens a Welcome screen (`Get started` focused). Home shows `Start trivia` and live packs from `https://trivia.tinkernorth.com` plus an offline built-in pack (`Movie night mix`). Pick any pack -> `Start trivia` -> artwork/music download and the slideshow starts automatically (Select/Play-Pause opens Pause overlay; Left/Right skips slides; Back opens leave prompt). To test optional movie-night handoff and the pre-show announcement without a home media server, open `Connections -> Sample library` or `Settings -> Pre-show -> Preview pre-show transition`. Full guide in `play/REVIEWER_NOTES.md`.
+  > Northern Reel is a dedicated Android TV / Google TV app (`leanback required="true"`) with no accounts or login. First launch opens a Welcome screen (`Get started` focused). Home shows `Start trivia` and live packs from `https://northern-reel.tinkernorth.com` plus an offline built-in pack (`Movie night mix`). Pick any pack -> `Start trivia` -> artwork/music download and the slideshow starts automatically (Select/Play-Pause opens Pause overlay; Left/Right skips slides; Back opens leave prompt). To test optional movie-night handoff and the pre-show announcement without a home media server, open `Connections -> Sample library` or `Settings -> Pre-show -> Preview pre-show transition`. Full guide in `play/REVIEWER_NOTES.md`.
 
 #### 9.4 Content Rating (IARC Questionnaire)
 - **Email address:** `privacy@tinkernorth.com` (or TinkerNorth's standard Play contact email matching Dish)
@@ -226,7 +226,7 @@ Go to **Monitor and improve → Policy and programmes → App content** and comp
 
 #### 9.5 Target Audience and Content (**CONFIRM WITH USER BEFORE SUBMITTING**)
 - **Proposed target age groups:** **13 to 15, 16 to 17, and 18 and over** (NOT under 13).
-- **Could your store listing unintentionally appeal to children?** → **No** *(listing speaks to the adult/teen movie-night host running the TV remote, uses the industrial TinkerNorth gear brand and dark photography UI; no cartoon mascots on Home/icon/banner)*.
+- **Could your store listing unintentionally appeal to children?** → **No** *(listing speaks to the adult/teen movie-night host running the TV remote, uses the TinkerNorth wavy film-strip + compass Northern Reel brand and dark photography UI; no cartoon mascots on Home/icon/banner)*.
 - **Why not under 13:** Selecting any age group under 13 triggers Google Play's Families Policy (which prohibits Firebase Crashlytics's opt-out default identifier collection without a neutral age screen and restricts custom server URLs). See `play/TARGET_AUDIENCE.md`.
 
 #### 9.6 Other App Content Declarations
@@ -276,7 +276,7 @@ Because `AndroidManifest.xml` declares `READ_MEDIA_VIDEO` (and `READ_MEDIA_VISUA
 - **Tags (choose up to 5 relevant tags):** `Trivia`, `Movies`, `Party`, `Family`, `Offline` (match exact tag labels available in Play Console)
 - **Store listing contact details:**
   - Email address: Match Dish's TinkerNorth support email (or `privacy@tinkernorth.com` if TinkerNorth uses one shared address; ask user if unsure)
-  - Website: `https://trivia.tinkernorth.com` (or `https://tinkernorth.com`, matching Dish)
+  - Website: `https://northern-reel.tinkernorth.com` (or `https://tinkernorth.com`, matching Dish)
   - Phone: Leave blank (optional)
 
 #### 10.2 Upload Store Listing Texts, Graphics & Screenshots (All 5 Locales)
@@ -287,8 +287,8 @@ Because `AndroidManifest.xml` declares `READ_MEDIA_VIDEO` (and `READ_MEDIA_VISUA
    This automatically flattens and uploads every locale's `title.txt`, `short_description.txt`, `full_description.txt`, `icon` (512×512), `featureGraphic` (1024×500), `tvBanner` (1280×720), 8 `tvScreenshots` (1920×1080), and 4 `phoneScreenshots` (1920×1080 16:9).
 
 **Option B: Manual Upload in Play Console (from `/Users/emir/movie/play-release-kit/`):**
-Every file is pre-validated (0 errors, 0 warnings, 24-bit opaque PNG where required, zero alpha issues, zero foreign dialogs, zero celebrity faces):
-- **App icon (512×512 PNG):** `/Users/emir/movie/play-release-kit/brand/trivia-icon-512.png`
+Every file is pre-validated (0 errors, 0 warnings, 24-bit opaque PNG where required, zero alpha issues, zero foreign dialogs, zero celebrity faces), and `play-release-kit/` contains the updated wavy film-strip + compass Northern Reel icon, feature graphic, and TV banner:
+- **App icon (512×512 PNG, updated wavy film-strip + compass Northern Reel icon):** `/Users/emir/movie/play-release-kit/brand/trivia-icon-512.png`
 - **Feature graphic (1024×500, 24-bit opaque PNG):** `/Users/emir/movie/play-release-kit/brand/trivia-feature-graphic.png`
 - **Android TV banner (1280×720, 24-bit opaque PNG):** `/Users/emir/movie/play-release-kit/brand/trivia-tv-banner.png`
 - **Per-locale store texts & screenshots (`en-US`, `de-DE`, `es-ES`, `fr-FR`, `pt-BR`):**

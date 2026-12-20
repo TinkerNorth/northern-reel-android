@@ -5,11 +5,11 @@
 
     <!-- SERVER: kartica koja otvara dijalog servera, s adresom servera koji se koristi ispod naslova. -->
     <string name="settings_change_server">Promijeni server</string>
-    <!-- Adresa servera koji se koristi kad je to zadani server: „https://trivia.tinkernorth.com
+    <!-- Adresa servera koji se koristi kad je to zadani server: „https://northern-reel.tinkernorth.com
          (zadani)“. -->
     <string name="settings_server_default">%1$s (zadani)</string>
     <!-- Prikazuje se samo dok se koristi neki drugi server; %1$s je naziv zadanog servera,
-         trivia.tinkernorth.com. -->
+         northern-reel.tinkernorth.com. -->
     <string name="settings_use_default_server">Koristi zadani server (%1$s)</string>
     <string name="settings_check_connection">Provjeri vezu</string>
     <!-- Red ispod Provjeri vezu dok se server pita za pakete, i njegov odgovor. Kad server nije dostupan

@@ -1,8 +1,8 @@
 # Northern Reel
 
-[![Android CI](https://github.com/TinkerNorth/trivia-android/actions/workflows/android-ci.yml/badge.svg)](https://github.com/TinkerNorth/trivia-android/actions/workflows/android-ci.yml)
-[![Security](https://github.com/TinkerNorth/trivia-android/actions/workflows/security.yml/badge.svg)](https://github.com/TinkerNorth/trivia-android/actions/workflows/security.yml)
-[![CodeQL](https://github.com/TinkerNorth/trivia-android/actions/workflows/codeql.yml/badge.svg)](https://github.com/TinkerNorth/trivia-android/actions/workflows/codeql.yml)
+[![Android CI](https://github.com/TinkerNorth/northern-reel-android/actions/workflows/android-ci.yml/badge.svg)](https://github.com/TinkerNorth/northern-reel-android/actions/workflows/android-ci.yml)
+[![Security](https://github.com/TinkerNorth/northern-reel-android/actions/workflows/security.yml/badge.svg)](https://github.com/TinkerNorth/northern-reel-android/actions/workflows/security.yml)
+[![CodeQL](https://github.com/TinkerNorth/northern-reel-android/actions/workflows/codeql.yml/badge.svg)](https://github.com/TinkerNorth/northern-reel-android/actions/workflows/codeql.yml)
 
 Pick a trivia pack, set the time your movie starts, and let Northern Reel
 host the room until then. Each question is followed by its answer. The app
@@ -98,7 +98,7 @@ when reusing files.
   installs and updates it on Google TV, Android TV, phones and tablets, and
   tips go through Google Play.
 - **From GitHub Releases**: download
-  [`trivia.apk`](https://github.com/TinkerNorth/trivia-android/releases/latest/download/trivia.apk)
+  [`trivia.apk`](https://github.com/TinkerNorth/northern-reel-android/releases/latest/download/trivia.apk)
   from the latest release. On a phone, open it and allow your browser to
   install unknown apps when Android asks. On a TV, sideload it: copy the
   APK to the TV with a file manager app (from a USB stick, a network
@@ -132,8 +132,8 @@ To build it:
 ## Build and run
 
 ```bash
-git clone https://github.com/TinkerNorth/trivia-android.git
-cd trivia-android
+git clone https://github.com/TinkerNorth/northern-reel-android.git
+cd northern-reel-android
 ./gradlew assembleGithubDebug
 ```
 

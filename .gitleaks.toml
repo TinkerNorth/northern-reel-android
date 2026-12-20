@@ -1,4 +1,4 @@
-# gitleaks configuration for trivia-android.
+# gitleaks configuration for northern-reel-android.
 #
 # Default rule set is inherited from gitleaks 8.x. Each `[[allowlists]]` block
 # is a separate OR'd exemption; criteria WITHIN a block combine per its
@@ -11,7 +11,7 @@
 #
 # Reference: https://github.com/gitleaks/gitleaks#configuration
 
-title = "trivia-android gitleaks config"
+title = "northern-reel-android gitleaks config"
 
 [extend]
 useDefault = true

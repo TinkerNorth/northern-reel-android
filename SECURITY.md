@@ -54,7 +54,7 @@ In scope:
 - Release artifacts attached to GitHub Releases.
 - The build and CI configuration in this repository: a compromised build
   is a compromised artifact.
-- The default server, `https://trivia.tinkernorth.com`, as TinkerNorth
+- The default server, `https://northern-reel.tinkernorth.com`, as TinkerNorth
   runs it.
 
 Out of scope:
@@ -173,7 +173,7 @@ GitHub Actions.
 - Cosign keyless signing: every artifact and `SHA256SUMS` get a `.sig`
   and a `.crt`, anchored in the Sigstore transparency log.
 - SLSA L3 build provenance: `slsa-framework/slsa-github-generator` emits
-  `trivia-android.intoto.jsonl`.
+  `northern-reel-android.intoto.jsonl`.
 - The release is published as a draft and made public only once every
   file is attached, so the GitHub build's update check never sees a
   release that is half there.
@@ -202,7 +202,7 @@ go install github.com/slsa-framework/slsa-verifier/v2/cli/slsa-verifier@latest
 For tag `X.Y.Z`:
 
 ```bash
-gh release download X.Y.Z -R TinkerNorth/trivia-android -D ./release
+gh release download X.Y.Z -R TinkerNorth/northern-reel-android -D ./release
 cd release
 ls
 ```
@@ -217,9 +217,9 @@ trivia-X.Y.Z-github-mapping.txt        # R8 mapping files, for stack traces
 trivia-X.Y.Z-play-mapping.txt
 latest.json                            # what the GitHub build's update check reads
 SHA256SUMS
-trivia-android.sbom.spdx.json
-trivia-android.sbom.cdx.json
-trivia-android.intoto.jsonl            # SLSA L3 provenance
+northern-reel-android.sbom.spdx.json
+northern-reel-android.sbom.cdx.json
+northern-reel-android.intoto.jsonl     # SLSA L3 provenance
 *.sig, *.crt                           # a cosign signature and certificate per file
 ```
 
@@ -239,13 +239,13 @@ the release.
 cosign verify-blob \
   --certificate SHA256SUMS.crt \
   --signature   SHA256SUMS.sig \
-  --certificate-identity-regexp '^https://github\.com/TinkerNorth/trivia-android/\.github/workflows/release\.yml@refs/tags/v?[0-9].*$' \
+  --certificate-identity-regexp '^https://github\.com/TinkerNorth/northern-reel-android/\.github/workflows/release\.yml@refs/tags/v?[0-9].*$' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   SHA256SUMS
 ```
 
 The output ends with `Verified OK`. The `--certificate-identity-regexp`
-binds the signature to `release.yml` in `TinkerNorth/trivia-android`, run
+binds the signature to `release.yml` in `TinkerNorth/northern-reel-android`, run
 for a tag: a match means the signature came from a tagged release run on
 the public commit that produced these files. The Sigstore transparency log
 (`https://search.sigstore.dev/`) carries the same record.
@@ -258,7 +258,7 @@ for f in *.apk *.aab; do
   cosign verify-blob \
     --certificate "$f.crt" \
     --signature   "$f.sig" \
-    --certificate-identity-regexp '^https://github\.com/TinkerNorth/trivia-android/\.github/workflows/release\.yml@refs/tags/v?[0-9].*$' \
+    --certificate-identity-regexp '^https://github\.com/TinkerNorth/northern-reel-android/\.github/workflows/release\.yml@refs/tags/v?[0-9].*$' \
     --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
     "$f"
 done
@@ -268,8 +268,8 @@ done
 
 ```bash
 slsa-verifier verify-artifact \
-  --provenance-path trivia-android.intoto.jsonl \
-  --source-uri      github.com/TinkerNorth/trivia-android \
+  --provenance-path northern-reel-android.intoto.jsonl \
+  --source-uri      github.com/TinkerNorth/northern-reel-android \
   --source-tag      X.Y.Z \
   trivia-X.Y.Z.apk
 ```
@@ -280,8 +280,8 @@ this repository. The output ends with `PASSED: SLSA verification passed`.
 ### 5) Compare the SBOM with the last release (optional)
 
 ```bash
-diff <(jq -S . prev-release/trivia-android.sbom.spdx.json) \
-     <(jq -S . release/trivia-android.sbom.spdx.json) \
+diff <(jq -S . prev-release/northern-reel-android.sbom.spdx.json) \
+     <(jq -S . release/northern-reel-android.sbom.spdx.json) \
   | less
 ```
 

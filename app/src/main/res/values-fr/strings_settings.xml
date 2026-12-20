@@ -7,11 +7,11 @@
     <!-- SERVEUR : la carte qui ouvre la boîte de dialogue du serveur, avec l'adresse du serveur utilisé
          sous son titre. -->
     <string name="settings_change_server">Changer de serveur</string>
-    <!-- L'adresse du serveur utilisé quand c'est celui par défaut : « https://trivia.tinkernorth.com
+    <!-- L'adresse du serveur utilisé quand c'est celui par défaut : « https://northern-reel.tinkernorth.com
          (par défaut) ». -->
     <string name="settings_server_default">%1$s (par défaut)</string>
     <!-- Affiché seulement tant qu'un autre serveur est utilisé ; %1$s est le nom du serveur par défaut,
-         trivia.tinkernorth.com. -->
+         northern-reel.tinkernorth.com. -->
     <string name="settings_use_default_server">Utiliser le serveur par défaut (%1$s)</string>
     <string name="settings_check_connection">Vérifier la connexion</string>
     <!-- La ligne sous Vérifier la connexion pendant que le serveur est interrogé sur ses packs, puis sa

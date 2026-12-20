@@ -314,7 +314,7 @@ backup and device transfer.
   a required update) and Download; `MainMenuComposer` joins the status
   with the menu's other inputs. Download opens the release through
   `openUpdate`: a TV shows the QR code of the newest release's page
-  (github.com/TinkerNorth/trivia-android/releases/latest), a phone opens
+  (github.com/TinkerNorth/northern-reel-android/releases/latest), a phone opens
   the release itself.
 - `openLink` (`ui/common/QrDialog.kt`) opens a web page the way the device
   can: a TV shows the page's QR code (`QrCodeView`: black on white, a

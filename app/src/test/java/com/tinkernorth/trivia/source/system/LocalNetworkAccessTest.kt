@@ -112,7 +112,7 @@ class LocalNetworkAccessTest {
                 "trivia.local.example.com" to false,
                 "local" to false,
                 "nas" to false,
-                "trivia.tinkernorth.com" to false,
+                "northern-reel.tinkernorth.com" to false,
                 // Text that is not an address.
                 "256.1.1.1" to false,
                 "10.0.0" to false,
@@ -141,7 +141,7 @@ class LocalNetworkAccessTest {
                 "http://[::1]:8787/v1/catalog.json" to false,
                 "http://[::ffff:127.0.0.1]/v1/catalog.json" to false,
                 // The internet, and text that names no host.
-                "https://trivia.tinkernorth.com/v1/catalog.json" to false,
+                "https://northern-reel.tinkernorth.com/v1/catalog.json" to false,
                 "https://8.8.8.8/v1/catalog.json" to false,
                 "not a url" to false,
             )
