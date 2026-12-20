@@ -45,7 +45,7 @@ fun endUiStateOf(
                 else -> null
             },
         credits = session?.pack?.credits.orEmpty(),
-        music = session?.let { musicCreditOf(it.music) },
+        music = session?.let { musicCreditOf(it.musicPlaylist) },
         supportReminder = !movieTime && donatePillShown(reminderDismissedAtMs, supporter, nowMs),
         movieTime = movieTime,
     )

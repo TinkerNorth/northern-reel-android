@@ -137,7 +137,7 @@
     <dimen name="slide_medallion_size">@dimen/size_200</dimen>
     <dimen name="slide_medallion_margin_end">@dimen/size_120</dimen>
     <dimen name="slide_medallion_ring">@dimen/size_4</dimen>
-    <dimen name="slide_medallion_inset">@dimen/size_36</dimen>
+    <dimen name="slide_medallion_inset">@dimen/size_8</dimen>
     <!-- True or false answer: the recap, the verdict card and its badge, which sits over the
          card's top end corner by the card's offset. -->
     <dimen name="slide_recap_height">@dimen/size_72</dimen>

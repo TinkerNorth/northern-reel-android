@@ -34,7 +34,13 @@
             "type": "object",
             "properties": {
                 "theme": { "$ref": "common.schema.json#/$defs/slug" },
-                "audio": { "$ref": "common.schema.json#/$defs/slug" }
+                "audio": { "$ref": "common.schema.json#/$defs/slug" },
+                "audioPlaylist": {
+                    "description": "Ordered list of up to 16 audio track ids to play sequentially and repeat.",
+                    "type": "array",
+                    "maxItems": 16,
+                    "items": { "$ref": "common.schema.json#/$defs/slug" }
+                }
             },
             "additionalProperties": true
         },
@@ -58,6 +64,12 @@
                 "cover": { "description": "A 16:9 image for the pack list.", "$ref": "common.schema.json#/$defs/url" },
                 "theme": { "$ref": "common.schema.json#/$defs/slug" },
                 "audio": { "$ref": "common.schema.json#/$defs/slug" },
+                "audioPlaylist": {
+                    "description": "Ordered list of up to 16 audio track ids to play sequentially and repeat.",
+                    "type": "array",
+                    "maxItems": 16,
+                    "items": { "$ref": "common.schema.json#/$defs/slug" }
+                },
                 "updated": { "$ref": "common.schema.json#/$defs/date" },
                 "minAppVersion": {
                     "description": "The oldest app that can play the pack; older apps show the entry disabled.",

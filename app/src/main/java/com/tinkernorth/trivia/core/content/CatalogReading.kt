@@ -18,6 +18,7 @@ import com.tinkernorth.trivia.core.model.ThemeDto
 import com.tinkernorth.trivia.core.model.parseAppVersion
 import com.tinkernorth.trivia.core.net.MAX_ATTRIBUTION_LENGTH
 import com.tinkernorth.trivia.core.net.MAX_AUDIENCE_LENGTH
+import com.tinkernorth.trivia.core.net.MAX_AUDIO_PLAYLIST_TRACKS
 import com.tinkernorth.trivia.core.net.MAX_AUDIO_TEXT_LENGTH
 import com.tinkernorth.trivia.core.net.MAX_CATALOG_AUDIO_TRACKS
 import com.tinkernorth.trivia.core.net.MAX_CATALOG_THEMES
@@ -27,6 +28,7 @@ import com.tinkernorth.trivia.core.net.MAX_LANGUAGE_TAG_LENGTH
 import com.tinkernorth.trivia.core.net.MAX_PACK_ENTRIES
 import com.tinkernorth.trivia.core.net.MAX_QUESTIONS
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /** A catalog entry that passed its checks, with its required URL already resolved. */
@@ -84,6 +86,7 @@ internal fun readCatalog(
                     },
             defaultTheme = fields.matching(dto.defaults?.theme, SLUG, "/defaults/theme"),
             defaultAudio = fields.matching(dto.defaults?.audio, SLUG, "/defaults/audio"),
+            defaultAudioPlaylist = audioPlaylistOf(dto.defaults?.audioPlaylist, fields, "/defaults/audioPlaylist"),
         )
     reader.keep(fields)
     return Parsed.Ok(catalog, reader.report())
@@ -169,7 +172,27 @@ private fun buildEntry(
         updated = fields.parsed(entry.updated, "$at/updated") { it.takeIf(::isCalendarDate) },
         minAppVersion = minAppVersion,
         disabled = minAppVersion != null && minAppVersion > appVersion,
+        audioPlaylist = audioPlaylistOf(entry.audioPlaylist, fields, "$at/audioPlaylist"),
     )
+}
+
+/** Optional ordered audio track ids, truncated past 16 and dropping non-slug entries. */
+internal fun audioPlaylistOf(
+    playlist: List<JsonElement>?,
+    fields: FieldReader,
+    at: String,
+): List<String> {
+    if (playlist == null) return emptyList()
+    if (playlist.size > MAX_AUDIO_PLAYLIST_TRACKS) fields.noteTruncated(at)
+    return playlist.take(MAX_AUDIO_PLAYLIST_TRACKS).mapIndexedNotNull { index, item ->
+        if (item.isAbsent()) {
+            null
+        } else {
+            val slug = item.textOrNull()?.takeIf(SLUG::matches)
+            if (slug == null) fields.noteDefaulted("$at/$index")
+            slug
+        }
+    }
 }
 
 private fun isLanguageTag(text: String): Boolean = text.length <= MAX_LANGUAGE_TAG_LENGTH && LANGUAGE_TAG.matches(text)

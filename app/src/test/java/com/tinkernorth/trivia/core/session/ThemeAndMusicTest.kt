@@ -111,6 +111,17 @@ class ThemeAndMusicTest {
         assertEquals(ownSnitch, packMusicFor(pack(audio = "unknown"), entry(), catalog))
     }
 
+    @Test
+    fun `audioPlaylist resolves multiple tracks in order and falls back to single audio when absent`() {
+        val multiPack = pack(audio = "chime").copy(audioPlaylist = listOf("chime", "missing", "drums"))
+        assertEquals(listOf(catalogTracks["chime"], catalogTracks["drums"]), packMusicPlaylistFor(multiPack, entry(), defined))
+
+        val multiEntry = entry(audio = "chime").copy(audioPlaylist = listOf("drums", "chime"))
+        assertEquals(listOf(catalogTracks["drums"], catalogTracks["chime"]), packMusicPlaylistFor(pack(), multiEntry, defined))
+
+        assertEquals(listOf(catalogTracks["chime"]), packMusicPlaylistFor(pack(audio = "chime"), entry(), defined))
+    }
+
     private fun builtIn(id: String): SlideTheme? =
         when (id) {
             "tinkernorth" -> DARK

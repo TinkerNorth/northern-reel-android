@@ -48,8 +48,20 @@ class ExoMusicGateway
         private val listener =
             object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
-                    val failed = applied?.track ?: return
+                    val activePlayer = player
+                    val index = activePlayer?.currentMediaItemIndex ?: 0
+                    val failed = applied?.fileAt(index) ?: applied?.track ?: return
                     synchronized(lock) { trackFailureListener }?.invoke(failed)
+                }
+
+                override fun onMediaItemTransition(
+                    mediaItem: MediaItem?,
+                    reason: Int,
+                ) {
+                    val activePlayer = player ?: return
+                    if (fadeRunnable != null) return
+                    val state = applied ?: return
+                    activePlayer.volume = state.volumeForIndex(activePlayer.currentMediaItemIndex)
                 }
 
                 override fun onPlayWhenReadyChanged(
@@ -65,6 +77,11 @@ class ExoMusicGateway
             }
 
         override fun setTrack(file: File?) = update { it.withTrack(file) }
+
+        override fun setPlaylist(
+            files: List<File>,
+            volumes: Map<File, Float>,
+        ) = update { it.withPlaylist(files, volumes) }
 
         override fun setVolume(volume: Float) = update { it.withVolume(volume) }
 
@@ -106,7 +123,7 @@ class ExoMusicGateway
                     .setAudioAttributes(music, true)
                     .build()
                     .apply {
-                        repeatMode = Player.REPEAT_MODE_ONE
+                        repeatMode = Player.REPEAT_MODE_ALL
                         addListener(listener)
                     }
             applied = null
@@ -117,13 +134,14 @@ class ExoMusicGateway
             if (!screens.stopped()) return
             val wasFading = cancelFadeOnMain()
             val released = player ?: return
+            val stoodIndex = released.currentMediaItemIndex.coerceAtLeast(0)
             val stoodAt = released.currentPosition
             synchronized(lock) {
                 if (wasFading) {
                     wanted = wanted.stopped()
                 } else if (applied?.fromTheTop == wanted.fromTheTop) {
                     // A restart or a new track still on its way to the player starts from the top, not here.
-                    wanted = wanted.releasedAt(stoodAt)
+                    wanted = wanted.releasedAt(stoodAt, stoodIndex)
                 }
             }
             released.removeListener(listener)
@@ -187,13 +205,22 @@ class ExoMusicGateway
             val last = applied
             if (!target.audible) current.playWhenReady = false
             if (last == null || last.fromTheTop != target.fromTheTop) {
-                current.setMediaItem(MediaItem.fromUri(uriOf(target.track)), target.positionMs)
+                val items = mediaItemsOf(target)
+                val startIndex = target.trackIndex.coerceIn(0, items.lastIndex)
+                current.setMediaItems(items, startIndex, target.positionMs)
                 current.prepare()
             }
-            current.volume = target.volume
+            current.volume = target.volumeForIndex(current.currentMediaItemIndex)
             current.playWhenReady = target.audible
             applied = target
         }
+
+        private fun mediaItemsOf(state: MusicState): List<MediaItem> =
+            if (state.playlist.isNotEmpty()) {
+                state.playlist.map { MediaItem.fromUri(uriOf(it)) }
+            } else {
+                listOf(MediaItem.fromUri(uriOf(state.track)))
+            }
 
         private fun uriOf(track: File?): Uri = track?.let(Uri::fromFile) ?: checkNotNull(bundledTrack)
 

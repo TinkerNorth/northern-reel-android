@@ -22,6 +22,12 @@
         },
         "theme": { "$ref": "common.schema.json#/$defs/slug" },
         "audio": { "$ref": "common.schema.json#/$defs/slug" },
+        "audioPlaylist": {
+            "description": "Ordered list of up to 16 audio track ids to play sequentially and repeat.",
+            "type": "array",
+            "maxItems": 16,
+            "items": { "$ref": "common.schema.json#/$defs/slug" }
+        },
         "credits": {
             "description": "Shown under About this pack on the pause screen and on the end screen.",
             "type": "array",

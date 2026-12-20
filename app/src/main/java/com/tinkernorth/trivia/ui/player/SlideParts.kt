@@ -3,6 +3,9 @@
 
 package com.tinkernorth.trivia.ui.player
 
+import android.graphics.Outline
+import android.view.View
+import android.view.ViewOutlineProvider
 import androidx.core.view.isVisible
 import com.tinkernorth.trivia.core.session.PictureSlot
 import com.tinkernorth.trivia.databinding.ViewSlideFunFactBinding
@@ -17,6 +20,19 @@ import java.io.File
 class MedallionPart(
     private val binding: ViewSlideMedallionBinding,
 ) {
+    init {
+        binding.pictogram.clipToOutline = true
+        binding.pictogram.outlineProvider =
+            object : ViewOutlineProvider() {
+                override fun getOutline(
+                    view: View,
+                    outline: Outline,
+                ) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
+    }
+
     fun bind(
         pictogram: File?,
         ring: Int,

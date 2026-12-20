@@ -23,4 +23,5 @@ data class Pack(
     val audio: String?,
     val credits: List<String>,
     val questions: List<Question>,
+    val audioPlaylist: List<String> = emptyList(),
 )

@@ -39,6 +39,7 @@ import com.tinkernorth.trivia.core.net.BYTES_PER_MB
 import com.tinkernorth.trivia.core.net.DocumentGateway
 import com.tinkernorth.trivia.core.net.DocumentValidator
 import com.tinkernorth.trivia.core.net.FREE_SPACE_MARGIN_BYTES
+import com.tinkernorth.trivia.core.net.MAX_AUDIO_PLAYLIST_TRACKS
 import com.tinkernorth.trivia.core.net.MAX_CREDITS
 import com.tinkernorth.trivia.core.net.MAX_DOCUMENT_BYTES
 import com.tinkernorth.trivia.core.net.MAX_PACK_DOWNLOAD_BYTES
@@ -64,7 +65,7 @@ import com.tinkernorth.trivia.core.session.emojiWithoutPictures
 import com.tinkernorth.trivia.core.session.encodeSessionAssets
 import com.tinkernorth.trivia.core.session.keptSessionOf
 import com.tinkernorth.trivia.core.session.mediaOf
-import com.tinkernorth.trivia.core.session.packMusicFor
+import com.tinkernorth.trivia.core.session.packMusicPlaylistFor
 import com.tinkernorth.trivia.core.session.packThemeFor
 import com.tinkernorth.trivia.core.session.preparationEstimateBytes
 import com.tinkernorth.trivia.core.session.sha256Hex
@@ -300,7 +301,16 @@ class PreparationCoordinator
                         movieStartsAtMs = request.movieStartsAtMs,
                         featuredMovie = request.featuredMovie,
                     )
-                val loaded = LoadedSession(metadata, storedPack, built.theme, built.music, built.assets, mergedFolder)
+                val loaded =
+                    LoadedSession(
+                        metadata = metadata,
+                        pack = storedPack,
+                        packTheme = built.theme,
+                        music = built.musicTracks.firstOrNull(),
+                        assets = built.assets,
+                        folder = mergedFolder,
+                        musicPlaylist = built.musicTracks,
+                    )
                 val slides =
                     slidesForMovieNight(
                         pack = storedPack,
@@ -332,7 +342,12 @@ class PreparationCoordinator
             val baseSeconds = primary.pack.seconds
             val themeSource = sources.firstOrNull { it.packTheme.id != TINKERNORTH_THEME_ID } ?: primary
             val chosenTheme = themeSource.packTheme
-            val chosenMusic = sources.firstNotNullOfOrNull(LoadedSession::music)
+            val chosenMusicTracks =
+                sources
+                    .flatMap(LoadedSession::musicPlaylist)
+                    .distinctBy(AudioTrack::url)
+                    .take(MAX_AUDIO_PLAYLIST_TRACKS)
+            val chosenMusic = chosenMusicTracks.firstOrNull()
             val mergedQuestions = mutableListOf<Question>()
             val usedQuestionIds = mutableSetOf<String>()
             val mergedFiles = linkedMapOf<String, String>()
@@ -370,6 +385,7 @@ class PreparationCoordinator
                     audio = chosenMusic?.id,
                     credits = mergedCredits,
                     questions = mergedQuestions,
+                    audioPlaylist = chosenMusicTracks.map(AudioTrack::id),
                 )
             val report =
                 DegradeReport(
@@ -389,13 +405,14 @@ class PreparationCoordinator
                     packUrl = packUrl,
                     theme = themeDocumentOf(chosenTheme),
                     music = chosenMusic?.let(::audioTrackDocumentOf),
+                    musicPlaylist = chosenMusicTracks.map(::audioTrackDocumentOf),
                     files = mergedFiles,
                     portraits = mergedPortraits,
                     emojiWithoutGlyphs = mergedEmojiWithoutGlyphs,
                     report = report,
                 )
             Log.d(TAG, "merged ${sources.size} packs into $mergedId (${mergedQuestions.size} questions, theme=${request.themeChoice})")
-            return MergedSessionBuild(combinedTitle, mergedPack, chosenTheme, chosenMusic, assets)
+            return MergedSessionBuild(combinedTitle, mergedPack, chosenTheme, chosenMusicTracks, assets)
         }
 
         private suspend fun prepareExclusively(request: PreparationRequest): PreparationResult =
@@ -517,9 +534,10 @@ class PreparationCoordinator
             request: PreparationRequest,
         ): Boolean {
             val expectedTheme = packThemeFor(restored.pack, request.entry, request.catalog, environment.builtInTheme)
-            val expectedMusic = packMusicFor(restored.pack, request.entry, request.catalog)
+            val expectedPlaylist = packMusicPlaylistFor(restored.pack, request.entry, request.catalog).map(::audioTrackDocumentOf)
+            val storedPlaylist = restored.assets.musicPlaylist.ifEmpty { listOfNotNull(restored.assets.music) }
             return themeDocumentOf(expectedTheme) == restored.assets.theme &&
-                expectedMusic?.let(::audioTrackDocumentOf) == restored.assets.music
+                expectedPlaylist == storedPlaylist
         }
 
         private suspend fun fetchPack(
@@ -556,8 +574,8 @@ class PreparationCoordinator
             saved: SavedPack?,
         ): PreparationResult {
             val packTheme = packThemeFor(fetched.pack, request.entry, request.catalog, environment.builtInTheme)
-            val music = packMusicFor(fetched.pack, request.entry, request.catalog)
-            val media = mediaOf(fetched.pack, packTheme, music)
+            val musicTracks = packMusicPlaylistFor(fetched.pack, request.entry, request.catalog)
+            val media = mediaOf(fetched.pack, packTheme, musicTracks)
             val progressive = request.movieStartsAtMs != null && media.isNotEmpty()
             val estimate = preparationEstimateBytes(fetched.bytes.size.toLong(), if (progressive) emptyList() else media)
             if (!files.hasRoomFor(estimate)) {
@@ -569,7 +587,7 @@ class PreparationCoordinator
                 files.create(sessionId)
                 files.write(sessionId, PACK_FILE, fetched.bytes)
                 val previouslyKept = reuseMedia(saved, fetched, media, files.folderOf(sessionId))
-                val choices = Choices(packTheme, music, media, previouslyKept)
+                val choices = Choices(packTheme, musicTracks, media, previouslyKept)
                 val session =
                     if (progressive) {
                         questionsFirst(sessionId, request, fetched, choices)
@@ -730,13 +748,15 @@ class PreparationCoordinator
             val textEmoji = emojiWithoutPictures(fetched.pack, kept.filterValues(MediaKind.Image::accepts).keys)
             val glyphless = textEmoji.filterNot { glyphs.canDraw(it.emoji) }.map(Question::id)
             val report = degradeReportOf(fetched.report, choices.media, outcomes, glyphless.size, made.notCutOut)
-            // A track that did not arrive is not the session's: the bundled one plays, with its own credit.
-            val music = choices.music?.takeUnless { report.musicFailed }
+            // Keep every track that arrived in authored order; if none arrived, the bundled track plays.
+            val keptMusic = choices.musicTracks.filter { kept[it.url]?.let(MediaKind.Audio::accepts) == true }
+            val music = keptMusic.firstOrNull()
             val assets =
                 SessionAssets(
                     packUrl = fetched.finalUrl,
                     theme = themeDocumentOf(choices.packTheme),
                     music = music?.let(::audioTrackDocumentOf),
+                    musicPlaylist = keptMusic.map(::audioTrackDocumentOf),
                     files = kept,
                     portraits = made.portraits,
                     emojiWithoutGlyphs = glyphless,
@@ -754,6 +774,7 @@ class PreparationCoordinator
                     music = music,
                     assets = assets,
                     folder = files.folderOf(sessionId),
+                    musicPlaylist = keptMusic,
                 )
             return preparedSession(session, request)
         }
@@ -943,7 +964,7 @@ class PreparationCoordinator
         // The theme, music and files preparation chose for a pack, before any of them is fetched.
         private class Choices(
             val packTheme: SlideTheme,
-            val music: AudioTrack?,
+            val musicTracks: List<AudioTrack>,
             val media: List<MediaFile>,
             val kept: Map<String, MediaOutcome.Kept>,
         )
@@ -1030,7 +1051,7 @@ private class MergedSessionBuild(
     val title: String,
     val pack: Pack,
     val theme: SlideTheme,
-    val music: AudioTrack?,
+    val musicTracks: List<AudioTrack>,
     val assets: SessionAssets,
 )
 
@@ -1177,6 +1198,7 @@ private object MultiPackMerger {
                     answerSeconds = currentPack.seconds.answer,
                     theme = currentPack.theme,
                     audio = currentPack.audio,
+                    audioPlaylist = currentPack.audioPlaylist.takeIf { it.isNotEmpty() }?.map(::JsonPrimitive),
                     credits = currentPack.credits.map(::JsonPrimitive),
                     questions = questions.map { encodeQuestionDto(it, json) },
                 )

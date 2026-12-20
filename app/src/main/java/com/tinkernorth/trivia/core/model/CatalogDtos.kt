@@ -23,6 +23,7 @@ data class CatalogDto(
 data class CatalogDefaultsDto(
     val theme: String? = null,
     val audio: String? = null,
+    val audioPlaylist: List<JsonElement>? = null,
 )
 
 @Serializable
@@ -37,6 +38,7 @@ data class PackEntryDto(
     val cover: String? = null,
     val theme: String? = null,
     val audio: String? = null,
+    val audioPlaylist: List<JsonElement>? = null,
     val updated: String? = null,
     val minAppVersion: String? = null,
 )

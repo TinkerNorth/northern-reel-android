@@ -28,6 +28,7 @@ data class LoadedSession(
     val music: AudioTrack?,
     val assets: SessionAssets,
     val folder: File,
+    val musicPlaylist: List<AudioTrack> = listOfNotNull(music),
 ) {
     /** The file the media at [url] was kept as, or null when it did not arrive. */
     fun fileFor(
@@ -40,6 +41,10 @@ data class LoadedSession(
 
     /** The session's own track, or null for the bundled one. */
     val musicFile: File? get() = music?.let { fileFor(it.url, MediaKind.Audio) }
+
+    /** All downloaded playlist tracks in authored order, paired with their metadata; empty for the bundled track. */
+    val musicFiles: List<Pair<AudioTrack, File>>
+        get() = musicPlaylist.mapNotNull { track -> fileFor(track.url, MediaKind.Audio)?.let { track to it } }
 }
 
 /**
@@ -67,13 +72,14 @@ internal fun keptSessionOf(
     if (packBytes == null || assetsBytes == null || sha256Hex(packBytes) != metadata.packVersionHash) return null
     val assets = decodeSessionAssets(assetsBytes, json) ?: return null
     val content = keptContentOf(packBytes, assets, json, allowCleartext) ?: return null
-    return LoadedSession(metadata, content.pack, content.theme, content.music, assets, folder)
+    return LoadedSession(metadata, content.pack, content.theme, content.music, assets, folder, content.musicPlaylist)
 }
 
 private class KeptContent(
     val pack: Pack,
     val theme: SlideTheme,
     val music: AudioTrack?,
+    val musicPlaylist: List<AudioTrack>,
 )
 
 private fun keptContentOf(
@@ -84,7 +90,12 @@ private fun keptContentOf(
 ): KeptContent? {
     val pack = (parsePack(packBytes, assets.packUrl, json, allowCleartext) as? Parsed.Ok)?.model ?: return null
     val theme = readStoredTheme(assets.theme, assets.packUrl, json, allowCleartext) ?: return null
-    val stored = assets.music ?: return KeptContent(pack, theme, music = null)
-    val music = readStoredAudioTrack(stored, assets.packUrl, json, allowCleartext) ?: return null
-    return KeptContent(pack, theme, music.takeIf { assets.files[it.url]?.let(MediaKind.Audio::accepts) == true })
+    val storedList = assets.musicPlaylist.ifEmpty { listOfNotNull(assets.music) }
+    if (storedList.isEmpty()) return KeptContent(pack, theme, music = null, musicPlaylist = emptyList())
+    val decoded =
+        storedList.map { stored ->
+            readStoredAudioTrack(stored, assets.packUrl, json, allowCleartext) ?: return null
+        }
+    val kept = decoded.filter { assets.files[it.url]?.let(MediaKind.Audio::accepts) == true }
+    return KeptContent(pack, theme, music = kept.firstOrNull(), musicPlaylist = kept)
 }

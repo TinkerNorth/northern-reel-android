@@ -66,6 +66,28 @@ fun packMusicFor(
 }
 
 /**
+ * The ordered catalog tracks [pack] plays sequentially (repeating when the list finishes), or an
+ * empty list when the app's built-in `sneaky-snitch` track should play. Prefers the first
+ * non-empty playlist among the pack, its catalog entry, and the catalog's defaults; falls back to
+ * [packMusicFor] when no playlist names any known track.
+ */
+fun packMusicPlaylistFor(
+    pack: Pack,
+    entry: PackEntry,
+    catalog: Catalog,
+): List<AudioTrack> {
+    val builtIn = setOf(SNEAKY_SNITCH_AUDIO_ID)
+    val candidates = listOf(pack.audioPlaylist, entry.audioPlaylist, catalog.defaultAudioPlaylist)
+    for (ids in candidates) {
+        val known = ids.filter { it in catalog.audio || it in builtIn }
+        if (known.isNotEmpty()) {
+            return known.mapNotNull(catalog.audio::get)
+        }
+    }
+    return listOfNotNull(packMusicFor(pack, entry, catalog))
+}
+
+/**
  * The theme the slides show: one of the app's own when the host picked it in Settings, which wins over
  * everything a pack asks for, else [packTheme]. A catalog's own theme of the same id never stands in
  * for the app's: the Settings choice is about the app, not about a server.

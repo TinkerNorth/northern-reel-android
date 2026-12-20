@@ -20,6 +20,7 @@ data class PackDto(
     val answerSeconds: Int? = null,
     val theme: String? = null,
     val audio: String? = null,
+    val audioPlaylist: List<JsonElement>? = null,
     val credits: List<JsonElement> = emptyList(),
     val questions: List<JsonElement> = emptyList(),
 )

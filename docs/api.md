@@ -372,7 +372,8 @@ A pack entry:
 | `audience` | text, up to 40 | no | For display, such as `Ages 6 to 12`. |
 | `cover` | URL | no | A 16:9 image for the pack list. |
 | `theme` | theme id | no | The pack's look, unless the pack itself names one. |
-| `audio` | audio track id | no | The pack's music, unless the pack itself names one. |
+| `audio` | audio track id | no | The pack's primary music track, unless the pack itself names one. |
+| `audioPlaylist` | array of up to 16 audio track ids | no | Ordered tracks to play one after another, repeating from the first once all finish. |
 | `updated` | date, `YYYY-MM-DD` | no | When the pack last changed. |
 | `minAppVersion` | version, `X.Y.Z` | no | The oldest app that can play the pack. Older apps show the entry disabled, with "Needs a newer version of Trivia". |
 
@@ -417,7 +418,8 @@ letters or digits, 35 characters at most.
 | `questionSeconds` | integer, 5 to 300 | no | How long each question shows. Default 30. |
 | `answerSeconds` | integer, 5 to 300 | no | How long each answer shows. Default 30. |
 | `theme` | theme id | no | The look of the slides. |
-| `audio` | audio track id | no | The music. |
+| `audio` | audio track id | no | The primary music track (also used by older app versions that ignore `audioPlaylist`). |
+| `audioPlaylist` | array of up to 16 audio track ids | no | Ordered playlist of tracks to play sequentially and loop once all finish. |
 | `credits` | array of text, up to 50 items of up to 200 | no | Shown under "About this pack" on the pause screen and on the end screen. Credit everything that asks for it here. |
 
 A timed show draws question-and-answer pairs as it plays, using every
