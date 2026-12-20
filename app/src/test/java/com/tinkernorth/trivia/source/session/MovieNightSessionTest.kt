@@ -322,6 +322,82 @@ class MovieNightSessionTest {
         }
 
     @Test
+    fun `merging bundled default pack with a themed pack keeps the custom theme, decorations, and interleaves questions`() =
+        runTest {
+            val packA =
+                """{"schemaVersion":1,"title":"Themed Pack","theme":"spooky","questions":[""" +
+                    """{"id":"s1","type":"true_false","statement":"Spooky one?","answer":true},""" +
+                    """{"id":"s2","type":"true_false","statement":"Spooky two?","answer":false}]}"""
+            sample.extra["/v1/packs/spooky.json"] = MockResponse.Builder().body(packA).build()
+            val spookyEntry = PackEntry("spooky", "Spooky Night", server.urlOf("/v1/packs/spooky.json"), theme = "spooky")
+            val spookyTheme =
+                TINKERNORTH_SLIDE_THEME.copy(
+                    id = "spooky",
+                    name = "Spooky Night",
+                )
+            val themedCatalog =
+                Catalog(
+                    packs = listOf(spookyEntry),
+                    themes = mapOf("spooky" to spookyTheme),
+                    audio = emptyMap(),
+                    defaultTheme = null,
+                    defaultAudio = null,
+                    sourceUrl = server.urlOf("/v1/catalog.json"),
+                )
+
+            val result =
+                preparation.prepareMovieNight(
+                    MovieNightPreparationRequest(
+                        entries = listOf(BundledPack.entry, spookyEntry),
+                        catalog = themedCatalog,
+                        movieStartsAtMs = null,
+                        featuredMovie = null,
+                    ),
+                ) as PreparationResult.Prepared
+
+            val session = result.session.session
+            assertEquals("spooky", session.packTheme.id)
+            assertEquals("spooky", session.assets.theme.id)
+            // Questions interleave round-robin so themed questions appear immediately on slide 2.
+            val mergedIds = session.pack.questions.map { it.id }
+            assertTrue(mergedIds[0].startsWith("0_"))
+            assertEquals("1_s1", mergedIds[1])
+            assertTrue(mergedIds[2].startsWith("0_"))
+            assertEquals("1_s2", mergedIds[3])
+        }
+
+    @Test
+    fun `saved pack refreshes automatically when live catalog updates its theme`() =
+        runTest {
+            val packJson =
+                """{"schemaVersion":1,"title":"Holiday","questions":[""" +
+                    """{"id":"h1","type":"true_false","statement":"Snow is cold?","answer":true}]}"""
+            sample.extra["/v1/packs/holiday.json"] = MockResponse.Builder().body(packJson).build()
+            val entryV1 = PackEntry("holiday", "Holiday", server.urlOf("/v1/packs/holiday.json"))
+            val catalogV1 =
+                Catalog(
+                    packs = listOf(entryV1),
+                    themes = emptyMap(),
+                    audio = emptyMap(),
+                    defaultTheme = null,
+                    defaultAudio = null,
+                    sourceUrl = server.urlOf("/v1/catalog.json"),
+                )
+            val first =
+                preparation.prepare(PreparationRequest(entryV1, catalogV1)) as PreparationResult.Prepared
+            assertEquals("tinkernorth", first.session.session.packTheme.id)
+
+            val festiveTheme = TINKERNORTH_SLIDE_THEME.copy(id = "festive", name = "Festive")
+            val entryV2 = entryV1.copy(theme = "festive")
+            val catalogV2 = catalogV1.copy(packs = listOf(entryV2), themes = mapOf("festive" to festiveTheme))
+
+            val second =
+                preparation.prepare(PreparationRequest(entryV2, catalogV2)) as PreparationResult.Prepared
+            assertEquals("festive", second.session.session.packTheme.id)
+            assertEquals("festive", second.session.session.assets.theme.id)
+        }
+
+    @Test
     fun `startMovieNight with null movieStartsAtMs runs untimed trivia without a forced wall-clock end`() =
         runTest {
             val music = SpyMusic()

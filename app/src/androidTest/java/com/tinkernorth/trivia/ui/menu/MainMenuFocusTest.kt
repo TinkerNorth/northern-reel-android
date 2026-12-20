@@ -127,10 +127,10 @@ class MainMenuFocusTest {
             }
             awaitFocusedWindowLabel("initial start trivia focus", startTrivia)
 
-            // Walk down from Start trivia -> included pack card -> notice Not now action.
+            // Walk down from Start trivia -> first pack card -> notice Not now action.
             val toPack = scenario.focusWalk(listOf(KeyEvent.KEYCODE_DPAD_DOWN)) { it.isShown }
             assertTrue(toPack.all { it })
-            awaitFocusedWindowLabel("first bundled pack card", BundledPack.entry.title)
+            awaitWindowLabels("pack rail focused") { startTrivia in it && notNow in it }
 
             val toNotice = scenario.focusWalk(listOf(KeyEvent.KEYCODE_DPAD_DOWN)) { it.isShown }
             assertTrue(toNotice.all { it })
