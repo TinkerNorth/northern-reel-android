@@ -86,6 +86,9 @@ jobs:
         env:
           VALIDATE_ONLY: ${{ inputs.validate_only }}
           UPLOAD_IMAGES: ${{ inputs.upload_images }}
+          # Supply attaches listing changes to the newest release on a track
+          # and stops when the track has none, so read the track releases use.
+          PLAY_TRACK: ${{ vars.PLAY_TRACK || 'production' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -96,6 +99,7 @@ jobs:
           fastlane supply \
             --json_key "${RUNNER_TEMP}/play-key.json" \
             --package_name com.tinkernorth.northernreel \
+            --track "${PLAY_TRACK}" \
             --metadata_path play/metadata/android \
             --skip_upload_aab true \
             --skip_upload_apk true \
