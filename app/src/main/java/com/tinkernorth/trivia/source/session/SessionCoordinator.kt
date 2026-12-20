@@ -384,7 +384,7 @@ class SessionCoordinator internal constructor(
     }
 
     private fun startIfVisibleLocked() {
-        if (!hostVisible || preparation != null || failure != null || machine.session?.movieStartsAtMs == null) return
+        if (!hostVisible || preparation != null || failure != null || machine.session == null) return
         val event = playWhenVisible?.invoke(environment.nowMs()) ?: return
         playWhenVisible = null
         // Resume from the main menu also plays a freshly prepared show that the host left before it started.
@@ -431,7 +431,7 @@ class SessionCoordinator internal constructor(
             preparation?.cancel()
             mediaPreparation?.cancel()
             lastRequest = pending
-            playWhenVisible = pending.movieStartsAtMs?.let { SlideshowEvent::Start }
+            playWhenVisible = SlideshowEvent::Start
             failure = null
             // A playing session waits, paused, until the new one is ready or the host gives up on it.
             dispatchLocked(SlideshowEvent.Pause(environment.nowMs()))
@@ -517,7 +517,13 @@ class SessionCoordinator internal constructor(
                             synchronized(lock) {
                                 val current = loaded
                                 if (isActive && current?.metadata?.sessionId == id) {
-                                    load(current.copy(assets = enhanced.assets, music = enhanced.music))
+                                    load(
+                                        current.copy(
+                                            assets = enhanced.assets,
+                                            music = enhanced.music,
+                                            musicPlaylist = enhanced.musicPlaylist,
+                                        ),
+                                    )
                                     shownSlide?.let(::prefetchLocked)
                                     publishLocked()
                                 }
@@ -600,7 +606,7 @@ class SessionCoordinator internal constructor(
             val before = applied
             applied = settings
             val session = loaded
-            if (session != null && settings.musicLevel != before.musicLevel) music.setVolume(volumeFor(settings.musicLevel, session))
+            if (session != null && settings.musicLevel != before.musicLevel) applyMusicVolumeLocked(session, settings.musicLevel)
             if (settings.endBehaviour != before.endBehaviour) dispatchLocked(SlideshowEvent.EndBehaviourChanged(settings.endBehaviour))
             if (session != null && settings.secondsPerSlide != before.secondsPerSlide) {
                 dispatchLocked(SlideshowEvent.DurationsChanged(slidesOf(session), environment.nowMs()))
@@ -622,17 +628,49 @@ class SessionCoordinator internal constructor(
 
     private fun load(session: LoadedSession) {
         loaded = session
-        music.setTrack(session.musicFile)
-        music.setVolume(volumeFor(applied.musicLevel, session))
+        val playlistFiles = session.musicFiles
+        if (playlistFiles.size > 1) {
+            val files = playlistFiles.map { (_, file) -> file }
+            val volumes = playlistFiles.associate { (track, file) -> file to musicVolume(applied.musicLevel, track.gainDb) }
+            music.setPlaylist(files, volumes)
+        } else {
+            music.setTrack(session.musicFile)
+            music.setVolume(volumeFor(applied.musicLevel, session))
+        }
+    }
+
+    private fun applyMusicVolumeLocked(
+        session: LoadedSession,
+        level: MusicLevel,
+    ) {
+        val playlistFiles = session.musicFiles
+        if (playlistFiles.size > 1) {
+            val files = playlistFiles.map { (_, file) -> file }
+            val volumes = playlistFiles.associate { (track, file) -> file to musicVolume(level, track.gainDb) }
+            music.setPlaylist(files, volumes)
+        } else {
+            music.setVolume(volumeFor(level, session))
+        }
     }
 
     private fun onTrackFailed(file: File) {
         val fallback =
             synchronized(lock) {
                 val session = loaded ?: return
-                if (file != session.musicFile) return
-                val assets = session.assets.copy(music = null, report = session.assets.report.copy(musicFailed = true))
-                session.copy(music = null, assets = assets).also {
+                val playlistFiles = session.musicFiles
+                if (playlistFiles.none { (_, trackFile) -> trackFile == file } && file != session.musicFile) return
+                val remaining = playlistFiles.filterNot { (_, trackFile) -> trackFile == file }.map { (track, _) -> track }
+                val remainingDtos =
+                    remaining.mapNotNull { track ->
+                        session.assets.musicPlaylist.firstOrNull { it.id == track.id }
+                    }
+                val assets =
+                    session.assets.copy(
+                        music = remainingDtos.firstOrNull(),
+                        musicPlaylist = remainingDtos,
+                        report = session.assets.report.copy(musicFailed = true),
+                    )
+                session.copy(music = remaining.firstOrNull(), musicPlaylist = remaining, assets = assets).also {
                     load(it)
                     publishLocked()
                 }

@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -94,6 +96,126 @@ fun TvCard(
                     Modifier
                         .align(Alignment.TopEnd)
                         .padding(CinemaTheme.space.md),
+            )
+        }
+    }
+}
+
+/**
+ * 16:9 Dish trivia-pack media card: renders the pack's full-bleed 16:9 API cover artwork on top
+ * (or a flat Dish trivia mark when the pack has no cover) above a crisp bottom metadata tray, with
+ * calm D-pad focus scaling, hairline border, and high-contrast selected check badge.
+ */
+@Composable
+fun TvPackCard(
+    title: String,
+    subtitle: String?,
+    statusText: String,
+    statusColor: Color,
+    coverBitmap: ImageBitmap?,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    playable: Boolean = true,
+) {
+    val colors = CinemaTheme.colors
+    val shape = RoundedCornerShape(CinemaTheme.radii.card)
+    var isFocused by remember { mutableStateOf(false) }
+
+    val baseSurface = if (isFocused) colors.surfaceDim else colors.surface
+    val borderColor =
+        when {
+            selected -> colors.primary
+            isFocused -> colors.outline
+            else -> colors.cardStroke
+        }
+    val borderWidth = if (selected) CARD_BORDER_SELECTED else CARD_BORDER_REST
+
+    Box(
+        modifier =
+            modifier
+                .semantics { semanticsSelected = selected }
+                .tvFocusableSurface(
+                    shape = shape,
+                    onClick = onClick,
+                    focusedScale = CinemaTheme.focus.cardScale,
+                    onFocusChanged = { isFocused = it },
+                ).clip(shape)
+                .background(baseSurface, shape)
+                .then(if (selected) Modifier.background(colors.primaryFill, shape) else Modifier)
+                .border(borderWidth, borderColor, shape),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(PACK_COVER_ASPECT_RATIO)
+                        .background(colors.surfaceDim),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (coverBitmap != null) {
+                    Image(
+                        bitmap = coverBitmap,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alpha = if (playable) 1f else PACK_DISABLED_COVER_ALPHA,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_trivia),
+                        contentDescription = null,
+                        tint = if (playable) colors.primary else colors.disabled,
+                        modifier = Modifier.size(PACK_PLACEHOLDER_ICON_SIZE),
+                    )
+                }
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(CARD_BORDER_REST)
+                        .background(colors.cardStroke),
+            )
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = CinemaTheme.space.md, vertical = PACK_TRAY_PAD_V),
+                verticalArrangement = Arrangement.spacedBy(PACK_TRAY_GAP),
+            ) {
+                Text(
+                    text = title,
+                    style = CinemaTheme.type.button,
+                    color = if (playable) colors.onSurfaceStrong else colors.disabled,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = CinemaTheme.type.detail,
+                        color = if (playable) colors.onSurface else colors.disabled,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = statusText,
+                    style = CinemaTheme.type.detail,
+                    color = statusColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (selected) {
+            SelectedCheckChip(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(CinemaTheme.space.sm),
             )
         }
     }
@@ -307,6 +429,7 @@ private fun SelectedCheckChip(modifier: Modifier = Modifier) {
             modifier
                 .size(SELECTED_CHIP_SIZE)
                 .clip(shape)
+                .background(colors.background.copy(alpha = SELECTED_CHIP_BACKING_ALPHA), shape)
                 .background(colors.primaryFill, shape)
                 .border(CARD_BORDER_REST, colors.primary, shape),
         contentAlignment = Alignment.Center,
@@ -362,4 +485,10 @@ private val CARD_BORDER_SELECTED = 1.5.dp
 private val PANEL_BORDER_WIDTH = 1.dp
 private val SELECTED_CHIP_SIZE = 24.dp
 private val SELECTED_CHECK_ICON_SIZE = 16.dp
+private const val SELECTED_CHIP_BACKING_ALPHA = 0.88f
 private val EYEBROW_ICON_SIZE = 18.dp
+private const val PACK_COVER_ASPECT_RATIO = 16f / 9f
+private const val PACK_DISABLED_COVER_ALPHA = 0.45f
+private val PACK_PLACEHOLDER_ICON_SIZE = 34.dp
+private val PACK_TRAY_PAD_V = 10.dp
+private val PACK_TRAY_GAP = 2.dp

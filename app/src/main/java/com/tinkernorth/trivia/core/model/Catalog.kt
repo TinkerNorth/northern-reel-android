@@ -17,6 +17,7 @@ data class Catalog(
     // The requested catalogue URL scopes saved packs, even when two servers share a media host.
     val sourceUrl: String? = null,
     val fromDisk: Boolean = false,
+    val defaultAudioPlaylist: List<String> = emptyList(),
 )
 
 /**
@@ -38,4 +39,5 @@ data class PackEntry(
     val updated: String? = null,
     val minAppVersion: AppVersion? = null,
     val disabled: Boolean = false,
+    val audioPlaylist: List<String> = emptyList(),
 )

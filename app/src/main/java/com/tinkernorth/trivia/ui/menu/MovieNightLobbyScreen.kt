@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,13 +72,13 @@ import com.tinkernorth.trivia.source.store.OnboardingState
 import com.tinkernorth.trivia.ui.common.ContextStringLookup
 import com.tinkernorth.trivia.ui.common.animationsDisabled
 import com.tinkernorth.trivia.ui.common.resolve
-import com.tinkernorth.trivia.ui.kit.TvCard
 import com.tinkernorth.trivia.ui.kit.TvChoiceChip
 import com.tinkernorth.trivia.ui.kit.TvCinematicBackdrop
 import com.tinkernorth.trivia.ui.kit.TvDestructiveButton
 import com.tinkernorth.trivia.ui.kit.TvGhostButton
 import com.tinkernorth.trivia.ui.kit.TvInlineNotice
 import com.tinkernorth.trivia.ui.kit.TvListRow
+import com.tinkernorth.trivia.ui.kit.TvPackCard
 import com.tinkernorth.trivia.ui.kit.TvPanel
 import com.tinkernorth.trivia.ui.kit.TvPosterCard
 import com.tinkernorth.trivia.ui.kit.TvPrimaryButton
@@ -462,6 +464,7 @@ fun MovieNightLobbyScreen(
                 TriviaFirstHome(
                     model = model,
                     primaryFocus = primaryFocus,
+                    artworkLoader = artworkLoader,
                     actions = actions,
                 )
             }
@@ -667,6 +670,7 @@ private fun InProgressShowBanner(
 private fun TriviaFirstHome(
     model: LobbyUiModel,
     primaryFocus: FocusRequester,
+    artworkLoader: RemoteArtworkLoader,
     actions: LobbyActions,
 ) {
     val colors = CinemaTheme.colors
@@ -726,7 +730,14 @@ private fun TriviaFirstHome(
                 }
             }
 
+            val packRailState = rememberLazyListState()
+            val firstPackKey = packsState.packs.firstOrNull()?.key
+            LaunchedEffect(firstPackKey) {
+                packRailState.scrollToItem(0)
+            }
+
             LazyRow(
+                state = packRailState,
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = RAIL_PAD_H, vertical = RAIL_PAD_V),
                 horizontalArrangement = Arrangement.spacedBy(space.md),
@@ -738,41 +749,33 @@ private fun TriviaFirstHome(
                         } else {
                             null
                         }
-                    TvCard(
-                        onClick = onCardClick,
-                        modifier = Modifier.size(width = HOME_PACK_CARD_WIDTH, height = HOME_PACK_CARD_HEIGHT),
-                    ) {
-                        Text(
-                            text = pack.entry.title,
-                            style = CinemaTheme.type.title,
-                            color = if (pack.playable) colors.onSurfaceStrong else colors.disabled,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                    val coverBitmap =
+                        rememberRemoteArtwork(
+                            loader = artworkLoader,
+                            url = pack.entry.cover,
+                            maxWidth = PACK_COVER_DECODE_WIDTH_PX,
+                            maxHeight = PACK_COVER_DECODE_HEIGHT_PX,
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(PACK_META_GAP)) {
-                            pack.entry.questionCount?.let { count ->
-                                Text(
-                                    text = pluralStringResource(R.plurals.packs_questions, count, count),
-                                    style = CinemaTheme.type.detail,
-                                    color = if (pack.playable) colors.onSurface else colors.disabled,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Text(
-                                text = stringResource(pack.availabilityRes),
-                                style = CinemaTheme.type.detail,
-                                color =
-                                    when {
-                                        !pack.playable -> colors.disabled
-                                        pack.isBundled || pack.availabilityRes == R.string.pack_offline -> colors.primary
-                                        else -> colors.muted
-                                    },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                    val questionSubtitle =
+                        pack.entry.questionCount?.let { count ->
+                            pluralStringResource(R.plurals.packs_questions, count, count)
                         }
-                    }
+                    val statusColor =
+                        when {
+                            !pack.playable -> colors.disabled
+                            pack.isBundled || pack.availabilityRes == R.string.pack_offline -> colors.primary
+                            else -> colors.muted
+                        }
+                    TvPackCard(
+                        title = pack.entry.title,
+                        subtitle = questionSubtitle,
+                        statusText = stringResource(pack.availabilityRes),
+                        statusColor = statusColor,
+                        coverBitmap = coverBitmap,
+                        onClick = onCardClick,
+                        playable = pack.playable,
+                        modifier = Modifier.width(HOME_PACK_CARD_WIDTH),
+                    )
                 }
             }
         }
@@ -1299,6 +1302,8 @@ private const val BACKDROP_WIDTH_PX = 1920
 private const val BACKDROP_HEIGHT_PX = 1080
 private const val POSTER_DECODE_WIDTH_PX = 400
 private const val POSTER_DECODE_HEIGHT_PX = 600
+private const val PACK_COVER_DECODE_WIDTH_PX = 640
+private const val PACK_COVER_DECODE_HEIGHT_PX = 360
 private val TRIVIA_HERO_MAX_WIDTH = 720.dp
 private val HERO_MAX_WIDTH = 640.dp
 private val HERO_VERTICAL_GAP = 6.dp
@@ -1311,9 +1316,7 @@ private val TOP_BAR_BTN_PAD_V = 8.dp
 private val TOP_BAR_ICON_SIZE = 18.dp
 private val STATUS_DOT_SIZE = 8.dp
 private val HAIRLINE_WIDTH = 1.dp
-private val HOME_PACK_CARD_WIDTH = 272.dp
-private val HOME_PACK_CARD_HEIGHT = 144.dp
-private val PACK_META_GAP = 2.dp
+private val HOME_PACK_CARD_WIDTH = 228.dp
 private val FILTER_PAD_H = 6.dp
 private val FILTER_PAD_V = 6.dp
 private val POSTER_CARD_WIDTH = 116.dp

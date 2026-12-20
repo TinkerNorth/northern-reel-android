@@ -27,6 +27,8 @@ data class SessionAssets(
     val theme: ThemeDto,
     // The catalog track the session plays, kept as a catalog would send it; null for the bundled one.
     val music: AudioTrackDto? = null,
+    // Ordered playlist of catalog tracks when a session plays multiple songs sequentially; empty for legacy single-track sessions.
+    val musicPlaylist: List<AudioTrackDto> = emptyList(),
     // Every file that arrived and passed its checks: its URL, and its name in the session folder.
     val files: Map<String, String> = emptyMap(),
     // How each mystery star's portrait is drawn, by question id.

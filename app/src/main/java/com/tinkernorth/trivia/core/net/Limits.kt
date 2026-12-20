@@ -35,6 +35,7 @@ const val MAX_REDIRECTS = 5
 const val MAX_PACK_ENTRIES = 200
 const val MAX_CATALOG_THEMES = 32
 const val MAX_CATALOG_AUDIO_TRACKS = 32
+const val MAX_AUDIO_PLAYLIST_TRACKS = 16
 const val MAX_QUESTIONS = 500
 const val MIN_OPTIONS = 2
 const val MAX_OPTIONS = 4

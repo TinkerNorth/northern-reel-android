@@ -53,9 +53,16 @@ fun mediaOf(
     pack: Pack,
     theme: SlideTheme,
     music: AudioTrack?,
+): List<MediaFile> = mediaOf(pack, theme, listOfNotNull(music))
+
+/** Every file a session of [pack] downloads, including all tracks in [musicTracks]. */
+fun mediaOf(
+    pack: Pack,
+    theme: SlideTheme,
+    musicTracks: List<AudioTrack>,
 ): List<MediaFile> {
-    val track = listOfNotNull(music?.let { MediaFile(it.url, MediaKind.Audio) })
-    val uses = pack.questions.flatMap(::mediaUsesOf) + themeMediaOf(theme) + track
+    val tracks = musicTracks.map { MediaFile(it.url, MediaKind.Audio) }
+    val uses = pack.questions.flatMap(::mediaUsesOf) + themeMediaOf(theme) + tracks
     return uses
         .groupBy { it.url to it.kind }
         .map { (_, sameUrl) -> sameUrl.first().copy(needsAlpha = sameUrl.any(MediaFile::needsAlpha)) }

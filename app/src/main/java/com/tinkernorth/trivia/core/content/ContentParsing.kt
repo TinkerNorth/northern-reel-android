@@ -163,6 +163,7 @@ private fun readPack(
             audio = fields.matching(dto.audio, SLUG, "/audio"),
             credits = creditsOf(dto.credits, fields),
             questions = questions,
+            audioPlaylist = audioPlaylistOf(dto.audioPlaylist, fields, "/audioPlaylist"),
         )
     reader.keep(fields)
     return Parsed.Ok(pack, reader.report())

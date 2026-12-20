@@ -410,7 +410,7 @@ private fun buildAvailablePacksState(
             (current is CatalogState.Ready && current.refreshing)
 
     return AvailablePacksState(
-        packs = listOf(bundledSelectablePack()) + savedOnly + remote,
+        packs = savedOnly + remote + listOf(bundledSelectablePack()),
         catalog = (current as? CatalogState.Ready)?.catalog,
         catalogUrl = server.catalogUrl,
         loading = loading,

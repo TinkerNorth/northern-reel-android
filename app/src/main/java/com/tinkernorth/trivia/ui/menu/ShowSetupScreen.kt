@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -57,18 +58,18 @@ import com.tinkernorth.trivia.core.model.PackEntry
 import com.tinkernorth.trivia.core.slideshow.SlideThemeChoice
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
+import com.tinkernorth.trivia.source.session.combinedPackTitle
 import com.tinkernorth.trivia.source.store.SlideshowPreferences
-import com.tinkernorth.trivia.ui.kit.TvCard
 import com.tinkernorth.trivia.ui.kit.TvChoiceChip
 import com.tinkernorth.trivia.ui.kit.TvCinematicBackdrop
 import com.tinkernorth.trivia.ui.kit.TvGhostButton
+import com.tinkernorth.trivia.ui.kit.TvPackCard
 import com.tinkernorth.trivia.ui.kit.TvPanel
 import com.tinkernorth.trivia.ui.kit.TvPrimaryButton
 import com.tinkernorth.trivia.ui.kit.TvSecondaryButton
 import com.tinkernorth.trivia.ui.kit.TvSectionEyebrow
 import com.tinkernorth.trivia.ui.kit.TvStatusBadge
 import com.tinkernorth.trivia.ui.kit.tvFocusableSurface
-import com.tinkernorth.trivia.ui.packs.STARTER_ID
 import com.tinkernorth.trivia.ui.packs.isOnLocalDay
 import com.tinkernorth.trivia.ui.packs.minuteStart
 import com.tinkernorth.trivia.ui.packs.nextMovieStart
@@ -111,8 +112,10 @@ internal class ShowSetupState(
     var minute by mutableIntStateOf(targetClockOf(initialNowMs, DEFAULT_PRESET_MINUTES).second)
         private set
 
-    var selectedPackKeys by mutableStateOf(setOf(initialPackKey ?: STARTER_ID))
+    var selectedPackKeys by mutableStateOf(initialPackKey?.let(::setOf).orEmpty())
         private set
+
+    private var userCustomizedPacks by mutableStateOf(initialPackKey != null)
 
     fun tickClock(currentNowMs: Long = System.currentTimeMillis()) {
         nowMs = currentNowMs
@@ -170,14 +173,29 @@ internal class ShowSetupState(
         hour24 = (hour24 + HALF_DAY_HOURS) % HOURS_IN_DAY
     }
 
-    fun togglePack(pack: SelectableTriviaPack) {
+    fun togglePack(
+        pack: SelectableTriviaPack,
+        allPacks: List<SelectableTriviaPack> = emptyList(),
+    ) {
         if (!pack.playable) return
+        if (!userCustomizedPacks) {
+            userCustomizedPacks = true
+            selectedPackKeys = setOf(pack.key)
+            return
+        }
+        val active = effectiveSelectedKeys(allPacks)
         selectedPackKeys =
-            if (pack.key in selectedPackKeys) {
-                if (selectedPackKeys.size > 1) selectedPackKeys - pack.key else selectedPackKeys
+            if (pack.key in active) {
+                if (active.size > 1) active - pack.key else active
             } else {
-                selectedPackKeys + pack.key
+                active + pack.key
             }
+    }
+
+    fun effectiveSelectedKeys(allPacks: List<SelectableTriviaPack>): Set<String> {
+        val matching = allPacks.filter { it.playable && it.key in selectedPackKeys }.mapTo(linkedSetOf()) { it.key }
+        if (matching.isNotEmpty()) return matching
+        return allPacks.firstOrNull { it.playable }?.key?.let(::setOf) ?: selectedPackKeys
     }
 
     fun currentShowtimeMs(): Long? = if (timerEnabled) nextMovieStart(nowMs, hour24, minute) else null
@@ -185,7 +203,8 @@ internal class ShowSetupState(
     fun resolveLaunchDeadlineMs(): Long? = if (timerEnabled) nextMovieStart(System.currentTimeMillis(), hour24, minute) else null
 
     fun resolveSelectedPacks(allPacks: List<SelectableTriviaPack>): List<SelectableTriviaPack> {
-        val matching = allPacks.filter { it.playable && it.key in selectedPackKeys }
+        val active = effectiveSelectedKeys(allPacks)
+        val matching = allPacks.filter { it.playable && it.key in active }
         return matching.ifEmpty { allPacks.filter { it.playable }.take(1) }
     }
 
@@ -256,9 +275,17 @@ fun ShowSetupScreen(
         }
     }
 
-    val selectedPacks =
+    val activePackKeys =
         remember(packsState.packs, setupState.selectedPackKeys) {
+            setupState.effectiveSelectedKeys(packsState.packs)
+        }
+    val selectedPacks =
+        remember(packsState.packs, activePackKeys) {
             setupState.resolveSelectedPacks(packsState.packs)
+        }
+    val selectedPacksLabel =
+        remember(selectedPacks) {
+            combinedPackTitle(selectedPacks.map { it.entry.title })
         }
     val totalQuestions =
         remember(selectedPacks) {
@@ -288,6 +315,7 @@ fun ShowSetupScreen(
             nowMs = setupState.nowMs,
             secondsPerSlide = slideshowPrefs.secondsPerSlide,
             transitionEnabled = slideshowPrefs.transitionEnabled,
+            selectedPackTitle = selectedPacksLabel,
             selectedPackCount = selectedPacks.size,
             totalQuestions = totalQuestions,
         )
@@ -341,8 +369,9 @@ fun ShowSetupScreen(
 
                 TriviaPacksSection(
                     packsState = packsState,
-                    selectedKeys = setupState.selectedPackKeys,
-                    onTogglePack = setupState::togglePack,
+                    selectedKeys = activePackKeys,
+                    artworkLoader = artworkLoader,
+                    onTogglePack = { pack -> setupState.togglePack(pack, packsState.packs) },
                 )
 
                 PreShowAndThemeSection(
@@ -378,6 +407,7 @@ private data class SetupSummaryModel(
     val nowMs: Long,
     val secondsPerSlide: Int?,
     val transitionEnabled: Boolean,
+    val selectedPackTitle: String,
     val selectedPackCount: Int,
     val totalQuestions: Int,
 )
@@ -469,6 +499,15 @@ private fun SetupSummaryColumn(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (model.selectedPackTitle.isNotBlank()) {
+                Text(
+                    text = model.selectedPackTitle,
+                    style = CinemaTheme.type.detail,
+                    color = colors.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 text = packsLine,
                 style = CinemaTheme.type.detail,
@@ -803,6 +842,7 @@ private fun TimeDigitTile(value: String) {
 private fun TriviaPacksSection(
     packsState: AvailablePacksState,
     selectedKeys: Set<String>,
+    artworkLoader: RemoteArtworkLoader,
     onTogglePack: (SelectableTriviaPack) -> Unit,
 ) {
     val colors = CinemaTheme.colors
@@ -828,7 +868,15 @@ private fun TriviaPacksSection(
             }
         }
 
+        val packRailState = rememberLazyListState()
+        val firstPackKey = packsState.packs.firstOrNull()?.key
+        LaunchedEffect(firstPackKey) {
+            val selectedIndex = packsState.packs.indexOfFirst { it.key in selectedKeys }.coerceAtLeast(0)
+            packRailState.scrollToItem(selectedIndex)
+        }
+
         LazyRow(
+            state = packRailState,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = PACK_RAIL_PAD_H, vertical = PACK_RAIL_PAD_V),
             horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
@@ -841,43 +889,34 @@ private fun TriviaPacksSection(
                     } else {
                         null
                     }
-                TvCard(
+                val coverBitmap =
+                    rememberRemoteArtwork(
+                        loader = artworkLoader,
+                        url = pack.entry.cover,
+                        maxWidth = PACK_COVER_DECODE_WIDTH_PX,
+                        maxHeight = PACK_COVER_DECODE_HEIGHT_PX,
+                    )
+                val questionSubtitle =
+                    pack.entry.questionCount?.let { count ->
+                        pluralStringResource(R.plurals.packs_questions, count, count)
+                    }
+                val statusColor =
+                    when {
+                        !pack.playable -> colors.disabled
+                        pack.isBundled || pack.availabilityRes == R.string.pack_offline -> colors.primary
+                        else -> colors.muted
+                    }
+                TvPackCard(
+                    title = pack.entry.title,
+                    subtitle = questionSubtitle,
+                    statusText = stringResource(pack.availabilityRes),
+                    statusColor = statusColor,
+                    coverBitmap = coverBitmap,
                     onClick = onCardClick,
                     selected = isSelected,
-                    modifier = Modifier.size(width = PACK_CARD_WIDTH, height = PACK_CARD_HEIGHT),
-                ) {
-                    Text(
-                        text = pack.entry.title,
-                        style = CinemaTheme.type.title,
-                        color = if (pack.playable) colors.onSurfaceStrong else colors.disabled,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(end = CHECK_CLEARANCE),
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(PACK_META_GAP)) {
-                        pack.entry.questionCount?.let { count ->
-                            Text(
-                                text = pluralStringResource(R.plurals.packs_questions, count, count),
-                                style = CinemaTheme.type.detail,
-                                color = if (pack.playable) colors.onSurface else colors.disabled,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Text(
-                            text = stringResource(pack.availabilityRes),
-                            style = CinemaTheme.type.detail,
-                            color =
-                                when {
-                                    !pack.playable -> colors.disabled
-                                    pack.isBundled || pack.availabilityRes == R.string.pack_offline -> colors.primary
-                                    else -> colors.muted
-                                },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                    playable = pack.playable,
+                    modifier = Modifier.width(PACK_CARD_WIDTH),
+                )
             }
         }
     }
@@ -961,6 +1000,8 @@ private const val SETUP_BACKDROP_WIDTH_PX = 1920
 private const val SETUP_BACKDROP_HEIGHT_PX = 1080
 private const val SUMMARY_POSTER_DECODE_W = 280
 private const val SUMMARY_POSTER_DECODE_H = 420
+private const val PACK_COVER_DECODE_WIDTH_PX = 640
+private const val PACK_COVER_DECODE_HEIGHT_PX = 360
 private const val MINUS_GLYPH = "−"
 private const val PLUS_GLYPH = "+"
 private val SUMMARY_COLUMN_WIDTH = 348.dp
@@ -974,7 +1015,4 @@ private val CHIP_RAIL_PAD_H = 6.dp
 private val CHIP_RAIL_PAD_V = 8.dp
 private val PACK_RAIL_PAD_H = 8.dp
 private val PACK_RAIL_PAD_V = 10.dp
-private val PACK_CARD_WIDTH = 248.dp
-private val PACK_CARD_HEIGHT = 148.dp
-private val PACK_META_GAP = 2.dp
-private val CHECK_CLEARANCE = 28.dp
+private val PACK_CARD_WIDTH = 228.dp

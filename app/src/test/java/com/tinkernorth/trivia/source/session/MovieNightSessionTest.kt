@@ -8,6 +8,7 @@ import com.tinkernorth.trivia.architecture.testing.appModuleDir
 import com.tinkernorth.trivia.core.content.APP_JSON
 import com.tinkernorth.trivia.core.content.APP_VERSION
 import com.tinkernorth.trivia.core.content.parseCatalog
+import com.tinkernorth.trivia.core.model.AudioTrack
 import com.tinkernorth.trivia.core.model.Catalog
 import com.tinkernorth.trivia.core.model.PackEntry
 import com.tinkernorth.trivia.core.model.Parsed
@@ -43,6 +44,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -322,6 +324,142 @@ class MovieNightSessionTest {
         }
 
     @Test
+    fun `merging bundled default pack with a themed pack keeps the custom theme, decorations, and interleaves questions`() =
+        runTest {
+            val packA =
+                """{"schemaVersion":1,"title":"Themed Pack","theme":"spooky","questions":[""" +
+                    """{"id":"s1","type":"true_false","statement":"Spooky one?","answer":true},""" +
+                    """{"id":"s2","type":"true_false","statement":"Spooky two?","answer":false}]}"""
+            sample.extra["/v1/packs/spooky.json"] = MockResponse.Builder().body(packA).build()
+            val spookyEntry = PackEntry("spooky", "Spooky Night", server.urlOf("/v1/packs/spooky.json"), theme = "spooky")
+            val spookyTheme =
+                TINKERNORTH_SLIDE_THEME.copy(
+                    id = "spooky",
+                    name = "Spooky Night",
+                )
+            val themedCatalog =
+                Catalog(
+                    packs = listOf(spookyEntry),
+                    themes = mapOf("spooky" to spookyTheme),
+                    audio = emptyMap(),
+                    defaultTheme = null,
+                    defaultAudio = null,
+                    sourceUrl = server.urlOf("/v1/catalog.json"),
+                )
+
+            val result =
+                preparation.prepareMovieNight(
+                    MovieNightPreparationRequest(
+                        entries = listOf(BundledPack.entry, spookyEntry),
+                        catalog = themedCatalog,
+                        movieStartsAtMs = null,
+                        featuredMovie = null,
+                    ),
+                ) as PreparationResult.Prepared
+
+            val session = result.session.session
+            assertEquals("spooky", session.packTheme.id)
+            assertEquals("spooky", session.assets.theme.id)
+            // Questions interleave round-robin so themed questions appear immediately on slide 2.
+            val mergedIds = session.pack.questions.map { it.id }
+            assertTrue(mergedIds[0].startsWith("0_"))
+            assertEquals("1_s1", mergedIds[1])
+            assertTrue(mergedIds[2].startsWith("0_"))
+            assertEquals("1_s2", mergedIds[3])
+        }
+
+    @Test
+    fun `saved pack refreshes automatically when live catalog updates its theme`() =
+        runTest {
+            val packJson =
+                """{"schemaVersion":1,"title":"Holiday","questions":[""" +
+                    """{"id":"h1","type":"true_false","statement":"Snow is cold?","answer":true}]}"""
+            sample.extra["/v1/packs/holiday.json"] = MockResponse.Builder().body(packJson).build()
+            val entryV1 = PackEntry("holiday", "Holiday", server.urlOf("/v1/packs/holiday.json"))
+            val catalogV1 =
+                Catalog(
+                    packs = listOf(entryV1),
+                    themes = emptyMap(),
+                    audio = emptyMap(),
+                    defaultTheme = null,
+                    defaultAudio = null,
+                    sourceUrl = server.urlOf("/v1/catalog.json"),
+                )
+            val first =
+                preparation.prepare(PreparationRequest(entryV1, catalogV1)) as PreparationResult.Prepared
+            assertEquals("tinkernorth", first.session.session.packTheme.id)
+
+            val festiveTheme = TINKERNORTH_SLIDE_THEME.copy(id = "festive", name = "Festive")
+            val entryV2 = entryV1.copy(theme = "festive")
+            val catalogV2 = catalogV1.copy(packs = listOf(entryV2), themes = mapOf("festive" to festiveTheme))
+
+            val second =
+                preparation.prepare(PreparationRequest(entryV2, catalogV2)) as PreparationResult.Prepared
+            assertEquals("festive", second.session.session.packTheme.id)
+            assertEquals("festive", second.session.session.assets.theme.id)
+        }
+
+    @Test
+    fun `pack with audioPlaylist downloads, persists, restores and passes all songs in order`() =
+        runTest {
+            val oggBytes = File(sampleDir(), "v1/media/audio/sample-chime.ogg").readBytes()
+            sample.extra["/v1/audio/song1.ogg"] = MockResponse.Builder().body(Buffer().write(oggBytes)).build()
+            sample.extra["/v1/audio/song2.ogg"] = MockResponse.Builder().body(Buffer().write(oggBytes)).build()
+            val packJson =
+                """{"schemaVersion":1,"title":"Playlist Night","audio":"song-one","audioPlaylist":["song-one","song-two"],""" +
+                    """"questions":[{"id":"p1","type":"true_false","statement":"Music loops?","answer":true}]}"""
+            sample.extra["/v1/packs/playlist.json"] = MockResponse.Builder().body(packJson).build()
+            val entry =
+                PackEntry(
+                    id = "playlist",
+                    title = "Playlist Night",
+                    url = server.urlOf("/v1/packs/playlist.json"),
+                    audio = "song-one",
+                    audioPlaylist = listOf("song-one", "song-two"),
+                )
+            val track1 =
+                AudioTrack(
+                    id = "song-one",
+                    url = server.urlOf("/v1/audio/song1.ogg"),
+                    title = "Song One",
+                    gainDb = -2f,
+                )
+            val track2 =
+                AudioTrack(
+                    id = "song-two",
+                    url = server.urlOf("/v1/audio/song2.ogg"),
+                    title = "Song Two",
+                    gainDb = -4f,
+                )
+            val playlistCatalog =
+                Catalog(
+                    packs = listOf(entry),
+                    themes = emptyMap(),
+                    audio = mapOf("song-one" to track1, "song-two" to track2),
+                    defaultTheme = null,
+                    defaultAudio = null,
+                    sourceUrl = server.urlOf("/v1/catalog.json"),
+                )
+
+            val prepared = preparation.prepare(PreparationRequest(entry, playlistCatalog)) as PreparationResult.Prepared
+            val session = prepared.session.session
+            assertEquals(listOf("song-one", "song-two"), session.musicPlaylist.map { it.id })
+            assertEquals(2, session.musicFiles.size)
+
+            val restored =
+                keptSessionOf(
+                    session.metadata,
+                    File(session.folder, PACK_FILE).readBytes(),
+                    File(session.folder, ASSETS_FILE).readBytes(),
+                    session.folder,
+                    APP_JSON,
+                    allowCleartext = true,
+                )
+            assertEquals(listOf("song-one", "song-two"), restored?.musicPlaylist?.map { it.id })
+            assertEquals(2, restored?.musicFiles?.size)
+        }
+
+    @Test
     fun `startMovieNight with null movieStartsAtMs runs untimed trivia without a forced wall-clock end`() =
         runTest {
             val music = SpyMusic()
@@ -340,14 +478,12 @@ class MovieNightSessionTest {
             runCurrent()
 
             val loadedMetadata = checkNotNull(coordinator.state.value.session).metadata
-            assertEquals(SessionPhase.Ready, coordinator.phase)
+            assertEquals(SessionPhase.Playing, coordinator.phase)
             assertNull(loadedMetadata.movieStartsAtMs)
             assertNull(store.state.value?.movieStartsAtMs)
             val slides = coordinator.state.value.slideshow.slides
             assertFalse(slides is MovieSlides)
 
-            coordinator.startPrepared()
-            assertEquals(SessionPhase.Playing, coordinator.phase)
             val totalDurationMs = slides.sumOf { it.durationMs }
             advanceTimeBy(totalDurationMs - 1_000L)
             runCurrent()

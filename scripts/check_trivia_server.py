@@ -60,6 +60,7 @@ MAX_REDIRECTS = 5
 MAX_PACKS = 200
 MAX_THEMES = 32
 MAX_AUDIO = 32
+MAX_AUDIO_PLAYLIST = 16
 MAX_QUESTIONS = 500
 MAX_CREDITS = 50
 MAX_DECORATIONS = 4
@@ -666,6 +667,7 @@ def parse_pack(doc, report):
     seconds(doc, "answerSeconds", "", report)
     report.matching(doc, "theme", SLUG, "")
     report.matching(doc, "audio", SLUG, "")
+    read_audio_playlist(doc, "", report)
     credits = optional_list(doc, "credits", "", report)
     for index, credit in enumerate(credits or []):
         if index >= MAX_CREDITS:
@@ -718,6 +720,7 @@ def read_entry(entry, at, url, report, app_version):
     report.url(entry, "cover", at, kind="image", role="cover")
     report.matching(entry, "theme", SLUG, at)
     report.matching(entry, "audio", SLUG, at)
+    read_audio_playlist(entry, at, report)
     updated = entry.get("updated")
     if updated is not None:
         try:
@@ -727,6 +730,34 @@ def read_entry(entry, at, url, report, app_version):
             report.defaulted.append(f"{at}/updated")
     needed = report.matching(entry, "minAppVersion", APP_VERSION, at)
     return needed is not None and version_tuple(needed) > version_tuple(app_version)
+
+
+def read_audio_playlist(obj, at, report):
+    """Optional ordered audioPlaylist field on pack, entry, or catalog defaults."""
+    items = optional_list(obj, "audioPlaylist", at, report)
+    kept = []
+    for index, slug in enumerate(items or []):
+        if index >= MAX_AUDIO_PLAYLIST:
+            report.truncated.append(f"{at}/audioPlaylist")
+            break
+        if slug is None:
+            continue
+        if isinstance(slug, str) and SLUG.fullmatch(slug):
+            kept.append(slug)
+        else:
+            report.defaulted.append(f"{at}/audioPlaylist/{index}")
+    return kept
+
+
+def choose_audio_playlist(candidates, fallback_id, defined, built_in):
+    for raw in candidates:
+        if not isinstance(raw, list):
+            continue
+        valid = [s for s in raw[:MAX_AUDIO_PLAYLIST] if isinstance(s, str) and SLUG.fullmatch(s)]
+        known = [s for s in valid if s in defined or s in built_in]
+        if known:
+            return [s for s in known if s in defined]
+    return [fallback_id] if fallback_id in defined else []
 
 
 def check_audio(track, report):
@@ -769,6 +800,7 @@ def parse_catalog(doc, report, app_version):
     if defaults is not None:
         report.matching(defaults, "theme", SLUG, "/defaults")
         report.matching(defaults, "audio", SLUG, "/defaults")
+        read_audio_playlist(defaults, "/defaults", report)
     themes = parse_list(doc, "themes", MAX_THEMES, report, lambda item, rep: None,
                         lambda item, at, _: parse_theme(item, at, report))
     audio = parse_list(doc, "audio", MAX_AUDIO, report, check_audio,
@@ -1218,10 +1250,21 @@ def check_pack(entry, catalog, catalog_report, policy, args, cache):
     doc, defaults = pack["doc"], catalog["defaults"]
     theme_id, theme_from = choose([doc.get("theme"), item.get("theme"), defaults.get("theme")], catalog["themes"], BUILT_IN_THEMES)
     audio_id, audio_from = choose([doc.get("audio"), item.get("audio"), defaults.get("audio")], catalog["audio"], BUILT_IN_AUDIO)
+    playlist_ids = choose_audio_playlist(
+        [doc.get("audioPlaylist"), item.get("audioPlaylist"), defaults.get("audioPlaylist")],
+        audio_id,
+        catalog["audio"],
+        BUILT_IN_AUDIO,
+    )
     media = list(report.media)
-    for chosen, defined in ((theme_id, catalog["themes"]), (audio_id, catalog["audio"])):
-        if chosen in defined:
-            prefix = defined[chosen]["at"] + "/"
+    if theme_id in catalog["themes"]:
+        prefix = catalog["themes"][theme_id]["at"] + "/"
+        media += [m for m in catalog_report.media if m["at"].startswith(prefix)]
+    seen_audio = set()
+    for track_id in playlist_ids:
+        if track_id in catalog["audio"] and track_id not in seen_audio:
+            seen_audio.add(track_id)
+            prefix = catalog["audio"][track_id]["at"] + "/"
             media += [m for m in catalog_report.media if m["at"].startswith(prefix)]
     failed_pictures, problems, music_failed, fonts_failed, sizes = set(), [], False, False, {}
     if not args.no_media:
@@ -1252,7 +1295,8 @@ def check_pack(entry, catalog, catalog_report, policy, args, cache):
     notes = print_report(report) + len(problems)
     for line in problems:
         print(line)
-    print(f"  theme      {theme_id} ({theme_from}); music {audio_id} ({audio_from})")
+    music_label = ", ".join(playlist_ids) + " (playlist from the catalog)" if len(playlist_ids) > 1 else f"{audio_id} ({audio_from})"
+    print(f"  theme      {theme_id} ({theme_from}); music {music_label}")
     total = len(response.body) + sum(sizes.values())
     if not args.no_media:
         print(f"  download   {plural(len(sizes), 'file', 'files')}, {total / MB:.1f} MB with the pack")

@@ -155,7 +155,7 @@ private fun pausedOverlayOf(
         packTitle = session.metadata.packTitle,
         status = status ?: pauseStatusOf(slide.questionIndex + 1, show.slides.questionCount(), slide.kind, remainingTotalMs(show, nowMs)),
         credits = creditsOf(session.pack.credits),
-        music = musicCreditOf(session.music),
+        music = musicCreditOf(session.musicPlaylist),
     )
 }
 

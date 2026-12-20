@@ -80,10 +80,14 @@ fun preparingCountOf(progress: PreparationProgress): UiText? =
  * the app brings when the bundled one plays. A track of the pack's with no attribution shows its title,
  * and one with neither has no line.
  */
-fun musicCreditOf(music: AudioTrack?): UiText? {
-    if (music == null) return UiText.Res(R.string.player_music_credit, listOf(UiText.Res(R.string.player_bundled_music_credit)))
-    val credit = music.attribution ?: music.title ?: return null
-    return UiText.Res(R.string.player_music_credit, listOf(credit))
+fun musicCreditOf(music: AudioTrack?): UiText? = musicCreditOf(listOfNotNull(music))
+
+/** Credits every track in a session's playlist (or the bundled track when empty). */
+fun musicCreditOf(tracks: List<AudioTrack>): UiText? {
+    if (tracks.isEmpty()) return UiText.Res(R.string.player_music_credit, listOf(UiText.Res(R.string.player_bundled_music_credit)))
+    val credits = tracks.mapNotNull { it.attribution ?: it.title }.distinct()
+    if (credits.isEmpty()) return null
+    return UiText.Res(R.string.player_music_credit, listOf(credits.joinToString(separator = " · ")))
 }
 
 private fun readyPartText(part: ReadyLinePart): UiText =
