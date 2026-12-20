@@ -12,7 +12,7 @@ screens they show change.
 
 ## Rules
 
-- **TV first.** Trivia is a dedicated Android TV and Google TV app
+- **TV first.** Northern Reel is a dedicated Android TV and Google TV app
   (`android.software.leanback required="true"`). All captures come from a
   real Android TV 1080p system image (`1920x1080`, xhdpi, 960x540 dp).
 - **The Google Play build.** Captures run the `play` flavor, the build
@@ -51,7 +51,7 @@ TV, `1920x1080`:
 
 | # | File | Screen | State | What it sells |
 |---|---|---|---|---|
-| 1 | `01_home.png` | Home | *Start trivia* focused, 3 live photographic pack covers from `trivia.tinkernorth.com` | Calm Trivia-first TV home with real movie-night packs |
+| 1 | `01_home.png` | Home | *Start trivia* focused, 3 live photographic pack covers from `trivia.tinkernorth.com` | Calm Northern Reel TV home with real movie-night packs |
 | 2 | `02_show_setup.png` | Show Setup | Duration chips, pack shelf, pre-show & theme toggles | One-screen session planning before movie night |
 | 3 | `03_halloween_question.png` | Player | *Halloween movie night* multiple-choice question with photo medallion, Lucide emblems, Cinzel typography, countdown bar | Full themed movie-night presentation |
 | 4 | `04_christmas_answer.png` | Player | *Christmas movie night* answer reveal with warm bokeh photo backdrop, green highlight, and Fun Fact card | Answer reveal, custom typography, and Fun Fact |
@@ -73,8 +73,8 @@ TV-only apps), `1920x1080` 16:9:
 ## Icon, feature graphic and TV banner
 
 `scripts/render_brand_assets.py` draws them from the canonical
-TinkerNorth / Dish gear-framed Trivia master mark, alongside the launcher
-icon and in-app 320x180 TV banner:
+TinkerNorth / Dish gear-framed Northern Reel master mark, alongside the
+launcher icon and in-app 320x180 TV banner:
 
 | File | Size | Notes |
 |---|---|---|
@@ -82,5 +82,5 @@ icon and in-app 320x180 TV banner:
 | `images/featureGraphic/trivia-feature-graphic.png` | 1024x500 | No alpha |
 | `images/tvBanner/trivia-tv-banner.png` | 1280x720 | No alpha; required for TV |
 
-Their only words are "Trivia" and "TinkerNorth", so every locale uses
-byte-identical copies.
+Their only words are "Northern Reel" and "TinkerNorth", so every locale
+uses byte-identical copies.

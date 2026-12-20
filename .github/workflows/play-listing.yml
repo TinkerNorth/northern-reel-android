@@ -95,7 +95,7 @@ jobs:
           fi
           fastlane supply \
             --json_key "${RUNNER_TEMP}/play-key.json" \
-            --package_name com.tinkernorth.trivia \
+            --package_name com.tinkernorth.northernreel \
             --metadata_path play/metadata/android \
             --skip_upload_aab true \
             --skip_upload_apk true \

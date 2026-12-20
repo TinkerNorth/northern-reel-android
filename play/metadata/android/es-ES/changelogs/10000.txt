@@ -1,4 +1,4 @@
-Trivia 1.0.0: la primera versión, un concurso de cine en 4K para Android TV y Google TV.
+Northern Reel 1.0.0: la primera versión, un concurso de cine en 4K para Android TV y Google TV.
 
 • Elige un paquete y la hora del estreno: preguntas, respuestas, cuenta atrás y música en bucle corren solas.
 • Nueve tipos de ronda, paquetes temáticos y estrellas misteriosas recortadas en el dispositivo.

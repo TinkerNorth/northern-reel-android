@@ -1,6 +1,7 @@
 # Changelog
 
-What's new in each version of Trivia, in plain language. Newest first.
+What's new in each version of Northern Reel, in plain language. Newest
+first.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and each version's section is also the release notes of its GitHub
@@ -12,17 +13,17 @@ release.
 
 ## [1.0.0]
 
-The first release of Trivia: a dedicated 4K movie-night trivia slideshow
-for Android TV and Google TV, with optional automatic handoff to your
-chosen movie.
+The first release of Northern Reel: a dedicated 4K movie-night trivia
+slideshow for Android TV and Google TV, with optional automatic handoff to
+your chosen movie.
 
 ### Added
 
 - **A trivia night that plays like a video.** Pick one or more packs, set
-  how long until movie time (or run a full pack), and Trivia downloads
-  artwork, fonts, and music and starts automatically: each question runs
-  with a draining countdown bar and looping soundtrack, then reveals its
-  answer and fun fact.
+  how long until movie time (or run a full pack), and Northern Reel
+  downloads artwork, fonts, and music and starts automatically: each
+  question runs with a draining countdown bar and looping soundtrack, then
+  reveals its answer and fun fact.
 - **Built for Android TV and Google TV.** Starts from the TV home screen,
   renders at up to 4K UHD with Display P3 / wide colour gamut support,
   and every screen works cleanly with a TV remote D-pad alone.
@@ -45,17 +46,19 @@ chosen movie.
   feature film automatically in your preferred TV player or built-in 4K
   player.
 - **Pause, skip, and pick up later.** Pause, resume, skip slides, or
-  pause for later with the remote or media keys. Leaving Trivia mid-show
-  pauses cleanly and waits on Home to resume right where you stopped.
+  pause for later with the remote or media keys. Leaving Northern Reel
+  mid-show pauses cleanly and waits on Home to resume right where you
+  stopped.
 - **QR codes on the TV.** External links (privacy policy, source code,
-  licences, support management) open as scannable QR codes so Trivia
+  licences, support management) open as scannable QR codes so Northern Reel
   never launches a TV web browser.
 - **Updates for the GitHub build.** The APK from GitHub checks for newer
   releases while on screen (opt-out in Settings); the Google Play build
   is updated directly by Google Play.
 - **Optional tip jar.** Leave a one-time or monthly thank-you through
   Google Play Billing in the Google Play build (or external links in the
-  GitHub build). Tips unlock nothing: Trivia stays identical for everyone.
+  GitHub build). Tips unlock nothing: Northern Reel stays identical for
+  everyone.
 - **Free and open source (LGPL-3.0-or-later).** Full licence texts are
   bundled offline in Settings. No accounts, no ads, and no gameplay
   tracking. Crash reports can be turned off in Settings.

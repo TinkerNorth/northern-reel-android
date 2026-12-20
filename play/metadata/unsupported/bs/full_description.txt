@@ -1,10 +1,10 @@
-Trivia pretvara vaš Android TV ili Google TV u kviz za filmsku večer. Odaberite jedan ili više paketa i kviz teče kao video: svako pitanje se prikazuje uz traku odbrojavanja i muzičku listu u petlji, nakon čega slijede odgovor i zanimljivost. Niko ne mora stajati kod daljinskog, pa i domaćin može igrati. Napravljena posebno za Android TV i Google TV u rezoluciji do 4K UHD sa širokim rasponom boja. Bez naloga, bez reklama.
+Northern Reel pretvara vaš Android TV ili Google TV u kviz za filmsku večer. Odaberite jedan ili više paketa i kviz teče kao video: svako pitanje se prikazuje uz traku odbrojavanja i muzičku listu u petlji, nakon čega slijede odgovor i zanimljivost. Niko ne mora stajati kod daljinskog, pa i domaćin može igrati. Napravljen posebno za Android TV i Google TV u rezoluciji do 4K UHD sa širokim rasponom boja. Bez naloga, bez reklama.
 
 KAKO RADI NA VAŠEM TELEVIZORU
 
-• Otvorite aplikaciju Trivia, odaberite jedan ili više paketa i postavite vrijeme do početka filma (ili igrajte cijeli paket).
+• Otvorite aplikaciju Northern Reel, odaberite jedan ili više paketa i postavite vrijeme do početka filma (ili igrajte cijeli paket).
 • Igrajte offline uz uključeni paket ili istražite tematske pakete na trivia.tinkernorth.com ili vlastitom serveru.
-• Trivia preuzima slike, fontove i muziku te automatski pokreće prikazivanje.
+• Northern Reel preuzima slike, fontove i muziku te automatski pokreće prikazivanje.
 • Pauzirajte, preskočite ili se vratite strelicama ili medijskim tipkama daljinskog upravljača.
 • Prekinite usred kviza i nastavite tačno gdje ste stali kasnije, čak i nakon zatvaranja aplikacije.
 • Krupna slova, sigurne margine i potpuna navigacija daljinskim upravljačem na svakom ekranu.
@@ -13,8 +13,8 @@ KAKO RADI NA VAŠEM TELEVIZORU
 OPCIONALNO POKRETANJE FILMA
 
 • Povežite Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV NAS foldere ili lokalne i USB filmove u Veze.
-• Odaberite film i vrijeme projekcije: Trivia traje do početka filma, prikazuje mirnu najavu da utišate telefone uz zvončiće i automatski pokreće film na televizoru.
-• Potpuno opcionalno: Trivia radi odmah bez ikakvog podešavanja medijskog servera.
+• Odaberite film i vrijeme projekcije: Northern Reel traje do početka filma, prikazuje mirnu najavu da utišate telefone uz zvončiće i automatski pokreće film na televizoru.
+• Potpuno opcionalno: Northern Reel radi odmah bez ikakvog podešavanja medijskog servera.
 
 DEVET VRSTA RUNDI
 
@@ -23,7 +23,7 @@ DEVET VRSTA RUNDI
 • Dovrši repliku
 • Zbrkani naslovi
 • Filmovi u emojijima
-• Tajanstvena zvijezda: pogodite ko se krije iza siluete, pa pogledajte fotografiju. Kad paket donese samo običnu fotografiju, Trivia izreže osobu na samom uređaju.
+• Tajanstvena zvijezda: pogodite ko se krije iza siluete, pa pogledajte fotografiju. Kad paket donese samo običnu fotografiju, Northern Reel izreže osobu na samom uređaju.
 
 PRILAGODITE KVIZ SEBI
 
@@ -32,12 +32,12 @@ PRILAGODITE KVIZ SEBI
 
 POKRENITE VLASTITI SERVER
 
-Trivia učitava pakete s trivia.tinkernorth.com ili s bilo kojeg HTTPS servera u postavkama. Trivia server je samo folder sa statičnim datotekama: katalog, paketi, slike, fontovi i muzika. Format, primjer servera i alat za provjeru javni su i besplatni.
+Northern Reel učitava pakete s trivia.tinkernorth.com ili s bilo kojeg HTTPS servera u postavkama. Server za kviz je samo folder sa statičnim datotekama: katalog, paketi, slike, fontovi i muzika. Format, primjer servera i alat za provjeru javni su i besplatni.
 
 PRIVATNOST
 
-Trivia preuzima pakete s odabranog servera. Podaci za opcionalne filmske biblioteke ostaju na televizoru i nikad se ne šalju TinkerNorthu. Firebase prima izvještaje o rušenju i početke sesija s identifikatorom instalacije; to možete isključiti u postavkama. Bez naloga, bez reklama i bez praćenja igranja.
+Northern Reel preuzima pakete s odabranog servera. Podaci za opcionalne filmske biblioteke ostaju na televizoru i nikad se ne šalju TinkerNorthu. Firebase prima izvještaje o rušenju i početke sesija s identifikatorom instalacije; to možete isključiti u postavkama. Bez naloga, bez reklama i bez praćenja igranja.
 
 ZA ENTUZIJASTE
 
-Trivia je besplatna i otvorenog koda pod licencom LGPL-3.0. Izvorni kod, API za sadržaj i sigurnosna politika javni su na GitHubu: github.com/TinkerNorth/trivia-android.
+Northern Reel je besplatan i otvorenog koda pod licencom LGPL-3.0. Izvorni kod, API za sadržaj i sigurnosna politika javni su na GitHubu: github.com/TinkerNorth/trivia-android.

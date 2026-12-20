@@ -3,10 +3,10 @@
     <!-- Textes de soutien de la version GitHub, où les pourboires et le sponsoring mensuel passent par
          GitHub Sponsors, Ko-fi et Buy Me a Coffee. Les textes communs aux deux versions sont dans
          src/main. -->
-    <!-- La ligne du rappel sous son titre (« Trivia est gratuit et open source. »). -->
+    <!-- La ligne du rappel sous son titre (« Northern Reel est gratuit et open source. »). -->
     <string name="donate_bar_ask">Laissez un pourboire pour que ça dure\u00A0→</string>
-    <string name="donate_lead">Trivia est gratuit, open source et sans publicité. Pas de fonctionnalités payantes, pas d\'upsell et aucun projet en ce sens. Les pourboires et le sponsoring sont ce qui le garde ainsi.</string>
-    <!-- Sous Soutenir Trivia, dans la section À PROPOS des Paramètres. -->
+    <string name="donate_lead">Northern Reel est gratuit, open source et sans publicité. Pas de fonctionnalités payantes, pas d\'upsell et aucun projet en ce sens. Les pourboires et le sponsoring sont ce qui le garde ainsi.</string>
+    <!-- Sous Soutenir Northern Reel, dans la section À PROPOS des Paramètres. -->
     <string name="settings_support_body">Laissez un pourboire via GitHub Sponsors, Ko-fi ou Buy Me a Coffee.</string>
 
     <!-- Sur une TV, à côté du code QR de la page de tinkernorth.com qui liste toutes les façons de laisser
@@ -26,7 +26,7 @@
     <string name="donate_cadence_recurring">Récurrent</string>
     <string name="donate_cadence_one_time">Ponctuel</string>
     <string name="donate_cadence_either">Au choix</string>
-    <string name="donate_tier_sponsors_blurb">Sponsoring mensuel traité par GitHub. Frais les plus bas, sans commission de plateforme. La façon la plus stable de soutenir Trivia mois après mois, et la seule que GitHub abonde dollar pour dollar via le GitHub Sponsors Matching Fund quand vous êtes éligible.</string>
+    <string name="donate_tier_sponsors_blurb">Sponsoring mensuel traité par GitHub. Frais les plus bas, sans commission de plateforme. La façon la plus stable de soutenir Northern Reel mois après mois, et la seule que GitHub abonde dollar pour dollar via le GitHub Sponsors Matching Fund quand vous êtes éligible.</string>
     <string name="donate_tier_sponsors_currencies">Carte, PayPal, crédit GitHub</string>
     <string name="donate_tier_kofi_blurb">Pot à pourboires. Offrez-nous un café, sans compte requis. Ko-fi ne prend rien sur les pourboires ponctuels, donc chaque euro arrive au projet.</string>
     <string name="donate_tier_kofi_currencies">Carte, Apple Pay, Google Pay, PayPal</string>

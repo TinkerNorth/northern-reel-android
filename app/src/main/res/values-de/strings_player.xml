@@ -53,15 +53,15 @@
     <string name="player_failed_access_refused">Der Server hat den Zugriff verweigert.</string>
     <string name="player_failed_unreachable">Der Server ist nicht erreichbar. Prüfe die Verbindung und versuche es dann erneut.</string>
     <string name="player_failed_insecure">Keine sichere Verbindung zum Server möglich.</string>
-    <string name="player_failed_needs_newer_app">Dieses Paket braucht eine neuere Version von Trivia.</string>
+    <string name="player_failed_needs_newer_app">Dieses Paket braucht eine neuere Version von Northern Reel.</string>
     <string name="player_failed_too_large">Dieses Paket ist zu groß, um es zu lesen.</string>
-    <string name="player_failed_no_questions">Dieses Paket hat keine Fragen, die diese Version von Trivia abspielen kann.</string>
+    <string name="player_failed_no_questions">Dieses Paket hat keine Fragen, die diese Version von Northern Reel abspielen kann.</string>
     <string name="player_failed_unreadable">Dieses Paket konnte nicht gelesen werden.</string>
-    <string name="player_failed_local_network">Trivia braucht die Berechtigung, Geräte in deinem lokalen Netzwerk zu erreichen. Erlaube sie in den Systemeinstellungen und versuche es dann erneut.</string>
+    <string name="player_failed_local_network">Northern Reel braucht die Berechtigung, Geräte in deinem lokalen Netzwerk zu erreichen. Erlaube sie in den Systemeinstellungen und versuche es dann erneut.</string>
     <!-- %1$s: der freie Speicher, den das Paket brauchen kann, so geschrieben, wie das Gerät Dateigrößen
          schreibt („260 MB“). -->
     <string name="player_failed_no_space">Dieses Paket braucht bis zu %1$s freien Speicher. Schaffe etwas Platz und versuche es dann erneut.</string>
-    <string name="player_failed_unexpected">Der Server hat etwas geschickt, das Trivia nicht erwartet hat.</string>
+    <string name="player_failed_unexpected">Der Server hat etwas geschickt, das Northern Reel nicht erwartet hat.</string>
     <string name="player_failed_storage">Das Paket konnte auf diesem Gerät nicht gespeichert werden.</string>
 
     <!-- Player: die Bereit-Karte (overlay_ready.xml). Ihre erste Zeile lautet „<Paket> · 60 Fragen ·
@@ -77,12 +77,12 @@
     <!-- Die Bereit-Zeile, wenn nichts übersprungen wurde oder fehlt. -->
     <string name="player_ready">Bereit.</string>
     <!-- Die Bereit-Zeile, wenn doch: %1$s ist die Liste dessen, was, aus den Teilen unten gebaut („1 Frage
-         braucht eine neuere Version von Trivia und 2 Bilder konnten nicht heruntergeladen werden“), mit
+         braucht eine neuere Version von Northern Reel und 2 Bilder konnten nicht heruntergeladen werden“), mit
          großem Anfangsbuchstaben. -->
     <string name="player_ready_with_notes">Bereit. %1$s.</string>
     <plurals name="player_ready_needs_newer_app">
-        <item quantity="one">%1$d Frage braucht eine neuere Version von Trivia</item>
-        <item quantity="other">%1$d Fragen brauchen eine neuere Version von Trivia</item>
+        <item quantity="one">%1$d Frage braucht eine neuere Version von Northern Reel</item>
+        <item quantity="other">%1$d Fragen brauchen eine neuere Version von Northern Reel</item>
     </plurals>
     <plurals name="player_ready_unreadable">
         <item quantity="one">%1$d Frage konnte nicht gelesen werden</item>

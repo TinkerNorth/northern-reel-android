@@ -49,16 +49,16 @@
     <!-- UPDATES: die Update-Suche des GitHub-Builds, nur in Builds zu sehen, die nach Updates suchen. -->
     <string name="settings_section_updates">UPDATES</string>
 
-    <!-- INFO. Unterstützen öffnet den Bildschirm „Trivia unterstützen“, mit einer Zeile darunter aus dem
+    <!-- INFO. Unterstützen öffnet den Bildschirm „Northern Reel unterstützen“, mit einer Zeile darunter aus dem
          strings_donate.xml jedes Builds (settings_support_body), wie dieser Build ein Trinkgeld annimmt;
          Datenschutzerklärung und Quellcode zeigen die kurze Adresse der Seite unter ihrem Titel und öffnen
          sie (auf einem Fernseher zuerst als QR-Code); Open-Source-Lizenzen öffnet die Nachweise (Titel
          licenses_title). -->
     <string name="settings_section_about">INFO</string>
-    <string name="settings_support_title">Trivia unterstützen</string>
+    <string name="settings_support_title">Northern Reel unterstützen</string>
     <string name="settings_privacy_policy">Datenschutzerklärung</string>
     <string name="settings_source_code">Quellcode</string>
-    <string name="settings_licenses_body">Nachweise für die Bibliotheken, Schriften, die Musik und das Modell, mit denen Trivia gebaut ist.</string>
+    <string name="settings_licenses_body">Nachweise für die Bibliotheken, Schriften, die Musik und das Modell, mit denen Northern Reel gebaut ist.</string>
     <!-- Der Fuß der Einstellungen: die Versionsbeschriftung, dann „1.2.3 · Build 10203“ (die Version, ein
          Mittelpunkt und dieser String mit der Build-Nummer). -->
     <string name="settings_version_label">VERSION</string>
@@ -68,13 +68,13 @@
          sind Speichern, Abbrechen und, solange ein anderer Server verwendet wird, Standardserver
          verwenden. -->
     <string name="server_dialog_hint">Serveradresse</string>
-    <string name="server_dialog_helper">Trivia ergänzt https://, wenn du es weglässt.</string>
+    <string name="server_dialog_helper">Northern Reel ergänzt https://, wenn du es weglässt.</string>
     <string name="action_save">Speichern</string>
     <!-- Unter dem Adressfeld, wenn die Adresse nicht verwendet werden kann: was zu korrigieren ist. -->
     <string name="server_error_blank">Gib die Adresse des Servers ein.</string>
     <string name="server_error_not_a_web_address">Das ist keine Webadresse.</string>
     <string name="server_error_scheme">Verwende eine Adresse, die mit https:// beginnt.</string>
-    <string name="server_error_cleartext">Trivia verbindet sich nur über https:// mit Servern.</string>
+    <string name="server_error_cleartext">Northern Reel verbindet sich nur über https:// mit Servern.</string>
     <string name="server_error_no_host">Die Adresse braucht einen Servernamen, etwa trivia.example.com.</string>
     <string name="server_error_user_info">Lass Benutzername und Passwort in der Adresse weg.</string>
     <string name="server_error_query">Lass den Teil ab ? oder # weg.</string>

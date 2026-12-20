@@ -52,10 +52,10 @@
          and Source code show the page's short address under their title and open it (as a QR code
          first on a TV); Open source licences opens the credits (titled licenses_title). -->
     <string name="settings_section_about">ABOUT</string>
-    <string name="settings_support_title">Support Trivia</string>
+    <string name="settings_support_title">Support Northern Reel</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_source_code">Source code</string>
-    <string name="settings_licenses_body">Credits for the libraries, fonts, music and model Trivia is built with.</string>
+    <string name="settings_licenses_body">Credits for the libraries, fonts, music and model Northern Reel is built with.</string>
     <!-- The foot of Settings: the version label, then "1.2.3 · build 10203" (the version, a middle
          dot, and this string with the build number). -->
     <string name="settings_version_label">VERSION</string>
@@ -64,13 +64,13 @@
     <!-- The server dialog (dialog_server.xml), titled settings_change_server. Its buttons are Save,
          Cancel and, while another server is in use, Use the default server. -->
     <string name="server_dialog_hint">Server address</string>
-    <string name="server_dialog_helper">Trivia adds https:// when you leave it out.</string>
+    <string name="server_dialog_helper">Northern Reel adds https:// when you leave it out.</string>
     <string name="action_save">Save</string>
     <!-- Under the address field when the address cannot be used, saying what to fix. -->
     <string name="server_error_blank">Enter the server\'s address.</string>
     <string name="server_error_not_a_web_address">That isn\'t a web address.</string>
     <string name="server_error_scheme">Use an address that starts with https://.</string>
-    <string name="server_error_cleartext">Trivia connects to servers over https:// only.</string>
+    <string name="server_error_cleartext">Northern Reel connects to servers over https:// only.</string>
     <string name="server_error_no_host">The address needs a server name, such as trivia.example.com.</string>
     <string name="server_error_user_info">Leave the user name and password out of the address.</string>
     <string name="server_error_query">Leave out the part from ? or # onwards.</string>

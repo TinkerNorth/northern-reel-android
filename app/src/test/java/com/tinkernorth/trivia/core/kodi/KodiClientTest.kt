@@ -142,6 +142,7 @@ class KodiClientTest {
         assertEquals("POST", pingReq.method)
         assertEquals("/jsonrpc", pingReq.target)
         assertEquals("application/json", pingReq.headers["Content-Type"])
+        assertEquals("NorthernReel/$TEST_APP_VERSION", pingReq.headers["User-Agent"])
         assertEquals("Basic a29kaTpzZWNyZXQ=", pingReq.headers["Authorization"])
         val pingBody = json.parseToJsonElement(pingReq.body!!.utf8()).jsonObject
         assertEquals("2.0", pingBody["jsonrpc"]?.jsonPrimitive?.content)

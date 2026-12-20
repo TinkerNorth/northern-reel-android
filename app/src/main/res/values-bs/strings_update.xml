@@ -2,10 +2,10 @@
 <resources>
     <!-- Obavještenja o ažuriranjima, samo u GitHub verziji (Google Play sam ažurira aplikacije koje
          distribuira): odjeljak AŽURIRANJA u postavkama (activity_settings.xml) i obavještenje u glavnom
-         meniju (view_update_pill.xml). Trivia pita GitHub postoji li novije izdanje i kaže to; sama nikad
+         meniju (view_update_pill.xml). Northern Reel pita GitHub postoji li novije izdanje i kaže to; sam nikad
          ništa ne preuzima. %1$s je verzija, na primjer 1.2.0. -->
     <string name="settings_update_checks_title">Automatski provjeravaj ažuriranja</string>
-    <string name="settings_update_checks_body">Najviše jednom na sat, Trivia pita GitHub postoji li novije izdanje. Zahtjev ne sadrži nikakav identifikator.</string>
+    <string name="settings_update_checks_body">Najviše jednom na sat, Northern Reel pita GitHub postoji li novije izdanje. Zahtjev ne sadrži nikakav identifikator.</string>
     <!-- Druga kartica odjeljka AŽURIRANJA: njen naslov i red prate provjeru. Odabir kartice ponovo
          provjerava ili otvara ponuđeno izdanje. -->
     <string name="settings_update_check_now_title">Provjeri ažuriranja</string>
@@ -13,18 +13,18 @@
     <string name="update_status_off">Automatska provjera ažuriranja je isključena.</string>
     <string name="update_status_idle">Još nema informacija o ažuriranjima. Odaberite za provjeru.</string>
     <string name="update_status_checking">Provjera ažuriranja…</string>
-    <string name="update_status_up_to_date">Trivia je ažurirana.</string>
-    <string name="update_status_available">Trivia %1$s je dostupna. Odaberite za preuzimanje s GitHuba.</string>
-    <string name="update_status_required">Ova verzija više nije podržana. Odaberite za ažuriranje na Trivia %1$s.</string>
-    <string name="update_status_failed">Provjera ažuriranja nije uspjela. Trivia će automatski pokušati ponovo.</string>
+    <string name="update_status_up_to_date">Northern Reel je ažuriran.</string>
+    <string name="update_status_available">Northern Reel %1$s je dostupan. Odaberite za preuzimanje s GitHuba.</string>
+    <string name="update_status_required">Ova verzija više nije podržana. Odaberite za ažuriranje na Northern Reel %1$s.</string>
+    <string name="update_status_failed">Provjera ažuriranja nije uspjela. Northern Reel će automatski pokušati ponovo.</string>
 
     <!-- Obavještenje u glavnom meniju dok je ponuđeno novije izdanje: naslov, red ispod njega, pa njegova
          dugmad: Preskoči ovu verziju (ne za obavezno ažuriranje) i Preuzmi, koje otvara izdanje (na
          televizoru prvo kao QR kod). -->
-    <string name="update_pill_headline">Trivia %1$s je dostupna.</string>
+    <string name="update_pill_headline">Northern Reel %1$s je dostupan.</string>
     <string name="update_pill_headline_required">Ova verzija više nije podržana.</string>
     <string name="update_pill_ask">Preuzmi s GitHuba\u00A0→</string>
-    <string name="update_pill_ask_required">Ažuriraj na Trivia %1$s\u00A0→</string>
+    <string name="update_pill_ask_required">Ažuriraj na Northern Reel %1$s\u00A0→</string>
     <string name="update_pill_dismiss">Preskoči ovu verziju</string>
     <string name="update_pill_download">Preuzmi</string>
 </resources>

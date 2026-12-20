@@ -57,4 +57,4 @@ private const val TAG = "BundledThemes"
 
 // The base for relative URLs, which bundled themes do not use: any would resolve to a scheme the app
 // never fetches, so it would count as unusable.
-private const val BUNDLED_THEME_URL = "android.resource://com.tinkernorth.trivia/raw/"
+private const val BUNDLED_THEME_URL = "android.resource://com.tinkernorth.northernreel/raw/"

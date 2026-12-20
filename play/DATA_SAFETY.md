@@ -56,7 +56,7 @@ model, and the type of network connection.
 Firebase records session starts on launch or return to the foreground,
 including crash-free sessions. The timestamp and installation ID help
 measure the proportion of sessions affected by crashes. The same optional
-collection and Analytics purpose apply. Trivia does not record which
+collection and Analytics purpose apply. Northern Reel does not record which
 packs or movies the host selects or plays.
 
 ### Device or other IDs
@@ -141,8 +141,8 @@ Every other category:
   `com.google.android.gms.permission.AD_ID` permission is not in the
   manifest.
 - **No ads and no accounts.**
-- **Minimal runtime permissions.** Trivia works out of the box with zero
-  runtime permission prompts. `ACCESS_LOCAL_NETWORK` (Android 17+) is
+- **Minimal runtime permissions.** Northern Reel works out of the box with
+  zero runtime permission prompts. `ACCESS_LOCAL_NETWORK` (Android 17+) is
   requested only if the user enters a LAN trivia or media server.
   `READ_MEDIA_VIDEO` / `READ_MEDIA_VISUAL_USER_SELECTED` (or
   `READ_EXTERNAL_STORAGE` on API 32 and below) is strictly optional and

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Vodič dobrodošlice -->
-    <string name="welcome_title">Dobrodošli u Trivia</string>
+    <string name="welcome_title">Dobrodošli u Northern Reel</string>
     <string name="welcome_item_trivia_title">Kviz za filmsku večer na vašem TV-u</string>
     <string name="welcome_item_trivia_body">Pokrenite vremenske runde kviza dok se svi smještaju, sve do početka filma.</string>
     <string name="welcome_item_offline_title">Spremno za igru bez interneta</string>
@@ -83,7 +83,7 @@
     <string name="end_body_canceled">Prelaz je otkazan. Pokrenite film kad budete spremni.</string>
     <string name="end_cta_builtin_player">Reproduciraj u ugrađenom plejeru</string>
     <string name="end_cta_open_again">Ponovo otvori u %1$s</string>
-    <string name="end_cta_back_home">Nazad na Trivia</string>
+    <string name="end_cta_back_home">Nazad na Northern Reel</string>
 
     <!-- Objedinjene postavke -->
     <string name="settings_cat_connections">Veze</string>

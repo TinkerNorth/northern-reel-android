@@ -4,19 +4,19 @@
          govore samo o podršci i bakšišu, na svakom jeziku. Tekstovi koji se razlikuju između verzije za
          Google Play i GitHub verzije, kao što je uvod ekrana, nalaze se u strings_donate.xml svake
          verzije. -->
-    <string name="donate_title">Podržite aplikaciju Trivia</string>
+    <string name="donate_title">Podržite aplikaciju Northern Reel</string>
     <!-- Nadnaslov iznad glavnog naslova ekrana, napisan velikim slovima. -->
     <string name="donate_eyebrow">PODRŽITE PROJEKAT</string>
-    <string name="donate_h1">Trivia radi na kafi i dobroj volji.</string>
+    <string name="donate_h1">Northern Reel radi na kafi i dobroj volji.</string>
 
     <!-- Šta bakšiš plaća: naslov, pa po jedan pasus za svaki razlog, koji počinje onim o čemu se radi. -->
     <string name="donate_why_title">Šta plaća vaša podrška</string>
     <string name="donate_why_hosting">Hosting. trivia.tinkernorth.com služi svako pitanje, sliku i pjesmu, a tinkernorth.com hostuje ostalo. AWS nije besplatan, čak ni na našem obimu saobraćaja.</string>
     <string name="donate_why_play">Google Play developer naknada. Jednokratna naknada od 25 dolara plus vrijeme potrebno za održavanje Play oglasa usklađenim sa svakom novom rundom politika.</string>
-    <string name="donate_why_time">Vrijeme. Iskren odgovor: većina toga. Trivia je projekat noći i vikenda. Vaša podrška mi dozvoljava da kažem „da“ radu na njemu umjesto preuzimanja dodatnog konsultantskog posla.</string>
+    <string name="donate_why_time">Vrijeme. Iskren odgovor: većina toga. Northern Reel je projekat noći i vikenda. Vaša podrška mi dozvoljava da kažem „da“ radu na njemu umjesto preuzimanja dodatnog konsultantskog posla.</string>
     <!-- Podsjetnik na podršku (view_donate_pill.xml) u glavnom meniju: naslov iznad molbe (donate_bar_ask
          svake verzije), pa njegova dva dugmeta. Ne sada ga odgađa za jedan dan. -->
-    <string name="donate_bar_headline">Trivia je besplatna i otvorenog koda.</string>
+    <string name="donate_bar_headline">Northern Reel je besplatan i otvorenog koda.</string>
     <string name="donate_bar_support">Podrži</string>
     <string name="donate_bar_dismiss">Ne sada</string>
 

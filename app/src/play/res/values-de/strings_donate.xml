@@ -4,16 +4,16 @@
          Google Play laufen: die Einleitung des Bildschirms, die einmaligen Trinkgelder, der Monatsplan und
          was Google Play antwortet. Die Texte, die beide Builds teilen, stehen in src/main. Richtlinie für
          Zahlungen von Google Play: Hier wird nie ein anderer Zahlungsweg genannt. -->
-    <!-- Die Zeile der Erinnerung unter ihrer Überschrift („Trivia ist kostenlos und Open Source.“). -->
+    <!-- Die Zeile der Erinnerung unter ihrer Überschrift („Northern Reel ist kostenlos und Open Source.“). -->
     <string name="donate_bar_ask">Gib über Google Play ein Trinkgeld, damit es so bleibt\u00A0→</string>
     <!-- Unter Unterstützen im Abschnitt INFO der Einstellungen. -->
     <string name="settings_support_body">Gib dem Entwickler über Google Play ein Trinkgeld, einmalig oder monatlich.</string>
-    <string name="donate_lead">Trivia ist kostenlos, Open Source und werbefrei. Keine Paywall-Features, keine Upsells und keine Pläne in diese Richtung. Trinkgelder sorgen dafür, dass es so bleibt.</string>
+    <string name="donate_lead">Northern Reel ist kostenlos, Open Source und werbefrei. Keine Paywall-Features, keine Upsells und keine Pläne in diese Richtung. Trinkgelder sorgen dafür, dass es so bleibt.</string>
 
     <!-- Die einmaligen Trinkgelder: eine Karte mit donate_tip_title als Titel über einer Reihe von Preisen
          aus Google Play. -->
     <string name="donate_tip_title">Einmaliges Trinkgeld</string>
-    <string name="donate_tip_body">Wähle einen Betrag. Google Play übernimmt Zahlung und Beleg. Ein Trinkgeld schaltet nichts frei; Trivia bleibt für alle gleich.</string>
+    <string name="donate_tip_body">Wähle einen Betrag. Google Play übernimmt Zahlung und Beleg. Ein Trinkgeld schaltet nichts frei; Northern Reel bleibt für alle gleich.</string>
 
     <!-- Der Monatsplan: eine Karte über einer Reihe von Monatspreisen. Solange ein Plan aktiv ist, sagt
          der Text stattdessen, wie man ihn ändert, und der gewählte Preis ist markiert. -->
@@ -28,7 +28,7 @@
     <!-- Die Karte, die monatliche Unterstützer sehen, mit dem Preis des Plans, wenn dieses Gerät ihn
          gekauft hat. -->
     <string name="donate_supporter_title">Deine monatliche Unterstützung</string>
-    <string name="donate_monthly_active">Du unterstützt Trivia jeden Monat. Danke.</string>
+    <string name="donate_monthly_active">Du unterstützt Northern Reel jeden Monat. Danke.</string>
     <string name="donate_supporter_plan">Aktueller Plan: %1$s</string>
     <string name="donate_supporter_plan_unknown">Dein Plan verlängert sich jeden Monat über Google Play.</string>
     <string name="donate_manage">In Google Play verwalten oder kündigen\u00A0→</string>
@@ -39,10 +39,10 @@
          ist, und was es zu einem Kauf geantwortet hat. -->
     <string name="donate_loading">Verbindung zu Google Play…</string>
     <string name="donate_unavailable">Die Abrechnung über Google Play ist auf diesem Gerät gerade nicht verfügbar.</string>
-    <string name="donate_pending">Deine Zahlung steht noch aus. Google Play schließt sie ab, und Trivia bedankt sich dann.</string>
+    <string name="donate_pending">Deine Zahlung steht noch aus. Google Play schließt sie ab, und Northern Reel bedankt sich dann.</string>
     <!-- Die einzigen beiden Strings der App mit einem Ausrufezeichen. -->
     <string name="donate_thanks_tip">Danke für das Trinkgeld!</string>
-    <string name="donate_thanks_monthly">Danke, dass du Trivia jeden Monat unterstützt!</string>
+    <string name="donate_thanks_monthly">Danke, dass du Northern Reel jeden Monat unterstützt!</string>
     <string name="donate_error">Google Play konnte das nicht abschließen. Es wurde nichts abgebucht.</string>
     <!-- Nach einem Kauf, den Google Play abgelehnt hat: donate_error, dann dies; %1$d ist der Antwortcode
          von Google Play. -->

@@ -3,10 +3,10 @@
     <!-- Textos de apoyo de la versión de GitHub, donde las propinas y los patrocinios mensuales pasan
          por GitHub Sponsors, Ko-fi y Buy Me a Coffee. Los textos que comparten las dos versiones están
          en src/main. -->
-    <!-- La línea del recordatorio bajo su titular («Trivia es gratis y de código abierto.»). -->
+    <!-- La línea del recordatorio bajo su titular («Northern Reel es gratis y de código abierto.»). -->
     <string name="donate_bar_ask">Deja una propina para que siga así\u00A0→</string>
-    <string name="donate_lead">Trivia es gratis, de código abierto y sin anuncios. Sin funciones de pago, sin upselling y sin planes de nada de eso. Las propinas y los patrocinios son lo que la mantienen así.</string>
-    <!-- Bajo Apoyar Trivia en la sección ACERCA DE de Ajustes. -->
+    <string name="donate_lead">Northern Reel es gratis, de código abierto y sin anuncios. Sin funciones de pago, sin upselling y sin planes de nada de eso. Las propinas y los patrocinios son lo que lo mantiene así.</string>
+    <!-- Bajo Apoyar Northern Reel en la sección ACERCA DE de Ajustes. -->
     <string name="settings_support_body">Deja una propina a través de GitHub Sponsors, Ko-fi o Buy Me a Coffee.</string>
 
     <!-- En un televisor, junto al código QR de la página de tinkernorth.com que reúne todas las formas
@@ -26,7 +26,7 @@
     <string name="donate_cadence_recurring">Recurrente</string>
     <string name="donate_cadence_one_time">Una vez</string>
     <string name="donate_cadence_either">Ambas</string>
-    <string name="donate_tier_sponsors_blurb">Patrocinio mensual, procesado por GitHub. Comisiones mínimas, sin recorte de la plataforma. La forma más estable de apoyar a Trivia mes a mes, y la única que GitHub iguala dólar a dólar a través del GitHub Sponsors Matching Fund cuando se cumplen los requisitos.</string>
+    <string name="donate_tier_sponsors_blurb">Patrocinio mensual, procesado por GitHub. Comisiones mínimas, sin recorte de la plataforma. La forma más estable de apoyar a Northern Reel mes a mes, y la única que GitHub iguala dólar a dólar a través del GitHub Sponsors Matching Fund cuando se cumplen los requisitos.</string>
     <string name="donate_tier_sponsors_currencies">Tarjeta, PayPal, crédito de GitHub</string>
     <string name="donate_tier_kofi_blurb">Bote de propinas. Invítanos a un café, sin necesidad de cuenta. Ko-fi no se lleva nada de las propinas únicas, así que cada dólar llega al proyecto.</string>
     <string name="donate_tier_kofi_currencies">Tarjeta, Apple Pay, Google Pay, PayPal</string>

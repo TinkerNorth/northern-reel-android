@@ -55,15 +55,15 @@
     <string name="player_failed_access_refused">Le serveur a refusé l\'accès.</string>
     <string name="player_failed_unreachable">Impossible de joindre le serveur. Vérifiez la connexion, puis réessayez.</string>
     <string name="player_failed_insecure">Impossible d\'établir une connexion sécurisée avec le serveur.</string>
-    <string name="player_failed_needs_newer_app">Ce pack nécessite une version plus récente de Trivia.</string>
+    <string name="player_failed_needs_newer_app">Ce pack nécessite une version plus récente de Northern Reel.</string>
     <string name="player_failed_too_large">Ce pack est trop volumineux pour être lu.</string>
-    <string name="player_failed_no_questions">Ce pack ne contient aucune question que cette version de Trivia puisse afficher.</string>
+    <string name="player_failed_no_questions">Ce pack ne contient aucune question que cette version de Northern Reel puisse afficher.</string>
     <string name="player_failed_unreadable">Impossible de lire ce pack.</string>
-    <string name="player_failed_local_network">Trivia a besoin de l\'autorisation d\'accéder aux appareils de votre réseau local. Accordez-la dans les paramètres du système, puis réessayez.</string>
+    <string name="player_failed_local_network">Northern Reel a besoin de l\'autorisation d\'accéder aux appareils de votre réseau local. Accordez-la dans les paramètres du système, puis réessayez.</string>
     <!-- %1$s : l'espace libre dont le pack peut avoir besoin, écrit comme l'appareil écrit les tailles de
          fichiers (« 260 Mo »). -->
     <string name="player_failed_no_space">Ce pack peut nécessiter jusqu\'à %1$s d\'espace libre. Libérez de la place, puis réessayez.</string>
-    <string name="player_failed_unexpected">Le serveur a envoyé quelque chose que Trivia n\'attendait pas.</string>
+    <string name="player_failed_unexpected">Le serveur a envoyé quelque chose que Northern Reel n\'attendait pas.</string>
     <string name="player_failed_storage">Impossible d\'enregistrer le pack sur cet appareil.</string>
 
     <!-- Lecteur : la carte « prêt » (overlay_ready.xml). Sa première ligne donne « <pack> · 60 questions ·
@@ -81,13 +81,13 @@
     <!-- La ligne « prêt » quand rien n'a été sauté ni ne manque. -->
     <string name="player_ready">Prêt.</string>
     <!-- La ligne « prêt » dans le cas contraire : %1$s est la liste de ce qui manque, faite des parties
-         ci-dessous (« 1 question nécessite une version plus récente de Trivia et 2 images n'ont pas pu
+         ci-dessous (« 1 question nécessite une version plus récente de Northern Reel et 2 images n'ont pas pu
          être téléchargées »), avec une majuscule initiale. -->
     <string name="player_ready_with_notes">Prêt. %1$s.</string>
     <plurals name="player_ready_needs_newer_app">
-        <item quantity="one">%1$d question nécessite une version plus récente de Trivia</item>
-        <item quantity="many">%1$d questions nécessitent une version plus récente de Trivia</item>
-        <item quantity="other">%1$d questions nécessitent une version plus récente de Trivia</item>
+        <item quantity="one">%1$d question nécessite une version plus récente de Northern Reel</item>
+        <item quantity="many">%1$d questions nécessitent une version plus récente de Northern Reel</item>
+        <item quantity="other">%1$d questions nécessitent une version plus récente de Northern Reel</item>
     </plurals>
     <plurals name="player_ready_unreadable">
         <item quantity="one">%1$d question n\'a pas pu être lue</item>

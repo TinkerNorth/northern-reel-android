@@ -3,10 +3,10 @@
     <!-- Textos de apoio da versão do GitHub, em que gorjetas e patrocínios mensais passam pelo GitHub
          Sponsors, pelo Ko-fi e pelo Buy Me a Coffee. Os textos que as duas versões compartilham ficam em
          src/main. -->
-    <!-- A linha do lembrete embaixo do título dele (“O Trivia é gratuito e de código aberto.”). -->
+    <!-- A linha do lembrete embaixo do título dele (“O Northern Reel é gratuito e de código aberto.”). -->
     <string name="donate_bar_ask">Deixe uma gorjeta para que continue assim\u00A0→</string>
-    <string name="donate_lead">O Trivia é gratuito, de código aberto e sem anúncios. Nada de recursos pagos, nada de upsell e nenhum plano para isso. Gorjetas e patrocínios são o que o mantêm assim.</string>
-    <!-- Embaixo de Apoiar o Trivia, na seção SOBRE das Configurações. -->
+    <string name="donate_lead">O Northern Reel é gratuito, de código aberto e sem anúncios. Nada de recursos pagos, nada de upsell e nenhum plano para isso. Gorjetas e patrocínios são o que o mantêm assim.</string>
+    <!-- Embaixo de Apoiar o Northern Reel, na seção SOBRE das Configurações. -->
     <string name="settings_support_body">Deixe uma gorjeta pelo GitHub Sponsors, Ko-fi ou Buy Me a Coffee.</string>
 
     <!-- Na TV, ao lado do QR code da página de tinkernorth.com que reúne todas as formas de deixar uma
@@ -26,7 +26,7 @@
     <string name="donate_cadence_recurring">Recorrente</string>
     <string name="donate_cadence_one_time">Uma vez</string>
     <string name="donate_cadence_either">As duas</string>
-    <string name="donate_tier_sponsors_blurb">Patrocínio mensal, processado pelo GitHub. Menores taxas, sem corte da plataforma. A forma mais estável de apoiar o Trivia mês a mês, e a única em que o GitHub iguala dólar por dólar pelo GitHub Sponsors Matching Fund, quando elegível.</string>
+    <string name="donate_tier_sponsors_blurb">Patrocínio mensal, processado pelo GitHub. Menores taxas, sem corte da plataforma. A forma mais estável de apoiar o Northern Reel mês a mês, e a única em que o GitHub iguala dólar por dólar pelo GitHub Sponsors Matching Fund, quando elegível.</string>
     <string name="donate_tier_sponsors_currencies">Cartão, PayPal, crédito do GitHub</string>
     <string name="donate_tier_kofi_blurb">Caixinha de gorjeta. Pague um café para nós, sem precisar de conta. O Ko-fi não fica com nada das gorjetas únicas, então cada centavo chega ao projeto.</string>
     <string name="donate_tier_kofi_currencies">Cartão, Apple Pay, Google Pay, PayPal</string>

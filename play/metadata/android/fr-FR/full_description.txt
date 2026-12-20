@@ -1,10 +1,10 @@
-Trivia transforme votre téléviseur Android TV ou Google TV en jeu télévisé pour vos soirées ciné. Choisissez un ou plusieurs packs et le quiz se déroule comme une vidéo : chaque question s'affiche avec sa barre de compte à rebours et une playlist musicale en boucle, puis laisse place à la réponse et à son anecdote. Personne n'a besoin de garder la télécommande en main, l'hôte peut donc jouer aussi. Conçu spécialement pour Android TV et Google TV jusqu'en 4K UHD avec large gamme de couleurs. Sans compte, sans publicité.
+Northern Reel transforme votre téléviseur Android TV ou Google TV en jeu télévisé pour vos soirées ciné. Choisissez un ou plusieurs packs et le quiz se déroule comme une vidéo : chaque question s'affiche avec sa barre de compte à rebours et une playlist musicale en boucle, puis laisse place à la réponse et à son anecdote. Personne n'a besoin de garder la télécommande en main, l'hôte peut donc jouer aussi. Conçu spécialement pour Android TV et Google TV jusqu'en 4K UHD avec large gamme de couleurs. Sans compte, sans publicité.
 
 COMMENT ÇA MARCHE SUR VOTRE TV
 
-• Ouvrez Trivia, choisissez un ou plusieurs packs et fixez le temps restant avant le film (ou jouez un pack entier).
+• Ouvrez Northern Reel, choisissez un ou plusieurs packs et fixez le temps restant avant le film (ou jouez un pack entier).
 • Jouez hors connexion avec le pack inclus, ou explorez les packs thématiques sur trivia.tinkernorth.com ou votre propre serveur.
-• Trivia télécharge les images, polices et musiques, puis lance le diaporama automatiquement.
+• Northern Reel télécharge les images, polices et musiques, puis lance le diaporama automatiquement.
 • Utilisez la croix directionnelle ou les touches multimédias de la télécommande pour mettre en pause, passer ou revenir en arrière.
 • Mettez en pause en cours de partie et reprenez exactement là où vous en étiez, même après avoir fermé l'application.
 • Grands caractères, marges adaptées à l'écran et navigation complète à la télécommande sur chaque écran.
@@ -13,8 +13,8 @@ COMMENT ÇA MARCHE SUR VOTRE TV
 LANCEMENT OPTIONNEL DE VOTRE FILM
 
 • Connectez Jellyfin, Plex, Emby, Kodi, Stremio, des partages WebDAV NAS ou des films locaux et USB dans Connexions.
-• Choisissez votre film et l'heure de séance : Trivia tourne jusqu'au début du film, affiche une transition calme invitant à couper les téléphones avec carillon, puis lance le film automatiquement sur votre TV.
-• Entièrement optionnel : Trivia fonctionne immédiatement sans aucun serveur multimédia.
+• Choisissez votre film et l'heure de séance : Northern Reel tourne jusqu'au début du film, affiche une transition calme invitant à couper les téléphones avec carillon, puis lance le film automatiquement sur votre TV.
+• Entièrement optionnel : Northern Reel fonctionne immédiatement sans aucun serveur multimédia.
 
 NEUF TYPES DE MANCHES
 
@@ -23,7 +23,7 @@ NEUF TYPES DE MANCHES
 • Complétez la réplique
 • Titres mélangés
 • Films en émojis
-• Star mystère : devinez qui se cache derrière la silhouette, puis découvrez la photo. Si le pack ne contient qu'une photo ordinaire, Trivia détoure la personne directement sur l'appareil.
+• Star mystère : devinez qui se cache derrière la silhouette, puis découvrez la photo. Si le pack ne contient qu'une photo ordinaire, Northern Reel détoure la personne directement sur l'appareil.
 
 FAITES-EN VOTRE SPECTACLE
 
@@ -32,12 +32,12 @@ FAITES-EN VOTRE SPECTACLE
 
 HÉBERGEZ VOTRE PROPRE SERVEUR
 
-Trivia charge ses packs depuis trivia.tinkernorth.com ou depuis tout serveur HTTPS indiqué dans les Paramètres. Un serveur de quiz est simplement un dossier de fichiers statiques : catalogue, packs, images, polices et musiques. Le format, un serveur d'exemple et un outil de vérification sont publics et libres d'utilisation.
+Northern Reel charge ses packs depuis trivia.tinkernorth.com ou depuis tout serveur HTTPS indiqué dans les Paramètres. Un serveur de quiz est simplement un dossier de fichiers statiques : catalogue, packs, images, polices et musiques. Le format, un serveur d'exemple et un outil de vérification sont publics et libres d'utilisation.
 
 CONFIDENTIALITÉ
 
-Trivia télécharge les packs depuis le serveur choisi. Les identifiants des bibliothèques de films optionnelles restent sur votre TV et ne sont jamais envoyés à TinkerNorth. Firebase reçoit les rapports de plantage et les débuts de session avec un identifiant d'installation ; vous pouvez les désactiver dans les Paramètres. Sans compte, sans publicité et sans suivi de vos parties.
+Northern Reel télécharge les packs depuis le serveur choisi. Les identifiants des bibliothèques de films optionnelles restent sur votre TV et ne sont jamais envoyés à TinkerNorth. Firebase reçoit les rapports de plantage et les débuts de session avec un identifiant d'installation ; vous pouvez les désactiver dans les Paramètres. Sans compte, sans publicité et sans suivi de vos parties.
 
 POUR LES BIDOUILLEURS
 
-Trivia est gratuit et open source sous licence LGPL-3.0. Le code source, l'API de contenu et la politique de sécurité sont publics sur GitHub : github.com/TinkerNorth/trivia-android.
+Northern Reel est gratuit et open source sous licence LGPL-3.0. Le code source, l'API de contenu et la politique de sécurité sont publics sur GitHub : github.com/TinkerNorth/trivia-android.

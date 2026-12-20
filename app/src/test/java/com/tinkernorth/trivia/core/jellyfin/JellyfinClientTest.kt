@@ -45,7 +45,7 @@ class JellyfinClientTest {
     fun `authorization header formats client, device, version, and optional token`() {
         val unauthenticated = JellyfinClient.buildAuthorizationHeader(deviceId = "dev-123", appVersion = "1.4.0")
         assertEquals(
-            """MediaBrowser Client="TinkerNorth Movie Night", Device="Android TV", DeviceId="dev-123", Version="1.4.0"""",
+            """MediaBrowser Client="Northern Reel", Device="Android TV", DeviceId="dev-123", Version="1.4.0"""",
             unauthenticated,
         )
 
@@ -56,7 +56,7 @@ class JellyfinClientTest {
                 accessToken = "tok-abc",
             )
         assertEquals(
-            """MediaBrowser Client="TinkerNorth Movie Night", Device="Android TV", DeviceId="dev-123", Version="1.4.0", Token="tok-abc"""",
+            """MediaBrowser Client="Northern Reel", Device="Android TV", DeviceId="dev-123", Version="1.4.0", Token="tok-abc"""",
             authenticated,
         )
     }
@@ -96,6 +96,7 @@ class JellyfinClientTest {
         val req = server.takeRequest()
         assertEquals("GET", req.method)
         assertEquals("/System/Info/Public", req.target)
+        assertEquals("NorthernReel/$TEST_APP_VERSION", req.headers["User-Agent"])
     }
 
     @Test

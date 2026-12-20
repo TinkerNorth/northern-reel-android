@@ -2,10 +2,10 @@
 <resources>
     <!-- Tekstovi o podršci u GitHub verziji, u kojoj bakšiši i mjesečna sponzorstva idu preko GitHub
          Sponsors, Ko-fi i Buy Me a Coffee. Tekstovi koje dijele obje verzije su u src/main. -->
-    <!-- Red podsjetnika ispod njegovog naslova („Trivia je besplatna i otvorenog koda.“). -->
+    <!-- Red podsjetnika ispod njegovog naslova („Northern Reel je besplatan i otvorenog koda.“). -->
     <string name="donate_bar_ask">Ostavite bakšiš da tako i ostane\u00A0→</string>
-    <string name="donate_lead">Trivia je besplatna, otvorenog koda i bez reklama. Bez funkcija iza paywalla, bez upsellova i bez planova za bilo šta od toga. Bakšiši i sponzorstva su ono što je drži takvom.</string>
-    <!-- Ispod Podržite aplikaciju Trivia u odjeljku O APLIKACIJI u postavkama. -->
+    <string name="donate_lead">Northern Reel je besplatan, otvorenog koda i bez reklama. Bez funkcija iza paywalla, bez upsellova i bez planova za bilo šta od toga. Bakšiši i sponzorstva su ono što ga drži takvim.</string>
+    <!-- Ispod Podržite aplikaciju Northern Reel u odjeljku O APLIKACIJI u postavkama. -->
     <string name="settings_support_body">Ostavite bakšiš preko GitHub Sponsors, Ko-fi ili Buy Me a Coffee.</string>
 
     <!-- Na televizoru, pored QR koda stranice na tinkernorth.com koja navodi sve načine da se ostavi
@@ -24,7 +24,7 @@
     <string name="donate_cadence_recurring">Mjesečno</string>
     <string name="donate_cadence_one_time">Jednokratno</string>
     <string name="donate_cadence_either">Oboje</string>
-    <string name="donate_tier_sponsors_blurb">Mjesečno sponzorstvo, obrađuje ga GitHub. Najniže naknade, bez provizije platforme. Najstabilniji način da podržite aplikaciju Trivia iz mjeseca u mjesec, i jedini koji GitHub uparuje dolar za dolar kroz GitHub Sponsors Matching Fund gdje je moguće.</string>
+    <string name="donate_tier_sponsors_blurb">Mjesečno sponzorstvo, obrađuje ga GitHub. Najniže naknade, bez provizije platforme. Najstabilniji način da podržite aplikaciju Northern Reel iz mjeseca u mjesec, i jedini koji GitHub uparuje dolar za dolar kroz GitHub Sponsors Matching Fund gdje je moguće.</string>
     <string name="donate_tier_sponsors_currencies">Kartica, PayPal, GitHub kredit</string>
     <string name="donate_tier_kofi_blurb">Tegla za bakšiš. Častite nas kafom, bez potrebe za nalogom. Ko-fi ne uzima ništa od jednokratnih bakšiša, tako da svaki dolar stiže do projekta.</string>
     <string name="donate_tier_kofi_currencies">Kartica, Apple Pay, Google Pay, PayPal</string>

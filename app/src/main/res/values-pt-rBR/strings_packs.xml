@@ -5,24 +5,24 @@
 
     <!-- O cartão de um pacote (item_pack.xml). A linha de detalhes diz “A partir de 6 anos · 12
          perguntas · Francês”: o público como o servidor escreve, quantas perguntas o pacote tem e o
-         idioma do pacote quando não é o idioma em que o Trivia aparece, cada um só quando o servidor
+         idioma do pacote quando não é o idioma em que o Northern Reel aparece, cada um só quando o servidor
          informa. -->
     <plurals name="packs_questions">
         <item quantity="one">%1$d pergunta</item>
         <item quantity="many">%1$d perguntas</item>
         <item quantity="other">%1$d perguntas</item>
     </plurals>
-    <!-- No cartão de um pacote que esta versão do Trivia não consegue reproduzir. -->
-    <string name="packs_needs_newer_app">Precisa de uma versão mais recente do Trivia</string>
+    <!-- No cartão de um pacote que esta versão do Northern Reel não consegue reproduzir. -->
+    <string name="packs_needs_newer_app">Precisa de uma versão mais recente do Northern Reel</string>
 
     <string name="packs_failed_no_trivia">Nenhum quiz encontrado neste endereço.</string>
     <string name="packs_failed_access_refused">O servidor recusou o acesso.</string>
     <string name="packs_failed_unreachable">Não foi possível acessar o servidor. Verifique a conexão e tente de novo.</string>
     <string name="packs_failed_insecure">Não foi possível estabelecer uma conexão segura com o servidor.</string>
-    <string name="packs_failed_needs_newer_app">Este servidor precisa de uma versão mais recente do Trivia.</string>
-    <string name="packs_failed_not_a_catalog">O servidor enviou uma lista de pacotes que o Trivia não conseguiu ler.</string>
-    <string name="packs_failed_local_network">O Trivia precisa de permissão para acessar dispositivos na sua rede local. Permita nas configurações do sistema e tente de novo.</string>
-    <string name="packs_failed_unexpected">O servidor enviou algo que o Trivia não esperava.</string>
+    <string name="packs_failed_needs_newer_app">Este servidor precisa de uma versão mais recente do Northern Reel.</string>
+    <string name="packs_failed_not_a_catalog">O servidor enviou uma lista de pacotes que o Northern Reel não conseguiu ler.</string>
+    <string name="packs_failed_local_network">O Northern Reel precisa de permissão para acessar dispositivos na sua rede local. Permita nas configurações do sistema e tente de novo.</string>
+    <string name="packs_failed_unexpected">O servidor enviou algo que o Northern Reel não esperava.</string>
 
 
     <!-- Perguntado quando um pacote é escolhido enquanto outro quiz está guardado para depois; %1$s é o

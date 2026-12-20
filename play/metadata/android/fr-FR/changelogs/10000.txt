@@ -1,4 +1,4 @@
-Trivia 1.0.0 : la première version, un diaporama quiz cinéma 4K pour Android TV et Google TV.
+Northern Reel 1.0.0 : la première version, un diaporama quiz cinéma 4K pour Android TV et Google TV.
 
 • Choisissez un pack et l'heure du film : questions, réponses, compte à rebours et playlists en boucle démarrent tout seuls.
 • Neuf types de manches, packs thématiques et stars mystères détourées sur l'appareil.

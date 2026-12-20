@@ -5,22 +5,22 @@
 
     <!-- A pack's card (item_pack.xml). Its details line reads "Ages 6 and up · 12 questions ·
          French": the audience as the server writes it, how many questions the pack has, and the
-         pack's language when it is not the one Trivia is shown in, each only when the server says. -->
+         pack's language when it is not the one Northern Reel is shown in, each only when the server says. -->
     <plurals name="packs_questions">
         <item quantity="one">%1$d question</item>
         <item quantity="other">%1$d questions</item>
     </plurals>
-    <!-- On the card of a pack this version of Trivia cannot play. -->
-    <string name="packs_needs_newer_app">Needs a newer version of Trivia</string>
+    <!-- On the card of a pack this version of Northern Reel cannot play. -->
+    <string name="packs_needs_newer_app">Needs a newer version of Northern Reel</string>
 
     <string name="packs_failed_no_trivia">No trivia found at this address.</string>
     <string name="packs_failed_access_refused">The server refused access.</string>
     <string name="packs_failed_unreachable">The server couldn\'t be reached. Check the connection, then try again.</string>
     <string name="packs_failed_insecure">Couldn\'t make a secure connection to the server.</string>
-    <string name="packs_failed_needs_newer_app">This server needs a newer version of Trivia.</string>
-    <string name="packs_failed_not_a_catalog">The server sent a list of packs Trivia couldn\'t read.</string>
-    <string name="packs_failed_local_network">Trivia needs permission to reach devices on your local network. Allow it in the system settings, then try again.</string>
-    <string name="packs_failed_unexpected">The server sent something Trivia didn\'t expect.</string>
+    <string name="packs_failed_needs_newer_app">This server needs a newer version of Northern Reel.</string>
+    <string name="packs_failed_not_a_catalog">The server sent a list of packs Northern Reel couldn\'t read.</string>
+    <string name="packs_failed_local_network">Northern Reel needs permission to reach devices on your local network. Allow it in the system settings, then try again.</string>
+    <string name="packs_failed_unexpected">The server sent something Northern Reel didn\'t expect.</string>
 
 
     <!-- Asked when a pack is picked while another trivia is kept for later; %1$s is that trivia's

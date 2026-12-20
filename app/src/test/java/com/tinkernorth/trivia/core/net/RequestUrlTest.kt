@@ -49,7 +49,7 @@ class RequestUrlTest {
                 "content://com.example/x",
                 "data:text/plain,hi",
                 "javascript:alert(1)",
-                "android.resource://com.tinkernorth.trivia/raw/x",
+                "android.resource://com.tinkernorth.northernreel/raw/x",
             )
         for (url in others) {
             assertEquals(url, FetchFailure.SchemeNotAllowed, refusal(url, allowCleartext = true))

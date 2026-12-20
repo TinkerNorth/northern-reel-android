@@ -1,4 +1,4 @@
-Trivia 1.0.0: prvo izdanje, 4K filmski kviz za Android TV i Google TV.
+Northern Reel 1.0.0: prvo izdanje, 4K filmski kviz za Android TV i Google TV.
 
 • Odaberite paket i vrijeme filma: pitanja, odgovori, odbrojavanje i muzičke liste u petlji kreću sami.
 • Devet vrsta rundi, tematski paketi i tajanstvene zvijezde izrezane na samom uređaju.

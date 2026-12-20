@@ -7,8 +7,9 @@ and asks for the questionnaire again whenever the content changes.
 
 ## What gets rated
 
-Trivia ships with its menus, built-in slide themes, an offline included
-family movie pack, and one bundled music track. Additional packs come
+Northern Reel ships with its menus, built-in slide themes, an offline
+included family movie pack, and one bundled music track. Additional packs
+come
 from the default trivia server, `https://trivia.tinkernorth.com`:
 family-friendly movie trivia (*All movie trivia*, *Halloween movie
 night*, *Christmas movie night*) with verified Wikimedia Commons
@@ -39,8 +40,8 @@ listing's Games -> Trivia category and the manifest's
 | Shares personal information | No | There are no accounts, and nothing about the user is shared (`DATA_SAFETY.md`). |
 | Digital purchases | Yes | Optional tips through Google Play in the Google Play build: one-time tips and a monthly supporter plan. They unlock nothing. |
 | Random items for purchase (loot boxes) | No | A tip buys nothing. |
-| Unrestricted internet access (a browser or a search engine) | No | Trivia never launches a web browser on TV; external links show as a QR code to scan with a phone. |
-| Ads | No | Trivia shows no ads. Play's separate Ads declaration is also No. |
+| Unrestricted internet access (a browser or a search engine) | No | Northern Reel never launches a web browser on TV; external links show as a QR code to scan with a phone. |
+| Ads | No | Northern Reel shows no ads. Play's separate Ads declaration is also No. |
 
 Digital purchases is Yes even though the tips unlock nothing: they are
 digital purchases through Google Play all the same.
@@ -51,10 +52,10 @@ Settings lets the host enter a custom trivia server, and Connections lets
 the host link their own personal movie library (Jellyfin, Plex, Emby,
 Kodi, Stremio, WebDAV NAS, or local/USB storage). The questionnaire's
 interaction questions cover users talking to or sharing content with
-each other through the app, and Trivia has no social or UGC path: no
+each other through the app, and Northern Reel has no social or UGC path: no
 chat, no accounts, nothing posted, and nothing shared between users. A
-host who points Trivia at their own server or local library chooses what
-their own TV displays, just as with any local media player.
+host who points Northern Reel at their own server or local library chooses
+what their own TV displays, just as with any local media player.
 
 If IARC or Google asks whether user-configured external servers count as
 interactive elements, answer transparently using the wording above; the

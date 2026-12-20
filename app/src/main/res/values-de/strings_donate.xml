@@ -4,20 +4,20 @@
          Unterstützung sprechen nur von Unterstützung und Trinkgeld, in jeder Sprache. Die Texte, die sich
          zwischen dem Google-Play-Build und dem GitHub-Build unterscheiden, etwa die Einleitung des
          Bildschirms, stehen im strings_donate.xml jedes Builds. -->
-    <string name="donate_title">Trivia unterstützen</string>
+    <string name="donate_title">Northern Reel unterstützen</string>
     <!-- Die Eyebrow über der Überschrift des Bildschirms, in Großbuchstaben geschrieben. -->
     <string name="donate_eyebrow">PROJEKT UNTERSTÜTZEN</string>
-    <string name="donate_h1">Trivia läuft auf Kaffee und Wohlwollen.</string>
+    <string name="donate_h1">Northern Reel läuft auf Kaffee und Wohlwollen.</string>
 
     <!-- Was ein Trinkgeld bezahlt: ein Titel, dann ein Absatz je Grund, der jeweils mit dem Grund beginnt. -->
     <string name="donate_why_title">Was deine Unterstützung bezahlt</string>
     <string name="donate_why_hosting">Hosting. trivia.tinkernorth.com liefert jede Frage, jedes Bild und jeden Song aus, und tinkernorth.com hostet den Rest. AWS ist nicht kostenlos, auch nicht bei unserem Traffic-Volumen.</string>
     <string name="donate_why_play">Google-Play-Entwicklergebühr. Eine einmalige Gebühr von 25 $ plus die Zeit, die nötig ist, um den Play-Eintrag mit jeder neuen Richtlinienrunde konform zu halten.</string>
-    <string name="donate_why_time">Zeit. Ehrliche Antwort: das meiste davon. Trivia ist ein Abend- und Wochenend-Projekt. Deine Unterstützung erlaubt mir, „ja“ zur Arbeit daran zu sagen, statt zusätzliches Consulting anzunehmen.</string>
+    <string name="donate_why_time">Zeit. Ehrliche Antwort: das meiste davon. Northern Reel ist ein Abend- und Wochenend-Projekt. Deine Unterstützung erlaubt mir, „ja“ zur Arbeit daran zu sagen, statt zusätzliches Consulting anzunehmen.</string>
     <!-- Die Erinnerung an die Unterstützung (view_donate_pill.xml) im Hauptmenü: die Überschrift über der
          Bitte (donate_bar_ask des jeweiligen Builds), dann ihre zwei Schaltflächen. Jetzt nicht schiebt
          sie um einen Tag auf. -->
-    <string name="donate_bar_headline">Trivia ist kostenlos und Open Source.</string>
+    <string name="donate_bar_headline">Northern Reel ist kostenlos und Open Source.</string>
     <string name="donate_bar_support">Unterstützen</string>
     <string name="donate_bar_dismiss">Jetzt nicht</string>
 

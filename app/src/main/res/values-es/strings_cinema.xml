@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Guía de bienvenida -->
-    <string name="welcome_title">Bienvenido a Trivia</string>
+    <string name="welcome_title">Bienvenido a Northern Reel</string>
     <string name="welcome_item_trivia_title">Trivia para noches de cine en tu TV</string>
     <string name="welcome_item_trivia_body">Juega rondas de trivia con temporizador mientras todos se acomodan, hasta que empiece la película.</string>
     <string name="welcome_item_offline_title">Listo para jugar sin conexión</string>
@@ -83,7 +83,7 @@
     <string name="end_body_canceled">Transición cancelada. Inicia la película cuando estés listo.</string>
     <string name="end_cta_builtin_player">Reproducir en el reproductor integrado</string>
     <string name="end_cta_open_again">Abrir en %1$s de nuevo</string>
-    <string name="end_cta_back_home">Volver a Trivia</string>
+    <string name="end_cta_back_home">Volver a Northern Reel</string>
 
     <!-- Ajustes unificados -->
     <string name="settings_cat_connections">Conexiones</string>

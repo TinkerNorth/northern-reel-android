@@ -5,23 +5,23 @@
 
     <!-- Kartica paketa (item_pack.xml). Njen red s detaljima glasi „Od 6 godina · 12 pitanja ·
          francuski“: publika onako kako je server napiše, koliko pitanja paket ima i jezik paketa kad
-         nije onaj na kojem se Trivia prikazuje, svako samo ako ga server navede. -->
+         nije onaj na kojem se Northern Reel prikazuje, svako samo ako ga server navede. -->
     <plurals name="packs_questions">
         <item quantity="one">%1$d pitanje</item>
         <item quantity="few">%1$d pitanja</item>
         <item quantity="other">%1$d pitanja</item>
     </plurals>
-    <!-- Na kartici paketa koji ova verzija aplikacije Trivia ne može pokrenuti. -->
-    <string name="packs_needs_newer_app">Potrebna je novija verzija aplikacije Trivia</string>
+    <!-- Na kartici paketa koji ova verzija aplikacije Northern Reel ne može pokrenuti. -->
+    <string name="packs_needs_newer_app">Potrebna je novija verzija aplikacije Northern Reel</string>
 
     <string name="packs_failed_no_trivia">Na ovoj adresi nema kviza.</string>
     <string name="packs_failed_access_refused">Server je odbio pristup.</string>
     <string name="packs_failed_unreachable">Server nije dostupan. Provjerite vezu, pa pokušajte ponovo.</string>
     <string name="packs_failed_insecure">Nije moguće uspostaviti sigurnu vezu sa serverom.</string>
-    <string name="packs_failed_needs_newer_app">Ovaj server traži noviju verziju aplikacije Trivia.</string>
-    <string name="packs_failed_not_a_catalog">Server je poslao listu paketa koju Trivia nije mogla pročitati.</string>
-    <string name="packs_failed_local_network">Trivia treba dozvolu za pristup uređajima u vašoj lokalnoj mreži. Dozvolite to u postavkama sistema, pa pokušajte ponovo.</string>
-    <string name="packs_failed_unexpected">Server je poslao nešto što Trivia nije očekivala.</string>
+    <string name="packs_failed_needs_newer_app">Ovaj server traži noviju verziju aplikacije Northern Reel.</string>
+    <string name="packs_failed_not_a_catalog">Server je poslao listu paketa koju Northern Reel nije mogao pročitati.</string>
+    <string name="packs_failed_local_network">Northern Reel treba dozvolu za pristup uređajima u vašoj lokalnoj mreži. Dozvolite to u postavkama sistema, pa pokušajte ponovo.</string>
+    <string name="packs_failed_unexpected">Server je poslao nešto što Northern Reel nije očekivao.</string>
 
 
     <!-- Pita se kad se odabere paket dok je neki drugi kviz sačuvan za kasnije; %1$s je paket tog kviza.

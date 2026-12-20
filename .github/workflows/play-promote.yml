@@ -73,7 +73,7 @@ jobs:
           [ -n "${ROLLOUT}" ] && extra+=(--rollout "${ROLLOUT}")
           fastlane supply \
             --json_key "${RUNNER_TEMP}/play-key.json" \
-            --package_name com.tinkernorth.trivia \
+            --package_name com.tinkernorth.northernreel \
             --track "${FROM_TRACK}" \
             --track_promote_to "${TO_TRACK}" \
             --track_promote_release_status completed \

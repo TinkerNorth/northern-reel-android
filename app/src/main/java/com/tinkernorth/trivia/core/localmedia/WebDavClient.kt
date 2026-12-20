@@ -267,7 +267,7 @@ class WebDavClient internal constructor(
             buildString {
                 append("PROPFIND ").append(target.requestPath).append(" HTTP/1.1\r\n")
                 append("Host: ").append(target.hostHeader).append("\r\n")
-                append("User-Agent: TinkerNorthMovieNight/").append(sanitizeHeaderValue(appVersion)).append("\r\n")
+                append("User-Agent: NorthernReel/").append(sanitizeHeaderValue(appVersion)).append("\r\n")
                 append("Accept: application/xml, text/xml, */*\r\n")
                 append("Accept-Encoding: identity\r\n")
                 append("Depth: 1\r\n")

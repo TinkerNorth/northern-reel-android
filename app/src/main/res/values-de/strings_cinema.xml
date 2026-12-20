@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Willkommensleitfaden -->
-    <string name="welcome_title">Willkommen bei Trivia</string>
+    <string name="welcome_title">Willkommen bei Northern Reel</string>
     <string name="welcome_item_trivia_title">Filmabend-Quiz auf deinem Fernseher</string>
     <string name="welcome_item_trivia_body">Spiele zeitgesteuerte Quizrunden, während es sich alle gemütlich machen, bis der Film startet.</string>
     <string name="welcome_item_offline_title">Sofort offline spielbar</string>
@@ -83,7 +83,7 @@
     <string name="end_body_canceled">Übergang abgebrochen. Starte den Film, wann immer du bereit bist.</string>
     <string name="end_cta_builtin_player">Im integrierten Player abspielen</string>
     <string name="end_cta_open_again">Erneut in %1$s öffnen</string>
-    <string name="end_cta_back_home">Zurück zu Trivia</string>
+    <string name="end_cta_back_home">Zurück zu Northern Reel</string>
 
     <!-- Vereinheitlichte Einstellungen -->
     <string name="settings_cat_connections">Verbindungen</string>

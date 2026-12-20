@@ -1,40 +1,40 @@
-# Reviewer notes for Trivia (Google Play review)
+# Reviewer notes for Northern Reel (Google Play review)
 
-## What Trivia does
+## What Northern Reel does
 
-Trivia turns an Android TV or Google TV into a movie-night trivia show.
-The host picks a pack from the built-in pack or a trivia server, chooses
-a duration (or full pack), and Trivia downloads everything the pack uses
-and starts automatically like a video: each question stays on screen with
-a draining countdown bar and looping background music, followed by its
-answer and fun fact. Optionally, hosts can connect their own movie
+Northern Reel turns an Android TV or Google TV into a movie-night trivia
+show. The host picks a pack from the built-in pack or a trivia server,
+chooses a duration (or full pack), and Northern Reel downloads everything
+the pack uses and starts automatically like a video: each question stays on
+screen with a draining countdown bar and looping background music, followed
+by its answer and fun fact. Optionally, hosts can connect their own movie
 library (Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV NAS, or local TV
 and USB storage) to run trivia right up until showtime, play a calm
 pre-show reminder, and automatically hand off to the chosen movie.
 
-Trivia is a dedicated Android TV and Google TV app (`android.software.leanback`
-`required="true"`), designed for 1080p and 4K wide-colour-gamut TVs and
-operated entirely with a TV remote D-pad.
+Northern Reel is a dedicated Android TV and Google TV app
+(`android.software.leanback` `required="true"`), designed for 1080p and 4K
+wide-colour-gamut TVs and operated entirely with a TV remote D-pad.
 
 ## No login required
 
-Trivia has no accounts and no sign-in, so there are no credentials to
-provide. Every feature works without paying and without connecting a
+Northern Reel has no accounts and no sign-in, so there are no credentials
+to provide. Every feature works without paying and without connecting a
 media server.
 
 ## Network access
 
-Trivia fetches curated open-source movie trivia packs from its default
-server, `https://trivia.tinkernorth.com`, and also includes an offline
-built-in pack (`Movie night mix`) so first launch works even without a
-network connection. Nothing else needs to be set up.
+Northern Reel fetches curated open-source movie trivia packs from its
+default server, `https://trivia.tinkernorth.com`, and also includes an
+offline built-in pack (`Movie night mix`) so first launch works even without
+a network connection. Nothing else needs to be set up.
 
 ## Fastest test path, with a TV remote
 
-1. Open Trivia from the TV's home screen (Games / Apps row).
-2. On first launch, the **Welcome to Trivia** screen explains how the app
-   works. *Get started* has initial focus. Press Select (centre of the
-   D-pad) to open Home. (Or select *Connect a movie source* to inspect
+1. Open Northern Reel from the TV's home screen (Games / Apps row).
+2. On first launch, the **Welcome to Northern Reel** screen explains how
+   the app works. *Get started* has initial focus. Press Select (centre of
+   the D-pad) to open Home. (Or select *Connect a movie source* to inspect
    Connections immediately.)
 3. On **Home**, *Start trivia* has initial focus, with the **Trivia
    packs** shelf below it (*All movie trivia*, *Halloween movie night*,
@@ -56,8 +56,8 @@ network connection. Nothing else needs to be set up.
      back a slide while keeping playback running.
    - Play or Play/Pause resumes playback.
    - Back opens the leave prompt (*Pause for later*, *Stay*, *End session*).
-8. Press Home mid-show: playback and music pause cleanly. Reopen Trivia
-   and Home offers *Resume trivia* right where you stopped.
+8. Press Home mid-show: playback and music pause cleanly. Reopen Northern
+   Reel and Home offers *Resume trivia* right where you stopped.
 9. Back on Home returns to the TV's home screen.
 
 ## Testing optional movie connections and pre-show preview
@@ -83,23 +83,24 @@ No external media server is required to test the movie-night flow:
 - **Pre-show**: Showtime corner badge, pre-show announcement, pre-show chimes, spoken announcement, *Preview pre-show transition*
 - **Display and 4K**: Prefer highest resolution (4K UHD), wide colour gamut and HDR, active display readout
 - **Setup and help**: *Welcome guide*
-- **About**: *Share crash reports* toggle, *Support Trivia*, *Privacy policy*, *Source code*, *Open source licences*, version readout
+- **About**: *Share crash reports* toggle, *Support Northern Reel*, *Privacy policy*, *Source code*, *Open source licences*, version readout
 
 On Android TV, external web links always open as a scannable QR code
 dialog (never launching a web browser).
 
 ## Tips (Google Play build)
 
-*Support* in Home's top bar, or *Support Trivia* in *Settings -> About*,
-opens the tip screen: one-time tips and a monthly supporter plan through
-Google Play Billing (products in [`BILLING.md`](BILLING.md)). Nothing is
-unlocked by a tip: every feature works without one, and the only effect
-of a monthly plan is hiding the occasional support reminder. The Google
-Play build never mentions or links to any external payment method.
+*Support* in Home's top bar, or *Support Northern Reel* in
+*Settings -> About*, opens the tip screen: one-time tips and a monthly
+supporter plan through Google Play Billing (products in
+[`BILLING.md`](BILLING.md)). Nothing is unlocked by a tip: every feature
+works without one, and the only effect of a monthly plan is hiding the
+occasional support reminder. The Google Play build never mentions or links
+to any external payment method.
 
 ## Permissions
 
-Trivia runs with **zero runtime permission prompts** during normal
+Northern Reel runs with **zero runtime permission prompts** during normal
 trivia play:
 
 - `ACCESS_LOCAL_NETWORK` (Android 17+): requested at runtime only if the

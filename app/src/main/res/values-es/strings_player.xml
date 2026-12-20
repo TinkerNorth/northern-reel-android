@@ -56,15 +56,15 @@
     <string name="player_failed_access_refused">El servidor denegó el acceso.</string>
     <string name="player_failed_unreachable">No se pudo conectar con el servidor. Revisa la conexión y vuelve a intentarlo.</string>
     <string name="player_failed_insecure">No se pudo establecer una conexión segura con el servidor.</string>
-    <string name="player_failed_needs_newer_app">Este paquete requiere una versión más reciente de Trivia.</string>
+    <string name="player_failed_needs_newer_app">Este paquete requiere una versión más reciente de Northern Reel.</string>
     <string name="player_failed_too_large">Este paquete es demasiado grande para leerlo.</string>
-    <string name="player_failed_no_questions">Este paquete no tiene preguntas que esta versión de Trivia pueda mostrar.</string>
+    <string name="player_failed_no_questions">Este paquete no tiene preguntas que esta versión de Northern Reel pueda mostrar.</string>
     <string name="player_failed_unreadable">No se pudo leer este paquete.</string>
-    <string name="player_failed_local_network">Trivia necesita permiso para acceder a los dispositivos de tu red local. Permítelo en los ajustes del sistema y vuelve a intentarlo.</string>
+    <string name="player_failed_local_network">Northern Reel necesita permiso para acceder a los dispositivos de tu red local. Permítelo en los ajustes del sistema y vuelve a intentarlo.</string>
     <!-- %1$s: el espacio libre que el paquete puede necesitar, escrito como el dispositivo escribe los
          tamaños de archivo («260 MB»). -->
     <string name="player_failed_no_space">Este paquete necesita hasta %1$s de espacio libre. Libera espacio y vuelve a intentarlo.</string>
-    <string name="player_failed_unexpected">El servidor envió algo que Trivia no esperaba.</string>
+    <string name="player_failed_unexpected">El servidor envió algo que Northern Reel no esperaba.</string>
     <string name="player_failed_storage">No se pudo guardar el paquete en este dispositivo.</string>
 
     <!-- Reproductor: la tarjeta de listo (overlay_ready.xml). Su primera línea dice «<paquete> · 60
@@ -82,13 +82,13 @@
     <!-- La línea de listo cuando no se omitió ni faltó nada. -->
     <string name="player_ready">Listo.</string>
     <!-- La línea de listo cuando sí: %1$s es la lista de lo que pasó, hecha con las partes de abajo
-         («1 pregunta requiere una versión más reciente de Trivia y 2 imágenes no se pudieron
+         («1 pregunta requiere una versión más reciente de Northern Reel y 2 imágenes no se pudieron
          descargar»), con la primera letra en mayúscula. -->
     <string name="player_ready_with_notes">Listo. %1$s.</string>
     <plurals name="player_ready_needs_newer_app">
-        <item quantity="one">%1$d pregunta requiere una versión más reciente de Trivia</item>
-        <item quantity="many">%1$d preguntas requieren una versión más reciente de Trivia</item>
-        <item quantity="other">%1$d preguntas requieren una versión más reciente de Trivia</item>
+        <item quantity="one">%1$d pregunta requiere una versión más reciente de Northern Reel</item>
+        <item quantity="many">%1$d preguntas requieren una versión más reciente de Northern Reel</item>
+        <item quantity="other">%1$d preguntas requieren una versión más reciente de Northern Reel</item>
     </plurals>
     <plurals name="player_ready_unreadable">
         <item quantity="one">%1$d pregunta no se pudo leer</item>

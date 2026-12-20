@@ -121,7 +121,7 @@ class JellyfinUrlNormalizerTest {
 
     @Test
     fun `remote session selector targets strictly the local android tv and never another tv on the network`() {
-        val ownTrivia = sessionFixture("s-trivia", "TinkerNorth Movie Night", "Shield", false, "trivia-dev-1", "192.168.1.42")
+        val ownTrivia = sessionFixture("s-trivia", "Northern Reel", "Shield", false, "trivia-dev-1", "192.168.1.42")
         val otherRoomTv = sessionFixture("s-other-tv", "Jellyfin for Android TV", "Bedroom TV", true, "other-tv-dev", "192.168.1.99")
         val webSession = sessionFixture("s-web", "Jellyfin Web", "Shield", true, "web-dev", "192.168.1.42")
         val nonRemoteTv = sessionFixture("s-no-rc", "Android TV", "Shield", false, "no-rc-dev", "192.168.1.42")
@@ -163,7 +163,7 @@ class JellyfinUrlNormalizerTest {
 
     @Test
     fun `already playing check applies strictly to the local tv and ignores other rooms`() {
-        val ownTrivia = sessionFixture("s-trivia", "TinkerNorth Movie Night", "Shield", false, "trivia-dev-1", "192.168.1.42")
+        val ownTrivia = sessionFixture("s-trivia", "Northern Reel", "Shield", false, "trivia-dev-1", "192.168.1.42")
         val otherPlaying =
             sessionFixture("s-other", "Jellyfin for Android TV", "Bedroom TV", true, "other-tv-dev", "192.168.1.99", "movie-42")
         val localReady = sessionFixture("s-local", "Jellyfin for Android TV", "Shield", true, "jf-tv-dev", "192.168.1.42")

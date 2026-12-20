@@ -4,19 +4,19 @@
          speaks of support and tips only, in every language. The words that differ between the Google Play
          build and the GitHub build, such as the screen's lead, are in each build's own
          strings_donate.xml. -->
-    <string name="donate_title">Support Trivia</string>
+    <string name="donate_title">Support Northern Reel</string>
     <!-- The eyebrow over the screen's headline, written in capitals. -->
     <string name="donate_eyebrow">SUPPORT THE PROJECT</string>
-    <string name="donate_h1">Trivia runs on coffee and goodwill.</string>
+    <string name="donate_h1">Northern Reel runs on coffee and goodwill.</string>
 
     <!-- What a tip pays for: a title, then one paragraph per reason, each opening with what it is. -->
     <string name="donate_why_title">What your support pays for</string>
     <string name="donate_why_hosting">Hosting. trivia.tinkernorth.com serves every question, picture and song, and tinkernorth.com hosts the rest. AWS isn\'t free, even at our traffic scale.</string>
     <string name="donate_why_play">Google Play developer fee. A one-time $25 fee plus the time required to keep the Play listing compliant with every new policy round.</string>
-    <string name="donate_why_time">Time. Honest answer: most of it. Trivia is a nights-and-weekends project. Your support lets me say \"yes\" to working on it instead of taking on extra consulting.</string>
+    <string name="donate_why_time">Time. Honest answer: most of it. Northern Reel is a nights-and-weekends project. Your support lets me say \"yes\" to working on it instead of taking on extra consulting.</string>
     <!-- The support reminder (view_donate_pill.xml) on the main menu: the headline over the ask
          line (each build's donate_bar_ask), then its two buttons. Not now puts it off for a day. -->
-    <string name="donate_bar_headline">Trivia is free and open source.</string>
+    <string name="donate_bar_headline">Northern Reel is free and open source.</string>
     <string name="donate_bar_support">Support</string>
     <string name="donate_bar_dismiss">Not now</string>
 

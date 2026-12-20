@@ -400,7 +400,7 @@ class JellyfinClient internal constructor(
         connection.instanceFollowRedirects = false
         connection.useCaches = false
         connection.setRequestProperty(HEADER_ACCEPT, CONTENT_TYPE_JSON)
-        connection.setRequestProperty(HEADER_USER_AGENT, "TinkerNorthMovieNight/${sanitizeHeaderValue(appVersion)}")
+        connection.setRequestProperty(HEADER_USER_AGENT, "NorthernReel/${sanitizeHeaderValue(appVersion)}")
         if (authHeader != null) {
             connection.setRequestProperty(HEADER_AUTHORIZATION, authHeader)
         }
@@ -519,7 +519,7 @@ class JellyfinClient internal constructor(
         }
 
     companion object {
-        const val CLIENT_NAME = "TinkerNorth Movie Night"
+        const val CLIENT_NAME = "Northern Reel"
         const val DEVICE_NAME = "Android TV"
         const val DEFAULT_MOVIES_LIMIT = 120
         const val MAX_MOVIES_LIMIT = 500

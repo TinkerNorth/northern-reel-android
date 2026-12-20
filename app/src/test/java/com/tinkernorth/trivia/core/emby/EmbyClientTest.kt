@@ -45,13 +45,13 @@ class EmbyClientTest {
     fun `authorization header formats client, device, deviceId, and version cleanly`() {
         val header = EmbyClient.buildAuthorizationHeader(deviceId = "dev-123", appVersion = "2.1.0")
         assertEquals(
-            """MediaBrowser Client="TinkerNorth Movie Night", Device="Android TV", DeviceId="dev-123", Version="2.1.0"""",
+            """MediaBrowser Client="Northern Reel", Device="Android TV", DeviceId="dev-123", Version="2.1.0"""",
             header,
         )
 
         val sanitized = EmbyClient.buildAuthorizationHeader(deviceId = """bad"id\1""", appVersion = "1.0\n2")
         assertEquals(
-            """MediaBrowser Client="TinkerNorth Movie Night", Device="Android TV", DeviceId="badid1", Version="1.02"""",
+            """MediaBrowser Client="Northern Reel", Device="Android TV", DeviceId="badid1", Version="1.02"""",
             sanitized,
         )
     }
@@ -84,6 +84,7 @@ class EmbyClientTest {
         val firstReq = server.takeRequest()
         assertEquals("GET", firstReq.method)
         assertEquals("/emby/System/Info/Public", firstReq.target)
+        assertEquals("NorthernReel/$TEST_APP_VERSION", firstReq.headers["User-Agent"])
 
         // Fallback when /emby/System/Info/Public returns 404
         server.enqueue(MockResponse.Builder().code(404).build())
@@ -196,7 +197,7 @@ class EmbyClientTest {
         assertEquals("GET", usersReq.method)
         assertEquals("/emby/Users", usersReq.target)
         assertEquals("emby-api-key-999", usersReq.headers["X-Emby-Token"])
-        assertTrue(usersReq.headers["X-Emby-Authorization"].orEmpty().contains("""Client="TinkerNorth Movie Night""""))
+        assertTrue(usersReq.headers["X-Emby-Authorization"].orEmpty().contains("""Client="Northern Reel""""))
         assertEquals("/emby/System/Info/Public", server.takeRequest().target)
     }
 

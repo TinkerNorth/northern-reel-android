@@ -535,7 +535,7 @@ class PlexClient internal constructor(
         }
 
     companion object {
-        const val PLEX_PRODUCT = "TinkerNorth Movie Night"
+        const val PLEX_PRODUCT = "Northern Reel"
         const val PLEX_PLATFORM = "Android TV"
         const val PLEX_DEVICE = "Android TV"
         const val DEFAULT_PLEX_TV_BASE_URL = "https://plex.tv"

@@ -63,7 +63,7 @@ class EndUiStateTest {
     fun `the music is credited in full, the app's own track word for word`() {
         assertEquals(
             "Music: “Sneaky Snitch” Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0. " +
-                "Trimmed, normalised and looped for Trivia.",
+                "Trimmed, normalised and looped for Northern Reel.",
             ended(music = null).music.english(),
         )
         val chime = AudioTrack(id = "chime", url = "https://example.com/chime.ogg", title = "Chime", attribution = "Chime, CC0")

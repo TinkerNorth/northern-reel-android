@@ -1,4 +1,4 @@
-Trivia 1.0.0: the first release, a 4K movie-night trivia slideshow for Android TV and Google TV.
+Northern Reel 1.0.0: the first release, a 4K movie-night trivia slideshow for Android TV and Google TV.
 
 • Pick a pack and set showtime: questions, answers, countdown bar, and looping playlists play automatically.
 • Nine round types, custom themed packs, and on-device Mystery Star cut-outs.

@@ -1,4 +1,4 @@
-# Trivia Android: privacy policy
+# Northern Reel: privacy policy
 
 **Effective date:** 2026-12-20.
 **Hosted copy:** [`https://trivia.tinkernorth.com/privacy/`](https://trivia.tinkernorth.com/privacy/).
@@ -7,27 +7,27 @@ in the repository so the code and the policy ship together. Google Play
 points at the hosted URL, and so does *Privacy policy* in the app's
 Settings.
 
-This document describes what data the Trivia app for Android TV and Google
-TV processes, why, how long it is kept, and the choices you have over it.
-"We" means TinkerNorth, which makes Trivia.
+This document describes what data the Northern Reel app for Android TV and
+Google TV processes, why, how long it is kept, and the choices you have
+over it. "We" means TinkerNorth, which makes Northern Reel.
 
 ---
 
 ## 1. Short version
 
-- Trivia includes a pack that plays offline. It also checks a server for
-  additional packs. The default is `trivia.tinkernorth.com`, and you can
+- Northern Reel includes a pack that plays offline. It also checks a server
+  for additional packs. The default is `trivia.tinkernorth.com`, and you can
   choose another in Settings. Choosing a server pack fetches its questions
   and media. The list, each pack and redirects can point to other hosts.
   Each host receives your IP address and the requested URL, including any
   supplied query.
-- Trivia optionally connects to your own movie library (Jellyfin, Plex,
-  Emby, Kodi, Stremio, WebDAV NAS, or local TV and USB storage) so you can
-  launch a movie when trivia ends. Movie connections are off until you set
-  one up in *Connections*. Credentials stay on your TV, are excluded from
-  cloud backup, and are never sent to TinkerNorth.
-- Trivia saves your settings, the show in progress and recently played
-  packs on your device. Android can back up your preferences. When a
+- Northern Reel optionally connects to your own movie library (Jellyfin,
+  Plex, Emby, Kodi, Stremio, WebDAV NAS, or local TV and USB storage) so you
+  can launch a movie when trivia ends. Movie connections are off until you
+  set one up in *Connections*. Credentials stay on your TV, are excluded
+  from cloud backup, and are never sent to TinkerNorth.
+- Northern Reel saves your settings, the show in progress and recently
+  played packs on your device. Android can back up your preferences. When a
   mystery star has to be cut out of a photo, the app does it on the device,
   and the result never leaves it.
 - We do not sell, share, or rent your data. We do not show ads, track which
@@ -43,15 +43,16 @@ TV processes, why, how long it is kept, and the choices you have over it.
   app is on screen, and sends nothing about you. You can turn that off in
   Settings. The Google Play build never does this: Google Play updates it.
 - The **Google Play build** lets you leave a tip through Google Play.
-  Google takes the payment, and Trivia never sees your payment details.
+  Google takes the payment, and Northern Reel never sees your payment
+  details.
 
 ---
 
 ## 2. What data is processed
 
-### 2.1 What Trivia stores on your device
+### 2.1 What Northern Reel stores on your device
 
-The table lists the data Trivia saves locally and which preferences
+The table lists the data Northern Reel saves locally and which preferences
 Android can back up. Google Play also receives purchase tokens to finish
 transactions, as described in section 2.5.
 
@@ -62,7 +63,7 @@ transactions, as described in section 2.5.
 | Your *Share crash reports* choice | Same file | Telling Crashlytics whether it may collect (section 2.4). Included in backup, so a restored device keeps your choice. |
 | When you last picked *Not now* on the support reminder | Same file | Keeping the reminder away for a day. Included in backup. |
 | Update settings (GitHub build only): the *Check for updates automatically* switch, a version you skipped, and when the last check ran | Same file | Deciding whether and when to ask GitHub for a newer release (section 2.6). Included in backup. |
-| Your monthly plan (Google Play build only): whether a monthly plan is active, the purchase token Google Play gave it, the amount you picked, and a change of plan under way | Same file | Keeping the support reminder away while you support Trivia monthly, and showing your plan (section 2.5). Included in backup. |
+| Your monthly plan (Google Play build only): whether a monthly plan is active, the purchase token Google Play gave it, the amount you picked, and a change of plan under way | Same file | Keeping the support reminder away while you support Northern Reel monthly, and showing your plan (section 2.5). Included in backup. |
 | Optional movie source connections: server addresses, API tokens or login credentials, preferred player, and active source selection | App-private SharedPreferences (`jellyfin_store.xml`, `plex_connection.xml`, `emby_connection.xml`, `kodi_connection.xml`, `stremio_connection.xml`, `local_media_connection.xml`, `media_source_hub.xml`) | Browsing your chosen movie library and launching playback when trivia finishes (section 2.3). Excluded from cloud backup and device transfer. Removed immediately when you disconnect a source. |
 | The trivia in progress: the pack's id and title, the selected movie time and optional movie handoff reference, question order seed, current slide, pause state, seconds per slide, slide theme, and preparation time | App-private SharedPreferences (`session_store.xml`) | Picking up where you left off. Excluded from cloud backup and device transfer, because the files it points at are never backed up. |
 | The pack you play: the pack as downloaded, its pictures, fonts and music, and the mystery star cut-outs made on the device | The app's no-backup files folder (`sessions/`) | Playing it without the network. Deleted when you end the session, start another one, or leave the end screen; anything left behind is deleted the next time the app starts. Never backed up. |
@@ -86,7 +87,7 @@ time and question order stay on the device.
 requested path and query. A catalog, pack or redirect can supply a URL
 on another host. The app preserves any query in that URL. It sends a
 `User-Agent` header of the form
-`Trivia/<version> (Android; +https://github.com/TinkerNorth/trivia-android)`,
+`NorthernReel/<version> (Android; +https://github.com/TinkerNorth/trivia-android)`,
 and `Accept-Encoding: identity`. When revalidating a saved catalog or
 pack, the app can send the `ETag` received at that document URL to ask
 whether the saved copy is current. The app adds no query parameters, device
@@ -132,8 +133,8 @@ a source in *Connections*.
   chosen title to the Stremio app installed on your TV.
 - **Local TV storage and USB drives.** If you choose *Scan TV & USB movies*
   under *Local, USB & NAS*, Android asks for video library permission so
-  Trivia can list local video files via Android's `MediaStore` and play
-  your chosen movie in the built-in 4K player or an installed TV video
+  Northern Reel can list local video files via Android's `MediaStore` and
+  play your chosen movie in the built-in 4K player or an installed TV video
   player. File names and videos stay entirely on your device and are never
   uploaded.
 
@@ -172,9 +173,9 @@ the app's package name and version, the Android version, the device's
 maker and model, and the type of network connection. Like crash reports,
 session records are sent only while *Share crash reports* is on.
 
-Trivia adds nothing of its own to a report or a record: no custom keys,
-no logs, no user identifiers and no errors it caught. They hold none of
-your settings, none of your movie connections, none of the packs you play
+Northern Reel adds nothing of its own to a report or a record: no custom
+keys, no logs, no user identifiers and no errors it caught. They hold none
+of your settings, none of your movie connections, none of the packs you play
 and none of their questions, answers or photos. Like any connection, an
 upload shows Google the IP address it comes from.
 
@@ -202,19 +203,19 @@ deleted after 90 days, as above.
 
 ### 2.5 Sent to Google (tips through Google Play, Google Play build only)
 
-The Google Play build of Trivia lets you leave a tip, once or as a monthly
-supporter, through Google Play's billing system. Google, not Trivia, takes
-the payment: your payment method, billing address and receipt are handled
-by Google Play under
+The Google Play build of Northern Reel lets you leave a tip, once or as a
+monthly supporter, through Google Play's billing system. Google, not
+Northern Reel, takes the payment: your payment method, billing address and
+receipt are handled by Google Play under
 [Google's Privacy Policy](https://policies.google.com/privacy) and the
-Google Play Terms of Service. Trivia never sees them.
+Google Play Terms of Service. Northern Reel never sees them.
 
 **When the app talks to Google Play.** Opening *Support* loads prices and
 checks purchases. The app can also check a previously active plan or an
 unfinished transaction after a restart. Google Play can report a payment
-finishing after you have left *Support*. Trivia sends the purchase token
-back to Google Play to consume a one-time tip or acknowledge a monthly
-plan and can retry an unfinished transaction.
+finishing after you have left *Support*. Northern Reel sends the purchase
+token back to Google Play to consume a one-time tip or acknowledge a
+monthly plan and can retry an unfinished transaction.
 
 **What the app receives.** From Google Play, on your device: the tips and
 plans on offer with their prices, and the purchases you own, with a
@@ -227,7 +228,7 @@ token, which amount it was bought at (Google Play reports that a plan
 exists, not its amount), and a change of plan under way. They are kept in
 the app's preferences on your device and, like your other settings, in
 Android's backup of them, so the support reminder stays away while you
-support Trivia monthly and the *Support* screen can show your plan.
+support Northern Reel monthly and the *Support* screen can show your plan.
 Nothing about a purchase is sent to TinkerNorth or included in crash
 reports.
 
@@ -260,7 +261,7 @@ background or closed: there is no service and no scheduled job.
 
 **What the request carries.** Your IP address, as GitHub sees it, which is
 unavoidable for any connection. A `User-Agent` header of the form
-`Trivia/<version> (Android)`, and `Accept: application/json`. Nothing
+`NorthernReel/<version> (Android)`, and `Accept: application/json`. Nothing
 else: no device identifier, no account data, no settings, no usage data,
 no cookies, no query parameters, and no conditional-request identifiers.
 GitHub's own
@@ -293,16 +294,16 @@ that build at all.
 | `INTERNET` | Downloading trivia packs and their media from the trivia server; communicating with an optional movie server you configure; sending crash reports and session records while they are on; the GitHub build's update check. | Install time (a normal permission). |
 | `ACCESS_NETWORK_STATE` | Knowing whether the device is online: the GitHub build's update check asks GitHub only then. The Firebase SDKs read it too, for the type of network connection in a session record (section 2.4). | Install time. |
 | `ACCESS_LOCAL_NETWORK` | Reaching a trivia server or optional media server (Jellyfin, Plex, Emby, Kodi, WebDAV) on your local network (a private or link-local address, or a `.local` name), which Android 17 and newer allow only with this permission. | At run time, on Android 17 and newer, and only when connecting to a local-network address. Declining leaves internet trivia servers working. |
-| `READ_MEDIA_VIDEO` and `READ_MEDIA_VISUAL_USER_SELECTED` (Android 13+), `READ_EXTERNAL_STORAGE` (Android 12 and earlier) | Listing local movie files on your TV or attached USB drives when you use the optional *Local, USB & NAS* movie source so you can schedule and launch movie playback. Video files stay on your device and are never uploaded. | Strictly optional, at run time, and only if you choose *Scan TV & USB movies* in *Connections*. Trivia never asks for this permission during normal trivia play. |
-| `com.tinkernorth.trivia.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by the AndroidX Core library: a permission only apps signed like Trivia can hold, which keeps the app's internal broadcasts to itself. It is not something the app asks you for. | Install time. |
+| `READ_MEDIA_VIDEO` and `READ_MEDIA_VISUAL_USER_SELECTED` (Android 13+), `READ_EXTERNAL_STORAGE` (Android 12 and earlier) | Listing local movie files on your TV or attached USB drives when you use the optional *Local, USB & NAS* movie source so you can schedule and launch movie playback. Video files stay on your device and are never uploaded. | Strictly optional, at run time, and only if you choose *Scan TV & USB movies* in *Connections*. Northern Reel never asks for this permission during normal trivia play. |
+| `com.tinkernorth.northernreel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by the AndroidX Core library: a permission only apps signed like Northern Reel can hold, which keeps the app's internal broadcasts to itself. It is not something the app asks you for. | Install time. |
 | `com.android.vending.BILLING` (Google Play build only) | Leaving a tip through Google Play (section 2.5). | Install time. |
 
 On Android 11 and newer, the manifest declares package visibility
 (`<queries>`) for a specific, fixed list of TV media player apps
 (Jellyfin, Emby, Plex, Kodi, Stremio, VLC, mpv, Nova, Just Player, MX
-Player) and `video/*` `ACTION_VIEW` handlers so Trivia can show which
-players are installed and hand off movie playback on your TV. Trivia does
-not request `QUERY_ALL_PACKAGES`.
+Player) and `video/*` `ACTION_VIEW` handlers so Northern Reel can show which
+players are installed and hand off movie playback on your TV. Northern Reel
+does not request `QUERY_ALL_PACKAGES`.
 
 We do **not** request: location, contacts, camera, microphone, calendar,
 SMS, call log, the advertising ID, device admin, foreground services, or
@@ -365,10 +366,10 @@ or comparable laws in other jurisdictions.
 
 ## 6. Children's privacy
 
-Trivia is made for the host of a movie night, who runs it for everyone in
-the room. It has no accounts and asks no one for personal information. We
-do not knowingly collect any data from children under 13 (or the
-equivalent minimum age in your jurisdiction). If you believe we have
+Northern Reel is made for the host of a movie night, who runs it for
+everyone in the room. It has no accounts and asks no one for personal
+information. We do not knowingly collect any data from children under 13
+(or the equivalent minimum age in your jurisdiction). If you believe we have
 collected such data, please contact `privacy@tinkernorth.com` and we will
 delete it.
 

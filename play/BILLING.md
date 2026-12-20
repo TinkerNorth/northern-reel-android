@@ -1,12 +1,12 @@
 # Tips through Google Play
 
-The Play build takes tips through Google Play's billing system, because
-the Play Payments policy requires it of any Play-distributed app and
-forbids linking Play users to another payment method. The GitHub build
-keeps its external links. This file is the operator side: what exists in
-Play Console, how it gets there, and how to test it. The code side is
-described in `docs/architecture.md` under "Support" and in
-`docs/design-system.md` under "Distribution flavors".
+The Play build of Northern Reel takes tips through Google Play's billing
+system, because the Play Payments policy requires it of any
+Play-distributed app and forbids linking Play users to another payment
+method. The GitHub build keeps its external links. This file is the
+operator side: what exists in Play Console, how it gets there, and how to
+test it. The code side is described in `docs/architecture.md` under
+"Support" and in `docs/design-system.md` under "Distribution flavors".
 
 ## Catalog
 
@@ -36,8 +36,9 @@ below the converted price, the sync clamps that region to the largest
 round amount under the ceiling Play reports and retries, so the tier lands
 at the ceiling wherever 500 CAD would exceed it.
 
-Monthly supporter (one subscription, `supporter_monthly`, one base plan per
-amount, all `P1M` with a 30-day grace period):
+Monthly supporter (one subscription, `supporter_monthly`, titled
+"Northern Reel supporter", one base plan per amount, all `P1M` with a
+30-day grace period):
 
 | Base plan id | Price per month (CAD) |
 |---|---|
@@ -58,9 +59,9 @@ only `WITHOUT_PRORATION` or `CHARGE_FULL_PRICE` for a switch between base
 plans of one subscription; any other mode, including the time-prorated
 default, makes the purchase sheet fail with an error.
 
-The authoritative copy of this catalog is `play/products.json`. The app's
-copy of the ids is `TipCatalog` in `app/src/play`, and `TipCatalogTest`
-pins the two to each other.
+The authoritative copy of this catalog is `play/products.json` (targeting
+`com.tinkernorth.northernreel`). The app's copy of the ids is `TipCatalog`
+in `app/src/play`, and `TipCatalogTest` pins the two to each other.
 
 ## Play Console prerequisites, in order
 
@@ -153,10 +154,10 @@ purchase events, plan changes and the status line against a fake gateway.
 
 ## Policy notes
 
-- The Play build must never show or mention an external payment method.
-  Everything with a URL to a payment rail lives in `src/github`, and
-  `PaymentRailGuardTest` fails the build if one reaches `src/main` or
-  `src/play`.
+- The Play build of Northern Reel must never show or mention an external
+  payment method. Everything with a URL to a payment rail lives in
+  `src/github`, and `PaymentRailGuardTest` fails the build if one reaches
+  `src/main` or `src/play`.
 - The subscription card states the price, the monthly renewal, and where to
   cancel, and links to Play's manage-subscriptions page, as the
   Subscriptions policy requires.

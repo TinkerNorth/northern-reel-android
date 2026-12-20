@@ -52,15 +52,15 @@
     <string name="player_failed_access_refused">Server je odbio pristup.</string>
     <string name="player_failed_unreachable">Server nije dostupan. Provjerite vezu, pa pokušajte ponovo.</string>
     <string name="player_failed_insecure">Nije moguće uspostaviti sigurnu vezu sa serverom.</string>
-    <string name="player_failed_needs_newer_app">Ovaj paket traži noviju verziju aplikacije Trivia.</string>
+    <string name="player_failed_needs_newer_app">Ovaj paket traži noviju verziju aplikacije Northern Reel.</string>
     <string name="player_failed_too_large">Ovaj paket je prevelik za čitanje.</string>
-    <string name="player_failed_no_questions">Ovaj paket nema pitanja koja ova verzija aplikacije Trivia može prikazati.</string>
+    <string name="player_failed_no_questions">Ovaj paket nema pitanja koja ova verzija aplikacije Northern Reel može prikazati.</string>
     <string name="player_failed_unreadable">Ovaj paket se nije mogao pročitati.</string>
-    <string name="player_failed_local_network">Trivia treba dozvolu za pristup uređajima u vašoj lokalnoj mreži. Dozvolite to u postavkama sistema, pa pokušajte ponovo.</string>
+    <string name="player_failed_local_network">Northern Reel treba dozvolu za pristup uređajima u vašoj lokalnoj mreži. Dozvolite to u postavkama sistema, pa pokušajte ponovo.</string>
     <!-- %1$s: slobodan prostor koji paketu može trebati, napisan onako kako uređaj piše veličine
          datoteka („260 MB“). -->
     <string name="player_failed_no_space">Ovom paketu treba do %1$s slobodnog prostora. Oslobodite malo mjesta, pa pokušajte ponovo.</string>
-    <string name="player_failed_unexpected">Server je poslao nešto što Trivia nije očekivala.</string>
+    <string name="player_failed_unexpected">Server je poslao nešto što Northern Reel nije očekivao.</string>
     <string name="player_failed_storage">Paket se nije mogao sačuvati na ovom uređaju.</string>
 
     <!-- Plejer: kartica spremnosti (overlay_ready.xml). Njen prvi red glasi „<paket> · 60 pitanja ·
@@ -78,13 +78,13 @@
     <!-- Red spremnosti kad ništa nije preskočeno niti nedostaje. -->
     <string name="player_ready">Spremno.</string>
     <!-- Red spremnosti kad nešto jeste: %1$s je spisak onoga što, sastavljen od dijelova ispod („1 pitanje
-         traži noviju verziju aplikacije Trivia i 2 slike se nisu mogle preuzeti“), s velikim prvim
+         traži noviju verziju aplikacije Northern Reel i 2 slike se nisu mogle preuzeti“), s velikim prvim
          slovom. -->
     <string name="player_ready_with_notes">Spremno. %1$s.</string>
     <plurals name="player_ready_needs_newer_app">
-        <item quantity="one">%1$d pitanje traži noviju verziju aplikacije Trivia</item>
-        <item quantity="few">%1$d pitanja traže noviju verziju aplikacije Trivia</item>
-        <item quantity="other">%1$d pitanja traži noviju verziju aplikacije Trivia</item>
+        <item quantity="one">%1$d pitanje traži noviju verziju aplikacije Northern Reel</item>
+        <item quantity="few">%1$d pitanja traže noviju verziju aplikacije Northern Reel</item>
+        <item quantity="other">%1$d pitanja traži noviju verziju aplikacije Northern Reel</item>
     </plurals>
     <plurals name="player_ready_unreadable">
         <item quantity="one">%1$d pitanje se nije moglo pročitati</item>

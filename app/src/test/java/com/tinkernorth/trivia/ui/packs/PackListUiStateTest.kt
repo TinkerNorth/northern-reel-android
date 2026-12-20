@@ -164,11 +164,12 @@ class PackListUiStateTest {
                 CatalogProblem.AccessRefused to "The server refused access.",
                 CatalogProblem.Unreachable to "The server couldn't be reached. Check the connection, then try again.",
                 CatalogProblem.InsecureConnection to "Couldn't make a secure connection to the server.",
-                CatalogProblem.NeedsNewerApp to "This server needs a newer version of Trivia.",
-                CatalogProblem.NotACatalog to "The server sent a list of packs Trivia couldn't read.",
+                CatalogProblem.NeedsNewerApp to "This server needs a newer version of Northern Reel.",
+                CatalogProblem.NotACatalog to "The server sent a list of packs Northern Reel couldn't read.",
                 CatalogProblem.LocalNetworkPermissionNeeded to
-                    "Trivia needs permission to reach devices on your local network. Allow it in the system settings, then try again.",
-                CatalogProblem.UnexpectedResponse to "The server sent something Trivia didn't expect.",
+                    "Northern Reel needs permission to reach devices on your local network." +
+                    " Allow it in the system settings, then try again.",
+                CatalogProblem.UnexpectedResponse to "The server sent something Northern Reel didn't expect.",
             )
         assertEquals(CatalogProblem.entries.toSet(), expected.keys)
 
