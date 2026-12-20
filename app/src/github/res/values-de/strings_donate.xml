@@ -2,9 +2,9 @@
 <resources>
     <!-- Texte zur Unterstützung im GitHub-Build, in dem Trinkgelder und monatliches Sponsoring über GitHub
          Sponsors, Ko-fi und Buy Me a Coffee laufen. Die Texte, die beide Builds teilen, stehen in src/main. -->
-    <!-- Die Zeile der Erinnerung unter ihrer Überschrift („Trivia ist kostenlos und Open Source.“). -->
+    <!-- Die Zeile der Erinnerung unter ihrer Überschrift („Northern Reel ist kostenlos und Open Source.“). -->
     <string name="donate_bar_ask">Gib ein Trinkgeld, damit es so bleibt\u00A0→</string>
-    <string name="donate_lead">Trivia ist kostenlos, Open Source und werbefrei. Keine Paywall-Features, keine Upsells und keine Pläne in diese Richtung. Trinkgelder und Sponsoring sorgen dafür, dass es so bleibt.</string>
+    <string name="donate_lead">Northern Reel ist kostenlos, Open Source und werbefrei. Keine Paywall-Features, keine Upsells und keine Pläne in diese Richtung. Trinkgelder und Sponsoring sorgen dafür, dass es so bleibt.</string>
     <!-- Unter Unterstützen im Abschnitt INFO der Einstellungen. -->
     <string name="settings_support_body">Gib ein Trinkgeld über GitHub Sponsors, Ko-fi oder Buy Me a Coffee.</string>
 
@@ -25,7 +25,7 @@
     <string name="donate_cadence_recurring">Wiederkehrend</string>
     <string name="donate_cadence_one_time">Einmalig</string>
     <string name="donate_cadence_either">Beides</string>
-    <string name="donate_tier_sponsors_blurb">Monatliches Sponsoring, abgewickelt über GitHub. Niedrigste Gebühren, keine Plattformbeteiligung. Der stabilste Weg, Trivia Monat für Monat zu unterstützen, und der einzige, den GitHub über den GitHub Sponsors Matching Fund Dollar für Dollar verdoppelt, wo förderfähig.</string>
+    <string name="donate_tier_sponsors_blurb">Monatliches Sponsoring, abgewickelt über GitHub. Niedrigste Gebühren, keine Plattformbeteiligung. Der stabilste Weg, Northern Reel Monat für Monat zu unterstützen, und der einzige, den GitHub über den GitHub Sponsors Matching Fund Dollar für Dollar verdoppelt, wo förderfähig.</string>
     <string name="donate_tier_sponsors_currencies">Karte, PayPal, GitHub-Guthaben</string>
     <string name="donate_tier_kofi_blurb">Trinkgeldkasse. Lad uns auf einen Kaffee ein, kein Konto nötig. Ko-fi nimmt bei einmaligen Trinkgeldern keine Gebühr, also kommt jeder Euro beim Projekt an.</string>
     <string name="donate_tier_kofi_currencies">Karte, Apple Pay, Google Pay, PayPal</string>

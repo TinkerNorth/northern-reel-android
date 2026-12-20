@@ -57,7 +57,8 @@ data class DocumentValidator(
 }
 
 /** The User-Agent every request carries (docs/api.md, "Requests"). */
-internal fun userAgentFor(versionName: String): String = "Trivia/$versionName (Android; +https://github.com/TinkerNorth/trivia-android)"
+internal fun userAgentFor(versionName: String): String =
+    "NorthernReel/$versionName (Android; +https://github.com/TinkerNorth/trivia-android)"
 
 /**
  * Whether an ETag can go back to its server unchanged, in If-None-Match: printable ASCII of at most 1024

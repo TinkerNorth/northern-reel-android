@@ -38,9 +38,12 @@ class QrCodeTest {
     @Test
     fun `Google Play's page for this app's monthly plan reads back from its QR code`() {
         val template = urlStrings(File(appModuleDir(), "src/play/res/values/strings_donate.xml")).single()
-        val page = String.format(template, "supporter_monthly", "com.tinkernorth.trivia")
+        val page = String.format(template, "supporter_monthly", "com.tinkernorth.northernreel")
 
-        assertEquals("https://play.google.com/store/account/subscriptions?sku=supporter_monthly&package=com.tinkernorth.trivia", page)
+        assertEquals(
+            "https://play.google.com/store/account/subscriptions?sku=supporter_monthly&package=com.tinkernorth.northernreel",
+            page,
+        )
         MODULE_SIZES_PX.forEach { modulePx -> assertEquals("$page at $modulePx px", page, detect(qrModulesOf(page), modulePx)) }
     }
 

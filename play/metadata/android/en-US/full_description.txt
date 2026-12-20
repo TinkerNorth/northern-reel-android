@@ -1,16 +1,20 @@
-Trivia turns your TV into a movie-night trivia show. Pick a pack and it plays like a video: each question stays on screen for 30 seconds, then its answer, with a countdown bar draining across the slide and music looping underneath. Nobody has to stand at the remote, so the host gets to play too. Made for Android TV and Google TV, and it runs on phones and tablets as well. No accounts, no ads.
+Northern Reel turns your Android TV or Google TV into a movie-night trivia show. Pick one or more packs and it plays like a video: each question stays on screen with a countdown bar draining across the slide and a music playlist looping underneath, then reveals its answer and fun fact. Nobody has to stand at the remote, so the host gets to play too. Built specifically for Android TV and Google TV in up to 4K UHD with wide colour gamut. No accounts, no ads.
 
-HOW IT WORKS ON A TV
+HOW IT WORKS ON YOUR TV
 
-• Start Trivia, choose a pack and set the time your movie starts. Trivia runs until then.
-• Play the included pack offline or choose one from your server. The list shows what is saved on this device.
-• Trivia draws questions as you play, shows each answer and uses every question before a round repeats.
-• Pause, skip or go back with the D-pad or the remote's media keys.
-• Resume where you left off before movie time, even after the app closes.
-• Large type, margins clear of the TV's edges, and every screen works with the D-pad alone.
-• Links show as QR codes to scan with your phone, because most TVs have no browser.
+• Open Northern Reel, pick one or more packs, and choose how long until movie time (or play a full pack).
+• Play offline with the included pack, or browse themed packs from trivia.tinkernorth.com or your own server.
+• Northern Reel downloads artwork, fonts, and music and starts the slideshow automatically.
+• Pause, skip, or go back with your TV remote's D-pad or media keys.
+• Leave mid-show and resume right where you left off later, even after closing the app.
+• Large cinema typography, safe overscan margins, and full D-pad navigation on every screen.
+• External links open as QR codes to scan with your phone, because Northern Reel never launches a TV browser.
 
-On a phone or a tablet the slides fit the screen, and a tap pauses them.
+OPTIONAL MOVIE-NIGHT HANDOFF
+
+• Connect Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV NAS shares, or local TV and USB movie files in Connections.
+• Pick tonight's film and set showtime: Northern Reel runs up until movie time, plays a calm silence-your-phones pre-show transition with chimes, and opens your movie automatically on the TV.
+• Completely optional: Northern Reel works out of the box with zero media server setup.
 
 NINE KINDS OF ROUND
 
@@ -19,22 +23,21 @@ NINE KINDS OF ROUND
 • Finish the line
 • Mixed-up titles
 • Emoji movies
-• Mystery star: guess who hides behind the silhouette, then see the photo. When a pack brings only an ordinary photo, Trivia cuts the person out on the device itself.
+• Mystery star: guess who hides behind the silhouette, then see the photo. When a pack brings only an ordinary photo, Northern Reel cuts the person out on the device itself.
 
 MAKE IT YOUR SHOW
 
-• Music level, seconds per slide, and a dark or a light slide theme
-• At movie time, the music stops and the end screen shows the pack credits.
-• Packs can bring their own colours, fonts and music
+• Custom pack themes with open-source photography backdrops, custom fonts, and multi-song looping playlists
+• Music volume, seconds per slide, dark or light slide theme, 4K display mode, and pre-show chime or spoken announcement settings
 
 HOST YOUR OWN SERVER
 
-Trivia loads its packs from trivia.tinkernorth.com, or from any HTTPS server you enter in Settings. A trivia server is nothing more than a folder of static files: a list of packs, the packs themselves, and their pictures, fonts and music. The content format, a sample server and a checker that reads a server the way the app does are public and free for anyone to use.
+Northern Reel loads its packs from trivia.tinkernorth.com, or from any HTTPS server you enter in Settings. A trivia server is nothing more than a folder of static files: a list of packs, the packs themselves, and their pictures, fonts, and music. The content format, a sample server, and a server checker are public and free for anyone to use.
 
 PRIVACY
 
-Trivia fetches packs from your chosen server and the hosts it names. Firebase receives crash reports and session starts with an installation ID. You can turn these diagnostics off in Settings. Trivia has no accounts or gameplay tracking.
+Northern Reel fetches packs from your chosen server and the hosts it names. Optional movie-library credentials stay on your TV and are never sent to TinkerNorth. Firebase receives crash reports and session starts with an installation ID; you can turn diagnostics off in Settings. Northern Reel has no accounts, no ads, and no gameplay tracking.
 
 FOR TINKERERS
 
-Trivia is free and open source under the LGPL-3.0. The source code, the content API and the security policy are public on GitHub at github.com/TinkerNorth/trivia-android.
+Northern Reel is free and open source under the LGPL-3.0. The source code, content API, and security policy are public on GitHub at github.com/TinkerNorth/trivia-android.

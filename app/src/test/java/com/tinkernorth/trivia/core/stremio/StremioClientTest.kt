@@ -227,6 +227,7 @@ class StremioClientTest {
         val request = server.takeRequest()
         assertEquals("GET", request.method)
         assertEquals("/manifest.json", request.target)
+        assertEquals("NorthernReel/$TEST_APP_VERSION", request.headers["User-Agent"])
     }
 
     @Test

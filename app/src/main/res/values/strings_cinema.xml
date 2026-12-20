@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Brand lockup and app-owned slide themes. Not translated: contains TinkerNorth. -->
-    <string name="cinema_brand_lockup" translatable="false">TINKERNORTH · TRIVIA</string>
+    <string name="cinema_brand_lockup" translatable="false">TINKERNORTH · NORTHERN REEL</string>
     <string name="cinema_theme_dark" translatable="false">TinkerNorth Dark</string>
     <string name="cinema_theme_light" translatable="false">TinkerNorth Light</string>
 
     <!-- Welcome guide (WelcomeActivity) -->
-    <string name="welcome_title">Welcome to Trivia</string>
+    <string name="welcome_title">Welcome to Northern Reel</string>
     <string name="welcome_item_trivia_title">Movie-night trivia on your TV</string>
     <string name="welcome_item_trivia_body">Run timed trivia rounds while everyone settles in, right up until showtime.</string>
     <string name="welcome_item_offline_title">Ready to play offline</string>
@@ -93,7 +93,7 @@
     <string name="end_cta_builtin_player">Play in built-in player</string>
     <!-- Primary retry action on the handoff screen; %1$s is the target player app name. -->
     <string name="end_cta_open_again">Open in %1$s again</string>
-    <string name="end_cta_back_home">Back to Trivia</string>
+    <string name="end_cta_back_home">Back to Northern Reel</string>
 
     <!-- Unified Settings -->
     <string name="settings_cat_connections">Connections</string>

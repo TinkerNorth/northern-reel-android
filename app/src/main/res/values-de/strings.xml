@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Trivia</string>
+    <string name="app_name">Northern Reel</string>
 
     <!-- Gemeinsame Aktionen. -->
     <!-- Wird für den Zurück-Pfeil der Werkzeugleiste vorgelesen, der keine sichtbare Beschriftung hat. -->

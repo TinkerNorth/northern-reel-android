@@ -70,7 +70,7 @@ class SettingsMappersTest {
 
         assertEquals("The server couldn't be reached. Check the connection, then try again.", unreachable.text.text())
         assertEquals(
-            "Trivia needs permission to reach devices on your local network. Allow it in the system settings, then try again.",
+            "Northern Reel needs permission to reach devices on your local network. Allow it in the system settings, then try again.",
             permission.text.text(),
         )
         assertEquals(StatusTone.Failure, unreachable.tone)

@@ -79,7 +79,7 @@ class LicenseRowsTest {
             music.about
                 .text()
                 .orEmpty()
-                .endsWith("Trimmed, normalised and looped for Trivia."),
+                .endsWith("Trimmed, normalised and looped for Northern Reel."),
         )
         assertEquals("Creative Commons Attribution 4.0", music.license.text())
         assertEquals(CC_BY_4, music.url)

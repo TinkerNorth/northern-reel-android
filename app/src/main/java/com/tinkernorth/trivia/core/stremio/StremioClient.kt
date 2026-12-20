@@ -293,7 +293,7 @@ class StremioClient internal constructor(
         connection.instanceFollowRedirects = false
         connection.useCaches = false
         connection.setRequestProperty(HEADER_ACCEPT, CONTENT_TYPE_JSON)
-        connection.setRequestProperty(HEADER_USER_AGENT, "TinkerNorthMovieNight/${sanitizeHeaderValue(appVersion)}")
+        connection.setRequestProperty(HEADER_USER_AGENT, "NorthernReel/${sanitizeHeaderValue(appVersion)}")
     }
 
     private fun readStep(connection: HttpURLConnection): GetStep {

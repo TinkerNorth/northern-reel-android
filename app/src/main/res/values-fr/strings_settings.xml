@@ -51,16 +51,16 @@
          versions qui recherchent des mises à jour. -->
     <string name="settings_section_updates">MISES À JOUR</string>
 
-    <!-- À PROPOS. Soutenir Trivia ouvre l'écran Soutenir, avec dessous une ligne du strings_donate.xml de
+    <!-- À PROPOS. Soutenir Northern Reel ouvre l'écran Soutenir, avec dessous une ligne du strings_donate.xml de
          chaque version (settings_support_body) sur la façon dont cette version reçoit un pourboire ;
          Politique de confidentialité et Code source affichent l'adresse courte de la page sous leur titre
          et l'ouvrent (sur une TV, d'abord en code QR) ; Licences open source ouvre les crédits (titrés
          licenses_title). -->
     <string name="settings_section_about">À PROPOS</string>
-    <string name="settings_support_title">Soutenir Trivia</string>
+    <string name="settings_support_title">Soutenir Northern Reel</string>
     <string name="settings_privacy_policy">Politique de confidentialité</string>
     <string name="settings_source_code">Code source</string>
-    <string name="settings_licenses_body">Les crédits des bibliothèques, polices, musiques et du modèle avec lesquels Trivia est conçu.</string>
+    <string name="settings_licenses_body">Les crédits des bibliothèques, polices, musiques et du modèle avec lesquels Northern Reel est conçu.</string>
     <!-- Le pied des Paramètres : le libellé de version, puis « 1.2.3 · build 10203 » (la version, un point
          médian et cette chaîne avec le numéro de build). -->
     <string name="settings_version_label">VERSION</string>
@@ -70,13 +70,13 @@
          sont Enregistrer, Annuler et, tant qu'un autre serveur est utilisé, Utiliser le serveur par
          défaut. -->
     <string name="server_dialog_hint">Adresse du serveur</string>
-    <string name="server_dialog_helper">Trivia ajoute https:// si vous l\'omettez.</string>
+    <string name="server_dialog_helper">Northern Reel ajoute https:// si vous l\'omettez.</string>
     <string name="action_save">Enregistrer</string>
     <!-- Sous le champ d'adresse quand l'adresse ne peut pas être utilisée, en disant quoi corriger. -->
     <string name="server_error_blank">Saisissez l\'adresse du serveur.</string>
     <string name="server_error_not_a_web_address">Ce n\'est pas une adresse web.</string>
     <string name="server_error_scheme">Utilisez une adresse qui commence par https://.</string>
-    <string name="server_error_cleartext">Trivia se connecte aux serveurs uniquement en https://.</string>
+    <string name="server_error_cleartext">Northern Reel se connecte aux serveurs uniquement en https://.</string>
     <string name="server_error_no_host">L\'adresse doit contenir un nom de serveur, par exemple trivia.example.com.</string>
     <string name="server_error_user_info">Retirez le nom d\'utilisateur et le mot de passe de l\'adresse.</string>
     <string name="server_error_query">Retirez la partie qui commence par ? ou #.</string>

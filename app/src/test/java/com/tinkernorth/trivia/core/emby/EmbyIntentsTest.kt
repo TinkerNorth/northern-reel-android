@@ -56,7 +56,7 @@ class EmbyIntentsTest {
         assertFalse(EmbyIntents.isRemoteEmbyTvSession(sessionFixture("s6", "Emby Web", "Shield", true, "d6", "192.168.1.42")))
         assertFalse(
             EmbyIntents.isRemoteEmbyTvSession(
-                sessionFixture("s7", "TinkerNorth Movie Night", "Shield", true, "d7", "192.168.1.42"),
+                sessionFixture("s7", "Northern Reel", "Shield", true, "d7", "192.168.1.42"),
             ),
         )
         assertFalse(EmbyIntents.isRemoteEmbyTvSession(sessionFixture("s8", "Chrome", "Shield", true, "d8", "192.168.1.42")))
@@ -66,7 +66,7 @@ class EmbyIntentsTest {
 
     @Test
     fun `selectLocalEmbyTvSession never hijacks another rooms tv when local tv session is absent`() {
-        val ownTrivia = sessionFixture("s-trivia", "TinkerNorth Movie Night", "Living Room TV", false, "trivia-dev-1", "192.168.1.42")
+        val ownTrivia = sessionFixture("s-trivia", "Northern Reel", "Living Room TV", false, "trivia-dev-1", "192.168.1.42")
         val bedroomTv = sessionFixture("s-bedroom", "Emby for Android TV", "Bedroom TV", true, "bed-dev", "192.168.1.99")
         val basementTv = sessionFixture("s-basement", "AndroidTv", "Basement Shield", true, "base-dev", "192.168.1.105")
         val localWeb = sessionFixture("s-web", "Emby Web", "Living Room TV", true, "web-dev", "192.168.1.42")
@@ -86,7 +86,7 @@ class EmbyIntentsTest {
 
     @Test
     fun `selectLocalEmbyTvSession prefers Tier 1 name plus ip match over Tier 2 name-only and Tier 3 ip-only`() {
-        val ownTrivia = sessionFixture("s-trivia", "TinkerNorth Movie Night", "Shield", false, "trivia-dev-1", "192.168.1.42")
+        val ownTrivia = sessionFixture("s-trivia", "Northern Reel", "Shield", false, "trivia-dev-1", "192.168.1.42")
         val sameNameOtherIp = sessionFixture("s-other-shield", "AndroidTv", "Shield", true, "other-shield", "192.168.1.99")
         val sameIpRenamed = sessionFixture("s-ip-only", "Emby for Android TV", "Custom Den", true, "renamed-dev", "192.168.1.42")
         val exactLocal = sessionFixture("s-exact", "Emby for Android TV", "Shield", true, "local-emby", "192.168.1.42")
@@ -134,7 +134,7 @@ class EmbyIntentsTest {
 
     @Test
     fun `already playing check and tie-breaking apply strictly to local tv sessions`() {
-        val ownTrivia = sessionFixture("s-trivia", "TinkerNorth Movie Night", "Shield", false, "trivia-dev-1", "192.168.1.42")
+        val ownTrivia = sessionFixture("s-trivia", "Northern Reel", "Shield", false, "trivia-dev-1", "192.168.1.42")
         val otherRoomPlaying =
             sessionFixture("s-other", "Emby for Android TV", "Bedroom TV", true, "bed-dev", "192.168.1.99", nowPlayingItemId = "mov-42")
         val localOlder =

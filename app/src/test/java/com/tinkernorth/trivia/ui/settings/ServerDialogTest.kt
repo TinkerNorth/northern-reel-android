@@ -30,7 +30,7 @@ class ServerDialogTest {
     @Test
     fun `the words under the field say what to fix in what was typed`() {
         assertEquals("Enter the server's address.", errorFor("   "))
-        assertEquals("Trivia connects to servers over https:// only.", errorFor("http://trivia.example.com"))
+        assertEquals("Northern Reel connects to servers over https:// only.", errorFor("http://trivia.example.com"))
         assertEquals("Use an address that starts with https://.", errorFor("ftp://trivia.example.com"))
         assertEquals("The address needs a server name, such as trivia.example.com.", errorFor("https://"))
         assertEquals("Leave the user name and password out of the address.", errorFor("https://host:secret@trivia.example.com"))

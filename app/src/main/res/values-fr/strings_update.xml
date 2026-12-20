@@ -2,10 +2,10 @@
 <resources>
     <!-- Avis de mise à jour, dans la version GitHub seulement (Google Play met à jour lui-même les applis
          qu'il distribue) : la section MISES À JOUR des Paramètres (activity_settings.xml) et l'avis du
-         menu principal (view_update_pill.xml). Trivia demande à GitHub si une version plus récente existe
+         menu principal (view_update_pill.xml). Northern Reel demande à GitHub si une version plus récente existe
          et le dit ; il ne télécharge jamais rien lui-même. %1$s est une version, par exemple 1.2.0. -->
     <string name="settings_update_checks_title">Rechercher les mises à jour automatiquement</string>
-    <string name="settings_update_checks_body">Au plus une fois par heure, Trivia demande à GitHub si une version plus récente existe. La requête ne contient aucun identifiant.</string>
+    <string name="settings_update_checks_body">Au plus une fois par heure, Northern Reel demande à GitHub si une version plus récente existe. La requête ne contient aucun identifiant.</string>
     <!-- La deuxième carte de MISES À JOUR : son titre et sa ligne suivent la recherche. La choisir relance
          la recherche ou ouvre la version proposée. -->
     <string name="settings_update_check_now_title">Rechercher les mises à jour</string>
@@ -13,18 +13,18 @@
     <string name="update_status_off">La recherche automatique de mises à jour est désactivée.</string>
     <string name="update_status_idle">Aucune information de mise à jour pour l\'instant. Sélectionnez pour rechercher.</string>
     <string name="update_status_checking">Recherche de mises à jour…</string>
-    <string name="update_status_up_to_date">Trivia est à jour.</string>
-    <string name="update_status_available">Trivia %1$s est disponible. Sélectionnez pour le télécharger depuis GitHub.</string>
-    <string name="update_status_required">Cette version n\'est plus prise en charge. Sélectionnez pour passer à Trivia %1$s.</string>
-    <string name="update_status_failed">La recherche de mises à jour a échoué. Trivia réessaiera automatiquement.</string>
+    <string name="update_status_up_to_date">Northern Reel est à jour.</string>
+    <string name="update_status_available">Northern Reel %1$s est disponible. Sélectionnez pour le télécharger depuis GitHub.</string>
+    <string name="update_status_required">Cette version n\'est plus prise en charge. Sélectionnez pour passer à Northern Reel %1$s.</string>
+    <string name="update_status_failed">La recherche de mises à jour a échoué. Northern Reel réessaiera automatiquement.</string>
 
     <!-- L'avis du menu principal tant qu'une version plus récente est proposée : le titre, la ligne
          dessous, puis ses boutons : Ignorer cette version (pas pour une mise à jour obligatoire) et
          Télécharger, qui ouvre la version (sur une TV, d'abord en code QR). -->
-    <string name="update_pill_headline">Trivia %1$s est disponible.</string>
+    <string name="update_pill_headline">Northern Reel %1$s est disponible.</string>
     <string name="update_pill_headline_required">Cette version n\'est plus prise en charge.</string>
     <string name="update_pill_ask">Télécharger depuis GitHub\u00A0→</string>
-    <string name="update_pill_ask_required">Passer à Trivia %1$s\u00A0→</string>
+    <string name="update_pill_ask_required">Passer à Northern Reel %1$s\u00A0→</string>
     <string name="update_pill_dismiss">Ignorer cette version</string>
     <string name="update_pill_download">Télécharger</string>
 </resources>

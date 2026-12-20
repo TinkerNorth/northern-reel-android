@@ -99,6 +99,7 @@ class WebDavClientTest {
         assertEquals("PROPFIND", request.method)
         assertEquals("/movies/", request.target)
         assertEquals("1", request.headers["Depth"])
+        assertEquals("NorthernReel/1.0.0-test", request.headers["User-Agent"])
         assertEquals("Basic bmFzOnNlY3JldA==", request.headers["Authorization"])
 
         val bttf = movies.first { it.name == "Back to the Future" }

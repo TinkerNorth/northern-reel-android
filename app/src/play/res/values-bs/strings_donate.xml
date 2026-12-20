@@ -4,15 +4,15 @@
          Playa: uvod ekrana, jednokratni bakšiši, mjesečni plan i ono što Google Play odgovori. Tekstovi
          koje dijele obje verzije su u src/main. Pravila Google Playa o plaćanjima: ovdje se nikad ne
          navodi neki drugi način plaćanja. -->
-    <!-- Red podsjetnika ispod njegovog naslova („Trivia je besplatna i otvorenog koda.“). -->
+    <!-- Red podsjetnika ispod njegovog naslova („Northern Reel je besplatan i otvorenog koda.“). -->
     <string name="donate_bar_ask">Ostavite bakšiš preko Google Playa da tako i ostane\u00A0→</string>
-    <!-- Ispod Podržite aplikaciju Trivia u odjeljku O APLIKACIJI u postavkama. -->
+    <!-- Ispod Podržite aplikaciju Northern Reel u odjeljku O APLIKACIJI u postavkama. -->
     <string name="settings_support_body">Ostavite bakšiš programeru preko Google Playa, jednom ili mjesečno.</string>
-    <string name="donate_lead">Trivia je besplatna, otvorenog koda i bez reklama. Bez funkcija iza paywalla, bez upsellova i bez planova za bilo šta od toga. Bakšiši su ono što je drži takvom.</string>
+    <string name="donate_lead">Northern Reel je besplatan, otvorenog koda i bez reklama. Bez funkcija iza paywalla, bez upsellova i bez planova za bilo šta od toga. Bakšiši su ono što ga drži takvim.</string>
 
     <!-- Jednokratni bakšiši: kartica s naslovom donate_tip_title iznad reda cijena iz Google Playa. -->
     <string name="donate_tip_title">Jednokratni bakšiš</string>
-    <string name="donate_tip_body">Odaberite iznos. Google Play obavlja plaćanje i izdaje račun. Bakšiš ne otključava ništa; Trivia ostaje ista za sve.</string>
+    <string name="donate_tip_body">Odaberite iznos. Google Play obavlja plaćanje i izdaje račun. Bakšiš ne otključava ništa; Northern Reel ostaje isti za sve.</string>
 
     <!-- Mjesečni plan: kartica iznad reda mjesečnih cijena. Dok je plan aktivan, tekst umjesto toga kaže
          kako ga promijeniti, a odabrana cijena je označena. -->
@@ -26,7 +26,7 @@
 
     <!-- Kartica koju vidi mjesečni podržavalac, s cijenom plana kad ga je kupio ovaj uređaj. -->
     <string name="donate_supporter_title">Vaša mjesečna podrška</string>
-    <string name="donate_monthly_active">Podržavate aplikaciju Trivia svakog mjeseca. Hvala.</string>
+    <string name="donate_monthly_active">Podržavate aplikaciju Northern Reel svakog mjeseca. Hvala.</string>
     <string name="donate_supporter_plan">Trenutni plan: %1$s</string>
     <string name="donate_supporter_plan_unknown">Vaš plan se obnavlja svakog mjeseca preko Google Playa.</string>
     <string name="donate_manage">Upravljajte ili otkažite u Google Playu\u00A0→</string>
@@ -37,10 +37,10 @@
          kupovini. -->
     <string name="donate_loading">Povezivanje s Google Playem…</string>
     <string name="donate_unavailable">Naplata preko Google Playa trenutno nije dostupna na ovom uređaju.</string>
-    <string name="donate_pending">Vaša uplata je na čekanju. Google Play će je završiti, a Trivia će vam se tada zahvaliti.</string>
+    <string name="donate_pending">Vaša uplata je na čekanju. Google Play će je završiti, a Northern Reel će vam se tada zahvaliti.</string>
     <!-- Jedina dva stringa u aplikaciji s uskličnikom. -->
     <string name="donate_thanks_tip">Hvala za bakšiš!</string>
-    <string name="donate_thanks_monthly">Hvala što svakog mjeseca podržavate aplikaciju Trivia!</string>
+    <string name="donate_thanks_monthly">Hvala što svakog mjeseca podržavate aplikaciju Northern Reel!</string>
     <string name="donate_error">Google Play to nije mogao završiti. Ništa nije naplaćeno.</string>
     <!-- Nakon kupovine koju je Google Play odbio: donate_error, pa ovo; %1$d je kod odgovora Google Playa. -->
     <string name="donate_error_code">Google Play to nije mogao završiti. Ništa nije naplaćeno. (Kod odgovora Google Playa: %1$d)</string>

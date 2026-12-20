@@ -57,7 +57,7 @@ class TipCatalogTest {
     @Test
     fun `the product file is this app's`() {
         assertEquals(
-            "com.tinkernorth.trivia",
+            "com.tinkernorth.northernreel",
             products
                 .getValue("packageName")
                 .jsonPrimitive

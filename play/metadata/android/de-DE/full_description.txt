@@ -1,16 +1,20 @@
-Trivia macht deinen Fernseher zur Quizshow für den Filmabend. Wähle ein Paket, und es läuft wie ein Video: Jede Frage bleibt 30 Sekunden auf dem Bildschirm, dann kommt ihre Antwort, während ein Countdown-Balken über die Folie läuft und darunter Musik in Schleife spielt. Niemand muss an der Fernbedienung stehen, also kann auch der Gastgeber mitspielen. Gemacht für Android TV und Google TV, und es läuft auch auf Smartphones und Tablets. Keine Konten, keine Werbung.
+Northern Reel macht deinen Fernseher mit Android TV oder Google TV zur Quizshow für den Filmabend. Wähle ein oder mehrere Pakete, und das Quiz läuft wie ein Video: Jede Frage erscheint mit Countdown-Balken und einer Musik-Playlist in Schleife, danach folgen Antwort und Zusatzwissen. Niemand muss an der Fernbedienung stehen, also kann auch der Gastgeber mitspielen. Speziell für Android TV und Google TV in bis zu 4K UHD mit großem Farbraum gebaut. Keine Konten, keine Werbung.
 
 SO FUNKTIONIERT ES AUF DEM FERNSEHER
 
-• Öffne Trivia, wähle ein Paket und stelle die Uhrzeit für den Filmstart ein. Bis dahin läuft das Quiz.
-• Spiele das mitgelieferte Paket offline oder wähle eines von deinem Server. Die Liste zeigt, was auf dem Gerät gespeichert ist.
-• Trivia zieht die Fragen während des Spiels und zeigt nach jeder Frage die Antwort. Erst nach einer ganzen Runde können Fragen erneut vorkommen.
-• Mit dem Steuerkreuz oder den Medientasten kannst du pausieren, überspringen oder zurückgehen.
-• Bis zum Filmstart kannst du an derselben Stelle weiterspielen, auch nach dem Schließen der App.
-• Große Schrift, Ränder mit Abstand zum Bildschirmrand, und jeder Bildschirm lässt sich allein mit dem Steuerkreuz bedienen.
-• Links erscheinen als QR-Codes, die du mit deinem Handy scannst, denn die meisten Fernseher haben keinen Browser.
+• Öffne Northern Reel, wähle ein oder mehrere Pakete und stelle die Zeit bis zum Filmstart ein (oder spiele das ganze Paket).
+• Spiele das mitgelieferte Paket offline oder entdecke Themenpakete von trivia.tinkernorth.com oder deinem eigenen Server.
+• Northern Reel lädt Bilder, Schriften und Musik herunter und startet die Diashow automatisch.
+• Mit dem Steuerkreuz oder den Medientasten deiner Fernbedienung kannst du pausieren, überspringen oder zurückgehen.
+• Unterbrich das Quiz und mach später an derselben Stelle weiter, auch nach dem Schließen der App.
+• Große Schrift, sichere Bildschirmränder und vollständige Bedienung mit dem Steuerkreuz auf jedem Bildschirm.
+• Externe Links erscheinen als QR-Codes zum Scannen mit dem Handy, denn Northern Reel öffnet keinen TV-Browser.
 
-Auf einem Smartphone oder Tablet passen sich die Folien dem Bildschirm an, und ein Tippen pausiert sie.
+OPTIONALE FILMABEND-ÜBERGABE
+
+• Verbinde Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV-NAS-Ordner oder lokale TV- und USB-Filme unter Verbindungen.
+• Wähle deinen Film und die Startzeit: Northern Reel läuft bis zum Filmstart, zeigt eine ruhige Vorfilm-Ankündigung mit Glockenspiel und startet den Film automatisch auf dem Fernseher.
+• Komplett optional: Northern Reel funktioniert sofort und ganz ohne Medienserver.
 
 NEUN ARTEN VON RUNDEN
 
@@ -19,22 +23,21 @@ NEUN ARTEN VON RUNDEN
 • Ergänze das Zitat
 • Titelsalat
 • Emoji-Filme
-• Star-Rätsel: Rate, wer sich hinter der Silhouette versteckt, dann siehst du das Foto. Bringt ein Paket nur ein gewöhnliches Foto mit, stellt Trivia die Person direkt auf dem Gerät frei.
+• Star-Rätsel: Rate, wer sich hinter der Silhouette versteckt, dann siehst du das Foto. Bringt ein Paket nur ein gewöhnliches Foto mit, stellt Northern Reel die Person direkt auf dem Gerät frei.
 
 MACH ES ZU DEINER SHOW
 
-• Lautstärke der Musik, Sekunden pro Folie und ein dunkles oder helles Folien-Design
-• Zum Filmstart verstummt die Musik und der Abspann des Pakets erscheint.
-• Pakete können eigene Farben, Schriften und Musik mitbringen
+• Themenpakete mit freien Fotohintergründen, eigenen Schriften und mehrteiligen Musik-Playlists in Schleife
+• Musiklautstärke, Sekunden pro Folie, dunkles oder helles Design, 4K-Anzeigemodus sowie Optionen für Vorfilm-Glockenspiel und Ansage
 
 BETREIBE DEINEN EIGENEN SERVER
 
-Trivia lädt seine Pakete von trivia.tinkernorth.com oder von jedem HTTPS-Server, den du in den Einstellungen einträgst. Ein Trivia-Server ist nichts weiter als ein Ordner mit statischen Dateien: eine Liste der Pakete, die Pakete selbst und ihre Bilder, Schriften und Musik. Das Inhaltsformat, ein Beispielserver und ein Prüfprogramm, das einen Server so liest wie die App, sind öffentlich und für alle frei nutzbar.
+Northern Reel lädt Pakete von trivia.tinkernorth.com oder jedem HTTPS-Server aus den Einstellungen. Ein Quiz-Server ist nur ein Ordner mit statischen Dateien: Paketliste, Pakete, Bilder, Schriften und Musik. Das Format, ein Beispielserver und ein Prüfprogramm sind öffentlich und frei nutzbar.
 
 DATENSCHUTZ
 
-Trivia lädt Pakete vom gewählten Server und den dort angegebenen Anbietern. Firebase erhält Absturzberichte und Sitzungsstarts mit einer Installations-ID. Du kannst die Diagnose in den Einstellungen ausschalten. Trivia benötigt kein Konto und verfolgt dein Spielverhalten nicht.
+Northern Reel lädt Pakete vom gewählten Server. Zugangsdaten optionaler Filmquellen bleiben auf deinem Fernseher und erreichen TinkerNorth nie. Firebase erhält Absturzberichte und Sitzungsstarts mit einer Installations-ID; du kannst das in den Einstellungen ausschalten. Keine Konten, keine Werbung, kein Spieltracking.
 
 FÜR BASTLER
 
-Trivia ist kostenlos und Open Source unter der LGPL-3.0. Quellcode, Inhalts-API und Sicherheitsrichtlinie sind öffentlich auf GitHub unter github.com/TinkerNorth/trivia-android.
+Northern Reel ist kostenlos und Open Source unter der LGPL-3.0. Quellcode, Inhalts-API und Sicherheitsrichtlinie sind öffentlich auf GitHub unter github.com/TinkerNorth/trivia-android.

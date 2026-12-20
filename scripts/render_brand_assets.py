@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Trivia's launcher icon, TV banner, master SVG and Play graphics from one geometry.
+"""Render Northern Reel's launcher icon, TV banner, master SVG and Play graphics from one geometry.
 
 Follows the TinkerNorth / Dish / Satellite master-mark specification:
   - Canonical 200x200 master coordinate frame with the exact eight-tooth flared rounded
@@ -120,9 +120,10 @@ BANNER_SIZE = (320, 180)
 BANNER_SCALES = {"mdpi": 0.5, "hdpi": 0.75, "xhdpi": 1.0, "xxhdpi": 1.5}
 BANNER_MARK = 114.0  # gear tip-to-tip at xhdpi
 BANNER_GAP = 16.0  # between mark and wordmark column
-BANNER_TITLE = ("Trivia", 40.0, "paper_50")
-BANNER_WORDMARK = ("TinkerNorth", 16.0, "tn_logo")
-BANNER_LINE_GAP = 10.0
+BANNER_TITLE = (("Northern", "Reel"), 30.0, "paper_50")
+BANNER_TITLE_GAP = 6.0  # tight leading between stacked title lines
+BANNER_WORDMARK = ("TinkerNorth", 15.0, "tn_logo")
+BANNER_LINE_GAP = 12.0  # separation between title stack and TinkerNorth wordmark
 BANNER_GLOW_RADIUS = 96.0
 BANNER_MARGIN = 16.0
 
@@ -219,18 +220,18 @@ def master_svg(palette: dict[str, str], monochrome: bool = False) -> str:
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f"<!-- {NOTE} -->\n"
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Trivia — master mark">\n'
-        "  <title>Trivia — master mark</title>\n"
-        "  <desc>TinkerNorth gear-framed Trivia mark: canonical eight-tooth flared rounded gear and inner ring, "
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Northern Reel — master mark">\n'
+        "  <title>Northern Reel — master mark</title>\n"
+        "  <desc>TinkerNorth gear-framed Northern Reel mark: canonical eight-tooth flared rounded gear and inner ring, "
         "halo-cut by a sculptural geometric question mark with a faceted north-arrowhead dot.</desc>\n"
         "  <defs>\n"
-        '    <mask id="trivia-master" maskUnits="userSpaceOnUse">\n'
+        '    <mask id="northern-reel-master" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">\n'
         '      <rect x="0" y="0" width="200" height="200" fill="white" />\n'
         f'      <path d="{HOOK_PATH}" fill="black" stroke="black" stroke-width="{fmt(MASK_HALO_STROKE)}" stroke-linejoin="round" />\n'
         f'      <path d="{ARROW_OUTLINE}" fill="black" stroke="black" stroke-width="{fmt(MASK_HALO_STROKE)}" stroke-linejoin="round" />\n'
         "    </mask>\n"
         "  </defs>\n"
-        '  <g mask="url(#trivia-master)">\n'
+        '  <g mask="url(#northern-reel-master)">\n'
         f'    <path d="{GEAR_PATH}" fill="none" stroke="{primary}" stroke-width="{fmt(RING_STROKE)}" stroke-linejoin="round" />\n'
         f'    <circle cx="100" cy="100" r="{fmt(RING_RADIUS)}" fill="none" stroke="{primary}" stroke-width="{fmt(RING_STROKE)}" />\n'
         "  </g>\n"
@@ -313,7 +314,7 @@ def launcher_xml() -> dict[str, str]:
         )
 
     foreground = vector_doc(
-        "     The Trivia master mark on the adaptive icon's 108dp canvas: canonical TinkerNorth /\n"
+        "     The Northern Reel master mark on the adaptive icon's 108dp canvas: canonical TinkerNorth /\n"
         "     Dish / Satellite flared rounded gear and halo-split inner ring in @color/tn_logo\n"
         "     (#8FCFE3), sculptural geometric question mark with faceted north-arrowhead dot and\n"
         "     @color/tn_logo_highlight (#CCE9F2). The gear spans 61.5dp inside Android's 66dp safe\n"
@@ -455,27 +456,38 @@ def render_banner(
 ) -> None:
     """Render the Midnight Obsidian gradient + frost glow + master mark + centred lockup."""
     width, height = size
-    title_text, title_pt, title_key = BANNER_TITLE
+    title_lines, title_pt, title_key = BANNER_TITLE
     word_text, word_pt, word_key = BANNER_WORDMARK
 
-    title_png = tmp / f"title_{width}x{height}.png"
+    title_bitmaps: list[tuple[Path, int, int]] = []
+    for idx, line in enumerate(title_lines):
+        line_png = tmp / f"title_{idx}_{width}x{height}.png"
+        lw, lh = render_text_bitmap(magick, line, text_font, title_pt * scale, palette[title_key], line_png)
+        title_bitmaps.append((line_png, lw, lh))
+
     word_png = tmp / f"word_{width}x{height}.png"
-    tw, th = render_text_bitmap(magick, title_text, text_font, title_pt * scale, palette[title_key], title_png)
     ww, wh = render_text_bitmap(magick, word_text, text_font, word_pt * scale, palette[word_key], word_png)
 
     mark_gear = BANNER_MARK * scale
     gap = BANNER_GAP * scale
-    text_w = max(tw, ww)
+    text_w = max([lw for _, lw, _ in title_bitmaps] + [ww])
     group_w = mark_gear + gap + text_w
     left = (width - group_w) / 2.0
     mark_cx = left + mark_gear / 2.0
     mark_cy = height / 2.0
     text_x = round(left + mark_gear + gap)
 
+    title_gap = BANNER_TITLE_GAP * scale
     line_gap = BANNER_LINE_GAP * scale
-    block_h = th + line_gap + wh
-    title_y = round((height - block_h) / 2.0)
-    word_y = round(title_y + th + line_gap)
+    block_h = sum(lh for _, _, lh in title_bitmaps) + title_gap * (len(title_bitmaps) - 1) + line_gap + wh
+    text_top = (height - block_h) / 2.0
+
+    placements: list[tuple[Path, int]] = []
+    cur_y = text_top
+    for idx, (line_png, _lw, lh) in enumerate(title_bitmaps):
+        placements.append((line_png, round(cur_y)))
+        cur_y += lh + (title_gap if idx < len(title_bitmaps) - 1 else line_gap)
+    placements.append((word_png, round(cur_y)))
 
     margin = BANNER_MARGIN * scale
     assert left >= margin and (left + group_w) <= (width - margin), (
@@ -483,6 +495,9 @@ def render_banner(
     )
     assert (mark_cy - mark_gear / 2.0) >= margin and (mark_cy + mark_gear / 2.0) <= (height - margin), (
         f"{size}: vertical mark violates {margin:.1f}px margin"
+    )
+    assert text_top >= margin and (text_top + block_h) <= (height - margin), (
+        f"{size}: vertical text [{text_top:.1f}, {text_top + block_h:.1f}] violates {margin:.1f}px margin"
     )
 
     mark_scale = mark_gear / GEAR_VISUAL_SPAN
@@ -504,7 +519,7 @@ def render_banner(
         f'      <stop offset="58%" stop-color="{palette["signal_cyan_500"]}" stop-opacity="0.06" />\n'
         f'      <stop offset="100%" stop-color="{palette["navy_900"]}" stop-opacity="0" />\n'
         "    </radialGradient>\n"
-        '    <mask id="trivia-bmask" maskUnits="userSpaceOnUse">\n'
+        '    <mask id="northern-reel-bmask" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">\n'
         '      <rect x="0" y="0" width="200" height="200" fill="white" />\n'
         f'      <path d="{HOOK_PATH}" fill="black" stroke="black" stroke-width="{fmt(MASK_HALO_STROKE)}" stroke-linejoin="round" />\n'
         f'      <path d="{ARROW_OUTLINE}" fill="black" stroke="black" stroke-width="{fmt(MASK_HALO_STROKE)}" stroke-linejoin="round" />\n'
@@ -513,7 +528,7 @@ def render_banner(
         f'  <rect width="{width}" height="{height}" fill="url(#bg)" />\n'
         f'  <rect width="{width}" height="{height}" fill="url(#glow)" />\n'
         f'  <g transform="translate({mark_tx:.3f}, {mark_ty:.3f}) scale({mark_scale:.5f})">\n'
-        '    <g mask="url(#trivia-bmask)">\n'
+        '    <g mask="url(#northern-reel-bmask)">\n'
         f'      <path d="{GEAR_PATH}" fill="none" stroke="{palette["tn_logo"]}" stroke-width="{fmt(RING_STROKE)}" stroke-linejoin="round" />\n'
         f'      <circle cx="100" cy="100" r="{fmt(RING_RADIUS)}" fill="none" stroke="{palette["tn_logo"]}" stroke-width="{fmt(RING_STROKE)}" />\n'
         "    </g>\n"
@@ -529,24 +544,11 @@ def render_banner(
     run([rsvg, "-w", str(width), "-h", str(height), str(bg_svg), "-o", str(base_png)])
 
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    run(
-        [
-            magick,
-            str(base_png),
-            str(title_png),
-            "-geometry",
-            f"+{text_x}+{title_y}",
-            "-composite",
-            str(word_png),
-            "-geometry",
-            f"+{text_x}+{word_y}",
-            "-composite",
-            "-alpha",
-            "off",
-            "-strip",
-            f"PNG24:{out_png}",
-        ]
-    )
+    cmd = [magick, str(base_png)]
+    for png, y in placements:
+        cmd.extend([str(png), "-geometry", f"+{text_x}+{y}", "-composite"])
+    cmd.extend(["-alpha", "off", "-strip", f"PNG24:{out_png}"])
+    run(cmd)
     verify_png(out_png, size, expect_alpha=False)
 
 
@@ -648,7 +650,7 @@ def play_locales(root: Path) -> list[str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render Trivia's launcher icon, TV banner, SVG and Play graphics.")
+    parser = argparse.ArgumentParser(description="Render Northern Reel's launcher icon, TV banner, SVG and Play graphics.")
     parser.add_argument("--out", type=Path, default=REPO_ROOT, help="root to write under (default: this repository)")
     parser.add_argument("--preview", type=Path, metavar="DIR", help="also write adaptive icon previews to DIR")
     parser.add_argument("--text-font", type=Path, default=DEFAULT_TEXT_FONT, help="Roboto Mono Bold (TrueType)")

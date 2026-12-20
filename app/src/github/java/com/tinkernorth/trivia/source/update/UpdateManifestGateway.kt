@@ -113,6 +113,6 @@ class GitHubManifestGateway
             const val TAG = "UpdateManifest"
             const val TIMEOUT_MS = 10_000
             const val READ_CHUNK_BYTES = 8 * 1024
-            val USER_AGENT = "Trivia/${BuildConfig.VERSION_NAME} (Android)"
+            val USER_AGENT = "NorthernReel/${BuildConfig.VERSION_NAME} (Android)"
         }
     }

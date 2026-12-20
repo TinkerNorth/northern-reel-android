@@ -1,7 +1,6 @@
-Trivia 1.0.0: la primera versión, una trivia de cine en diapositivas para tu TV.
+Northern Reel 1.0.0: la primera versión, un concurso de cine en 4K para Android TV y Google TV.
 
-• Elige un paquete y se reproduce como un vídeo: pregunta, respuesta, barra de tiempo y música.
-• Nueve tipos de ronda, de verdadero o falso a estrellas misteriosas recortadas en el dispositivo.
-• Pausa, salta y sigue después con el control remoto, sus teclas multimedia o un toque.
-• Paquetes de trivia.tinkernorth.com o del servidor que elijas.
-• Gratis y de código abierto (LGPL-3.0). Sin anuncios ni cuentas.
+• Elige un paquete y la hora del estreno: preguntas, respuestas, cuenta atrás y música en bucle corren solas.
+• Nueve tipos de ronda, paquetes temáticos y estrellas misteriosas recortadas en el dispositivo.
+• Inicio opcional de películas desde Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV y USB/local.
+• Gratis y de código abierto (LGPL-3.0). Sin anuncios, sin cuentas.

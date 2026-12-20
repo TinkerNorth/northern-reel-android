@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Trivia</string>
+    <string name="app_name">Northern Reel</string>
 
     <!-- Ações compartilhadas. -->
     <!-- Lido em voz alta para a seta de voltar da barra de ferramentas, que não tem texto visível. -->

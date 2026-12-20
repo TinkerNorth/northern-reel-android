@@ -1,11 +1,11 @@
-# Trivia Android
+# Northern Reel
 
 [![Android CI](https://github.com/TinkerNorth/trivia-android/actions/workflows/android-ci.yml/badge.svg)](https://github.com/TinkerNorth/trivia-android/actions/workflows/android-ci.yml)
 [![Security](https://github.com/TinkerNorth/trivia-android/actions/workflows/security.yml/badge.svg)](https://github.com/TinkerNorth/trivia-android/actions/workflows/security.yml)
 [![CodeQL](https://github.com/TinkerNorth/trivia-android/actions/workflows/codeql.yml/badge.svg)](https://github.com/TinkerNorth/trivia-android/actions/workflows/codeql.yml)
 
-Pick a trivia pack, set the time your movie starts, and let Trivia host
-the room until then. Each question is followed by its answer. The app
+Pick a trivia pack, set the time your movie starts, and let Northern Reel
+host the room until then. Each question is followed by its answer. The app
 draws a new question as the show goes along and stops the music at movie
 time. Play with a remote on Android TV or Google TV, or use a phone or
 tablet. A starter pack comes with the app. Browse more packs from
@@ -13,11 +13,13 @@ TinkerNorth or connect your own static server in Settings.
 
 ## Screenshots
 
-![The included movie-night pack and packs from a server on Android TV](play/metadata/android/en-US/images/tvScreenshots/02_pack_list.png)
+![Movie night trivia Home screen on Android TV with open-source themed packs](play/metadata/android/en-US/images/tvScreenshots/01_home.png)
 
-![A movie trivia question with four possible answers](play/metadata/android/en-US/images/tvScreenshots/03_question.png)
+![Halloween movie night trivia question with photographic backdrop and countdown bar](play/metadata/android/en-US/images/tvScreenshots/03_halloween_question.png)
 
-![Orbit, a waving film projector, revealed in the mystery star round](play/metadata/android/en-US/images/tvScreenshots/06_mystery_star_reveal.png)
+![Christmas movie night answer reveal with fun fact card](play/metadata/android/en-US/images/tvScreenshots/04_christmas_answer.png)
+
+![Optional movie library Connections screen for Jellyfin, Plex, Emby, and Kodi](play/metadata/android/en-US/images/tvScreenshots/07_connections.png)
 
 ## Features
 
@@ -92,9 +94,9 @@ when reusing files.
 
 ## Install
 
-- **From Google Play**, once Trivia is listed there: Google Play installs
-  and updates it on Google TV, Android TV, phones and tablets, and tips go
-  through Google Play.
+- **From Google Play**, once Northern Reel is listed there: Google Play
+  installs and updates it on Google TV, Android TV, phones and tablets, and
+  tips go through Google Play.
 - **From GitHub Releases**: download
   [`trivia.apk`](https://github.com/TinkerNorth/trivia-android/releases/latest/download/trivia.apk)
   from the latest release. On a phone, open it and allow your browser to
@@ -112,7 +114,7 @@ verifies a download is in
 
 ## Requirements
 
-To run Trivia:
+To run Northern Reel:
 
 - Android 7.0 (API 24) or newer, on a TV, a phone or a tablet with an ARM
   (32 or 64-bit) or x86-64 processor
@@ -168,7 +170,7 @@ and forward the port (more in [`api/README.md`](api/README.md)):
 ```sh
 python3 scripts/serve_sample_api.py
 adb reverse tcp:8787 tcp:8787
-adb shell am start -n com.tinkernorth.trivia/.debug.DebugLaunchActivity \
+adb shell am start -n com.tinkernorth.northernreel/com.tinkernorth.trivia.debug.DebugLaunchActivity \
     --es server http://127.0.0.1:8787 --es pack sample-movie-night
 ```
 
@@ -212,11 +214,11 @@ a Grype scan in `release.yml`.
 
 ## Privacy and security
 
-Trivia fetches packs and media from your chosen server and the hosts it
-names. Firebase receives crash reports and session starts with an
+Northern Reel fetches packs and media from your chosen server and the hosts
+it names. Firebase receives crash reports and session starts with an
 installation ID until you turn off *Share crash reports* in Settings.
 The GitHub build can check for updates. The Play build uses Google Play
-for tips. Trivia has no ads, accounts or gameplay tracking. See
+for tips. Northern Reel has no ads, accounts or gameplay tracking. See
 [`PRIVACY.md`](PRIVACY.md).
 
 Vulnerability disclosure: [`SECURITY.md`](SECURITY.md). Every release is
@@ -248,7 +250,8 @@ update check reads the newest release's `latest.json`.
 
 LGPL-3.0-or-later. See [`LICENSE`](LICENSE) and
 [`COPYING.GPL3`](COPYING.GPL3). You can read both texts offline in
-Settings → Open source licences → Trivia. The content API (`docs/api.md` and
+Settings → Open source licences → Northern Reel. The content API
+(`docs/api.md` and
 the original documents and media in `api/`) is dedicated to the public
 domain under CC0 1.0. Third-party sample assets remain subject to the
 terms in the [sample media credits](api/README.md#sample-media).

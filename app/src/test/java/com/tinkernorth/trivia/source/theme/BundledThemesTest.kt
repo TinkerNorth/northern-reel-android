@@ -104,7 +104,7 @@ class BundledThemesTest {
     }
 }
 
-private const val BASE = "android.resource://com.tinkernorth.trivia/raw/"
+private const val BASE = "android.resource://com.tinkernorth.northernreel/raw/"
 
 // docs/api.md, Theme: the `colors` table rows, the `options` row, the sentence listing the round
 // colours and the glowAlpha row.

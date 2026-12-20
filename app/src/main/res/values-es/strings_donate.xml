@@ -4,19 +4,19 @@
          el apoyo solo hablan de apoyo y de propinas, en todos los idiomas. Los textos que cambian entre
          la versión de Google Play y la de GitHub, como la entradilla de la pantalla, están en el
          strings_donate.xml de cada versión. -->
-    <string name="donate_title">Apoyar Trivia</string>
+    <string name="donate_title">Apoyar Northern Reel</string>
     <!-- El antetítulo sobre el titular de la pantalla, escrito en mayúsculas. -->
     <string name="donate_eyebrow">APOYA EL PROYECTO</string>
-    <string name="donate_h1">Trivia funciona con café y buena voluntad.</string>
+    <string name="donate_h1">Northern Reel funciona con café y buena voluntad.</string>
 
     <!-- Qué paga una propina: un título y luego un párrafo por motivo, que empieza diciendo cuál es. -->
     <string name="donate_why_title">Qué paga tu apoyo</string>
     <string name="donate_why_hosting">Hosting. trivia.tinkernorth.com sirve cada pregunta, imagen y canción, y tinkernorth.com aloja el resto. AWS no es gratis, ni siquiera a nuestra escala de tráfico.</string>
     <string name="donate_why_play">Cuota de desarrollador de Google Play. Una cuota única de 25 $ más el tiempo necesario para mantener la ficha de Play conforme con cada nueva ronda de políticas.</string>
-    <string name="donate_why_time">Tiempo. Respuesta honesta: la mayor parte. Trivia es un proyecto de noches y fines de semana. Tu apoyo me deja decir «sí» a trabajar en él en vez de aceptar consultoría extra.</string>
+    <string name="donate_why_time">Tiempo. Respuesta honesta: la mayor parte. Northern Reel es un proyecto de noches y fines de semana. Tu apoyo me deja decir «sí» a trabajar en él en vez de aceptar consultoría extra.</string>
     <!-- El recordatorio de apoyo (view_donate_pill.xml) en el menú principal: el titular sobre la
          petición (donate_bar_ask de cada versión) y luego sus dos botones. Ahora no lo pospone un día. -->
-    <string name="donate_bar_headline">Trivia es gratis y de código abierto.</string>
+    <string name="donate_bar_headline">Northern Reel es gratis y de código abierto.</string>
     <string name="donate_bar_support">Apoyar</string>
     <string name="donate_bar_dismiss">Ahora no</string>
 

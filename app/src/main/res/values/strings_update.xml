@@ -2,10 +2,10 @@
 <resources>
     <!-- Update notices, in the GitHub build only (Google Play updates the apps it distributes itself):
          Settings' UPDATES section (activity_settings.xml) and the notice on the main menu
-         (view_update_pill.xml). Trivia asks GitHub whether a newer release exists and says so; it
+         (view_update_pill.xml). Northern Reel asks GitHub whether a newer release exists and says so; it
          never downloads anything itself. %1$s is a version, such as 1.2.0. -->
     <string name="settings_update_checks_title">Check for updates automatically</string>
-    <string name="settings_update_checks_body">Once an hour at most, Trivia asks GitHub whether a newer release exists. The request carries no identifier.</string>
+    <string name="settings_update_checks_body">Once an hour at most, Northern Reel asks GitHub whether a newer release exists. The request carries no identifier.</string>
     <!-- The second card of UPDATES: its title and its line follow the check. Picking it checks
          again, or opens the release on offer. -->
     <string name="settings_update_check_now_title">Check for updates</string>
@@ -13,18 +13,18 @@
     <string name="update_status_off">Automatic update checks are off.</string>
     <string name="update_status_idle">No update information yet. Select to check.</string>
     <string name="update_status_checking">Checking for updates…</string>
-    <string name="update_status_up_to_date">Trivia is up to date.</string>
-    <string name="update_status_available">Trivia %1$s is available. Select to download it from GitHub.</string>
-    <string name="update_status_required">This version is no longer supported. Select to update to Trivia %1$s.</string>
-    <string name="update_status_failed">The update check failed. Trivia will retry automatically.</string>
+    <string name="update_status_up_to_date">Northern Reel is up to date.</string>
+    <string name="update_status_available">Northern Reel %1$s is available. Select to download it from GitHub.</string>
+    <string name="update_status_required">This version is no longer supported. Select to update to Northern Reel %1$s.</string>
+    <string name="update_status_failed">The update check failed. Northern Reel will retry automatically.</string>
 
     <!-- The notice on the main menu while a newer release is on offer: the headline, the line
          under it, then its buttons: Skip this version (not for a required update) and Download,
          which opens the release (as a QR code first on a TV). -->
-    <string name="update_pill_headline">Trivia %1$s is available.</string>
+    <string name="update_pill_headline">Northern Reel %1$s is available.</string>
     <string name="update_pill_headline_required">This version is no longer supported.</string>
     <string name="update_pill_ask">Download it from GitHub →</string>
-    <string name="update_pill_ask_required">Update to Trivia %1$s →</string>
+    <string name="update_pill_ask_required">Update to Northern Reel %1$s →</string>
     <string name="update_pill_dismiss">Skip this version</string>
     <string name="update_pill_download">Download</string>
 </resources>

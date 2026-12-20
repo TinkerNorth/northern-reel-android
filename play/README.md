@@ -1,12 +1,12 @@
 # Google Play: listing and operator notes
 
-This folder holds Trivia's Google Play store listing and the notes for
-running it in Play Console: the text, graphics and release notes that the
-release workflow uploads, the answers to Play Console's forms, and the
+This folder holds Northern Reel's Google Play store listing and the notes
+for running it in Play Console: the text, graphics and release notes that
+the release workflow uploads, the answers to Play Console's forms, and the
 product catalog of the tip jar.
 
 > **No Play upload until `trivia.tinkernorth.com` serves real packs and
-> the privacy page.** Everything Trivia shows comes from its default
+> the privacy page.** Everything Northern Reel shows comes from its default
 > server. Play's pre-launch report and the TV review both open the app,
 > and an app whose pack list can only say that the server cannot be
 > reached fails Play's minimum functionality policy. The privacy policy
@@ -27,6 +27,7 @@ play/
   TARGET_AUDIENCE.md            the target audience and what would change it
   SCREENSHOT-STRATEGY.md        how the store screenshots are made
   BILLING.md                    the tip jar: products, setup and tests
+  CONSOLE_SETUP_PROMPT.md       Play Console, Firebase and CI setup runbook
   products.json                 the catalog scripts/play_products.py applies
   metadata/
     android/
@@ -42,7 +43,7 @@ play/
           featureGraphic/       1024x500
           tvBanner/             1280x720, required for Android TV
           tvScreenshots/        8 per locale, 1920x1080
-          phoneScreenshots/     4 per locale, portrait menus and landscape slides
+          phoneScreenshots/     4 per locale, 1920x1080 16:9 captures (required listing slot)
       de-DE/                    German, the same files as en-US
       es-ES/                    Spanish
       fr-FR/                    French
@@ -92,7 +93,7 @@ the store listing pages of Play Console.
 Play keys release notes by version code: a tag `X.Y.Z` becomes
 `X * 10000 + Y * 100 + Z`, so 1.0.0 is 10000 and 1.2.3 is 10203. Each
 listing locale has one `changelogs/<versionCode>.txt` per release, at
-most 500 characters, starting "Trivia X.Y.Z: " and one sentence. Writing
+most 500 characters, starting "Northern Reel X.Y.Z: " and one sentence. Writing
 them belongs to staging a release, as
 [`CONTRIBUTING.md`](../CONTRIBUTING.md#releasing) describes, and the
 upload of a tag fails when a locale lacks them. A released version's
@@ -121,7 +122,7 @@ itself is still a draft.
 | Feature graphic | 1024x500, JPEG or 24-bit PNG, no alpha | Present |
 | TV banner | 1280x720, JPEG or 24-bit PNG, no alpha; required for Android TV | Present |
 | TV screenshots | At least 1, up to 8; 16:9; 1920x1080 here | 8 per locale |
-| Phone screenshots | 2 to 8; 16:9 or 9:16; 320 to 3840 px a side | 4 per locale |
+| Phone screenshots | 2 to 8; 16:9 or 9:16; 320 to 3840 px a side (required listing slot) | 4 per locale (1920x1080) |
 | Tablet screenshots | Optional | Not planned |
 | Promo video | A YouTube address, optional | None (`video.txt` is empty) |
 
@@ -143,7 +144,7 @@ under Play's codes: `de-DE`, `es-ES`, `fr-FR`, and `pt-BR` for Android's
 `pt-rBR`. Each listing locale has a title and both descriptions, the
 release notes of every version from 1.0.0 on, its own copy of the icon,
 the feature graphic and the TV banner (their only words are the names
-"Trivia" and "TinkerNorth"), and its own TV and phone screenshots;
+"Northern Reel" and "TinkerNorth"), and its own TV and phone screenshots;
 `check_play_metadata.py` fails a locale without them, and
 `store-screenshots.yml` captures every locale folder it finds. Play
 offers no Bosnian listing language, so the Bosnian listing waits under
@@ -154,14 +155,14 @@ notes, lands in all six languages in the same pull request.
 
 ## Android TV
 
-Trivia is made for the TV first, and Google Play treats the TV as a form
-factor of its own, with its own opt-in, its own listing assets and its
+Northern Reel is made for the TV first, and Google Play treats the TV as a
+form factor of its own, with its own opt-in, its own listing assets and its
 own review.
 
 ### What the manifest declares
 
 Play treats an app as a TV app only when its manifest says so, and does
-not review it for TV otherwise. Every build of Trivia declares:
+not review it for TV otherwise. Every build of Northern Reel declares:
 
 - the `MAIN` action on `MainActivity` with both the `LAUNCHER` and the
   `LEANBACK_LAUNCHER` categories, so the app starts from the TV's home
@@ -170,11 +171,11 @@ not review it for TV otherwise. Every build of Trivia declares:
   `drawable-xhdpi/banner.png`, 320x180 and opaque, with the app's name,
   which is the app's tile on the TV's home screen (the store's 1280x720
   TV banner is a separate image);
-- no required hardware: `android.software.leanback`,
-  `android.hardware.touchscreen` and `android.hardware.faketouch` are
-  declared with `required="false"`, as is `android.hardware.npu`, which
-  LiteRT adds ([`PERMISSIONS_JUSTIFICATION.md`](PERMISSIONS_JUSTIFICATION.md)),
-  so one bundle serves TVs, phones and tablets;
+- dedicated Android TV form factor: `android.software.leanback` is
+  declared with `required="true"`, while `android.hardware.touchscreen`
+  and `android.hardware.faketouch` are `required="false"` (and LiteRT's
+  `android.hardware.npu` stays `required="false"`), as documented in
+  [`PERMISSIONS_JUSTIFICATION.md`](PERMISSIONS_JUSTIFICATION.md);
 - `android:appCategory="game"`, matching the listing's Games category;
 - a minimum of Android 7.0 (API 24), and native code for `armeabi-v7a`,
   `arm64-v8a` and `x86_64`: since 1 August 2026 a TV app must support
@@ -182,7 +183,7 @@ not review it for TV otherwise. Every build of Trivia declares:
 
 ### Opting in
 
-1. Upload a bundle. Every release of Trivia is a TV build, since the
+1. Upload a bundle. Every release of Northern Reel is a TV build, since the
    manifest above is in every build.
 2. Give the listing its TV assets: the TV banner and at least one TV
    screenshot, in every listing language. Play also asks for the words
@@ -191,8 +192,8 @@ not review it for TV otherwise. Every build of Trivia declares:
    tab, select *Add release type* and pick *Android TV*. Confirm the
    opt-in and agree to the review policy.
 4. Roll out. Play also offers a dedicated Android TV track, for TV
-   releases that must differ from the phone ones; Trivia's single bundle
-   does not need it.
+   releases that must differ from the phone ones; Northern Reel's single
+   bundle does not need it.
 
 The rule at the top applies here first: the TV review plays a trivia, so
 the default server must serve real packs before any upload.
@@ -210,7 +211,7 @@ Google suggests replacing the TV artifact with an empty submission until
 the fix is ready.
 
 Walk through the guidelines' first tier, "TV ready", on a TV before
-opting in. The criteria that concern Trivia most:
+opting in. The criteria that concern Northern Reel most:
 
 - **TV-LB, TV-BN:** the 320x180 banner, with the app's name, and the
   icon on the TV's home screen.
@@ -225,8 +226,8 @@ opting in. The criteria that concern Trivia most:
 - **TV-BU, TV-BY:** the screen stays on only while a trivia prepares,
   with its progress moving, or plays. On the ready card, paused or at
   the end, the TV may start its screensaver.
-- **TV-WB:** never launch a web browser on a TV. Trivia shows a link as
-  a QR code to scan with a phone, in a dialog whose only button is Close,
+- **TV-WB:** never launch a web browser on a TV. Northern Reel shows a link
+  as a QR code to scan with a phone, in a dialog whose only button is Close,
   and nothing on a TV starts a browser.
 - **TV-LG:** a game appears in the launcher's Games row, which Android's
   TV games guide ties to `android:isGame="true"` on `<application>`. The
@@ -279,10 +280,11 @@ In this order:
 1. **The default server is live**, with real packs and the privacy page
    (the rule at the top).
 2. **Firebase:** a project with an Android app for
-   `com.tinkernorth.trivia`. Its `google-services.json`, base64-encoded,
-   becomes the `GOOGLE_SERVICES_JSON_BASE64` secret, which gives released
-   builds crash reporting; set it before the first tag.
-3. **Create the app** in Play Console: package `com.tinkernorth.trivia`,
+   `com.tinkernorth.northernreel`. Its `google-services.json`,
+   base64-encoded, becomes the `GOOGLE_SERVICES_JSON_BASE64` secret, which
+   gives released builds crash reporting; set it before the first tag.
+3. **Create the app** in Play Console: package
+   `com.tinkernorth.northernreel`, title `Northern Reel: Movie Trivia`,
    default language English (United States), a game, free.
 4. **Play App Signing**: decide as above, before any release to open
    testing or production.

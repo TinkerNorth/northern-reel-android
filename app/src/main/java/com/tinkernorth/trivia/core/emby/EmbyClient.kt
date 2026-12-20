@@ -331,7 +331,7 @@ class EmbyClient internal constructor(
         connection.instanceFollowRedirects = false
         connection.useCaches = false
         connection.setRequestProperty(HEADER_ACCEPT, CONTENT_TYPE_JSON)
-        connection.setRequestProperty(HEADER_USER_AGENT, "TinkerNorthMovieNight/${sanitizeHeaderValue(appVersion)}")
+        connection.setRequestProperty(HEADER_USER_AGENT, "NorthernReel/${sanitizeHeaderValue(appVersion)}")
         if (authHeader != null) {
             connection.setRequestProperty(HEADER_EMBY_AUTHORIZATION, authHeader)
         }
@@ -460,7 +460,7 @@ class EmbyClient internal constructor(
         }
 
     companion object {
-        const val CLIENT_NAME = "TinkerNorth Movie Night"
+        const val CLIENT_NAME = "Northern Reel"
         const val DEVICE_NAME = "Android TV"
         const val HEADER_EMBY_AUTHORIZATION = "X-Emby-Authorization"
         const val HEADER_EMBY_TOKEN = "X-Emby-Token"

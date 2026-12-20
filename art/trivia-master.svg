@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Written by scripts/render_brand_assets.py: change the script and run it again. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Trivia — master mark">
-  <title>Trivia — master mark</title>
-  <desc>TinkerNorth gear-framed Trivia mark: canonical eight-tooth flared rounded gear and inner ring, halo-cut by a sculptural geometric question mark with a faceted north-arrowhead dot.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Northern Reel — master mark">
+  <title>Northern Reel — master mark</title>
+  <desc>TinkerNorth gear-framed Northern Reel mark: canonical eight-tooth flared rounded gear and inner ring, halo-cut by a sculptural geometric question mark with a faceted north-arrowhead dot.</desc>
   <defs>
-    <mask id="trivia-master" maskUnits="userSpaceOnUse">
+    <mask id="northern-reel-master" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
       <rect x="0" y="0" width="200" height="200" fill="white" />
       <path d="M62,67C62,43 78,31 101,31C124,31 139,44 139,64C139,81 128,91.5 117.5,98.5C112,102.5 110.5,107 110.5,115.5L110.5,121.5Q110.5,124.5 107.5,124.5L92.5,124.5Q89.5,124.5 89.5,121.5L89.5,113.5C89.5,100 95.5,92 105.5,85C113.5,79.5 118,73.5 118,64.5C118,54.5 111,48.5 101,48.5C90,48.5 83,55.5 83,67Q83,70 80,70L65,70Q62,70 62,67Z" fill="black" stroke="black" stroke-width="12" stroke-linejoin="round" />
       <path d="M100,131.5L115.5,165.5L100,158L84.5,165.5Z" fill="black" stroke="black" stroke-width="12" stroke-linejoin="round" />
     </mask>
   </defs>
-  <g mask="url(#trivia-master)">
+  <g mask="url(#northern-reel-master)">
     <path d="M85.5,25.4L82.06,7.73L117.94,7.73L114.5,25.4A76,76 0 0,1 142.5,36.99L152.56,22.07L177.93,47.44L163.01,57.5A76,76 0 0,1 174.6,85.5L192.27,82.06L192.27,117.94L174.6,114.5A76,76 0 0,1 163.01,142.5L177.93,152.56L152.56,177.93L142.5,163.01A76,76 0 0,1 114.5,174.6L117.94,192.27L82.06,192.27L85.5,174.6A76,76 0 0,1 57.5,163.01L47.44,177.93L22.07,152.56L36.99,142.5A76,76 0 0,1 25.4,114.5L7.73,117.94L7.73,82.06L25.4,85.5A76,76 0 0,1 36.99,57.5L22.07,47.44L47.44,22.07L57.5,36.99A76,76 0 0,1 85.5,25.4Z" fill="none" stroke="#8FCFE3" stroke-width="10" stroke-linejoin="round" />
     <circle cx="100" cy="100" r="58" fill="none" stroke="#8FCFE3" stroke-width="10" />
   </g>

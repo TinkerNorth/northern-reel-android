@@ -1,7 +1,6 @@
-Trivia 1.0.0: prvo izdanje, filmski kviz u slajdovima za vaš televizor.
+Northern Reel 1.0.0: prvo izdanje, 4K filmski kviz za Android TV i Google TV.
 
-• Odaberite paket i on teče kao video: pitanje, odgovor, odbrojavanje i muzika.
-• Devet vrsta rundi, od tačno ili netačno do tajanstvenih zvijezda izrezanih na samom uređaju.
-• Pauzirajte, preskočite i nastavite kasnije daljinskim, njegovim medijskim tipkama ili dodirom.
-• Paketi dolaze s trivia.tinkernorth.com ili s bilo kojeg servera koji odaberete.
+• Odaberite paket i vrijeme filma: pitanja, odgovori, odbrojavanje i muzičke liste u petlji kreću sami.
+• Devet vrsta rundi, tematski paketi i tajanstvene zvijezde izrezane na samom uređaju.
+• Opcionalno pokretanje filma za Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV i USB/lokalno.
 • Besplatno i otvorenog koda (LGPL-3.0). Bez reklama, bez naloga.

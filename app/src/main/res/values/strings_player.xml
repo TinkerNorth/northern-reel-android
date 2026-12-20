@@ -52,14 +52,14 @@
     <string name="player_failed_access_refused">The server refused access.</string>
     <string name="player_failed_unreachable">The server couldn\'t be reached. Check the connection, then try again.</string>
     <string name="player_failed_insecure">Couldn\'t make a secure connection to the server.</string>
-    <string name="player_failed_needs_newer_app">This pack needs a newer version of Trivia.</string>
+    <string name="player_failed_needs_newer_app">This pack needs a newer version of Northern Reel.</string>
     <string name="player_failed_too_large">This pack is too large to read.</string>
-    <string name="player_failed_no_questions">This pack has no questions this version of Trivia can play.</string>
+    <string name="player_failed_no_questions">This pack has no questions this version of Northern Reel can play.</string>
     <string name="player_failed_unreadable">This pack couldn\'t be read.</string>
-    <string name="player_failed_local_network">Trivia needs permission to reach devices on your local network. Allow it in the system settings, then try again.</string>
+    <string name="player_failed_local_network">Northern Reel needs permission to reach devices on your local network. Allow it in the system settings, then try again.</string>
     <!-- %1$s: the free space the pack may need, as the device writes file sizes ("260 MB"). -->
     <string name="player_failed_no_space">This pack needs up to %1$s of free space. Make some room, then try again.</string>
-    <string name="player_failed_unexpected">The server sent something Trivia didn\'t expect.</string>
+    <string name="player_failed_unexpected">The server sent something Northern Reel didn\'t expect.</string>
     <string name="player_failed_storage">The pack couldn\'t be saved on this device.</string>
 
     <!-- Player: the ready card (overlay_ready.xml). Its first line is "<pack> · 60 questions ·
@@ -75,12 +75,12 @@
     <!-- The ready line when nothing was skipped or missing. -->
     <string name="player_ready">Ready.</string>
     <!-- The ready line when something was: %1$s is the list of what, built from the parts below
-         ("1 question needs a newer version of Trivia and 2 pictures could not be downloaded"), with
+         ("1 question needs a newer version of Northern Reel and 2 pictures could not be downloaded"), with
          its first letter capitalised. -->
     <string name="player_ready_with_notes">Ready. %1$s.</string>
     <plurals name="player_ready_needs_newer_app">
-        <item quantity="one">%1$d question needs a newer version of Trivia</item>
-        <item quantity="other">%1$d questions need a newer version of Trivia</item>
+        <item quantity="one">%1$d question needs a newer version of Northern Reel</item>
+        <item quantity="other">%1$d questions need a newer version of Northern Reel</item>
     </plurals>
     <plurals name="player_ready_unreadable">
         <item quantity="one">%1$d question could not be read</item>
@@ -113,7 +113,7 @@
     <string name="player_music_credit">Music: %1$s</string>
     <!-- The credit of the music the app brings, word for word as its licence (CC BY 4.0) asks,
          with what was changed. The same in every language. -->
-    <string name="player_bundled_music_credit" translatable="false">“Sneaky Snitch” Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0. Trimmed, normalised and looped for Trivia.</string>
+    <string name="player_bundled_music_credit" translatable="false">“Sneaky Snitch” Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0. Trimmed, normalised and looped for Northern Reel.</string>
 
     <!-- Player: asking before starting over (a dialog from the pause overlay). -->
 

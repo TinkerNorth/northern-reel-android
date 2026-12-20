@@ -16,7 +16,7 @@ import google.auth.transport.requests
 import requests
 from google.oauth2 import service_account
 
-PACKAGE = "com.tinkernorth.trivia"
+PACKAGE = "com.tinkernorth.northernreel"
 REVIEW_LIMIT = 20
 
 

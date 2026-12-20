@@ -1,13 +1,13 @@
 {
-    "packageName": "com.tinkernorth.trivia",
+    "packageName": "com.tinkernorth.northernreel",
     "currency": "CAD",
     "tips": {
         "description": {
-            "en-US": "A one-time thank-you to the Trivia developer. It unlocks nothing; Trivia stays the same for everyone.",
-            "de-DE": "Ein einmaliges Dankeschön an den Trivia-Entwickler. Es schaltet nichts frei; Trivia bleibt für alle gleich.",
-            "es-ES": "Un agradecimiento único al desarrollador de Trivia. No desbloquea nada; Trivia sigue igual para todos.",
-            "fr-FR": "Un merci ponctuel au développeur de Trivia. Il ne débloque rien ; Trivia reste identique pour tout le monde.",
-            "pt-BR": "Um agradecimento único ao desenvolvedor do Trivia. Não desbloqueia nada; o Trivia continua igual para todo mundo."
+            "en-US": "A one-time thank-you to the Northern Reel developer. It unlocks nothing; Northern Reel stays the same for everyone.",
+            "de-DE": "Ein einmaliges Dankeschön an den Entwickler von Northern Reel. Es schaltet nichts frei; Northern Reel bleibt für alle gleich.",
+            "es-ES": "Un agradecimiento único al desarrollador de Northern Reel. No desbloquea nada; Northern Reel sigue igual para todos.",
+            "fr-FR": "Un merci ponctuel au développeur de Northern Reel. Il ne débloque rien ; Northern Reel reste identique pour tout le monde.",
+            "pt-BR": "Um agradecimento único ao desenvolvedor do Northern Reel. Não desbloqueia nada; o Northern Reel continua igual para todo mundo."
         },
         "products": [
             {
@@ -81,18 +81,18 @@
     "subscription": {
         "productId": "supporter_monthly",
         "title": {
-            "en-US": "Trivia supporter",
-            "de-DE": "Trivia-Unterstützung",
-            "es-ES": "Apoyo a Trivia",
-            "fr-FR": "Soutien à Trivia",
-            "pt-BR": "Apoio ao Trivia"
+            "en-US": "Northern Reel supporter",
+            "de-DE": "Unterstützung für Northern Reel",
+            "es-ES": "Apoyo a Northern Reel",
+            "fr-FR": "Soutien à Northern Reel",
+            "pt-BR": "Apoio ao Northern Reel"
         },
         "description": {
-            "en-US": "A monthly thank-you to the Trivia developer. Renews monthly until cancelled in Google Play. It unlocks nothing.",
-            "de-DE": "Ein monatliches Dankeschön an den Trivia-Entwickler. Verlängert sich monatlich, bis es in Google Play gekündigt wird. Es schaltet nichts frei.",
-            "es-ES": "Un agradecimiento mensual al desarrollador de Trivia. Se renueva cada mes hasta cancelarlo en Google Play. No desbloquea nada.",
-            "fr-FR": "Un merci mensuel au développeur de Trivia. Se renouvelle chaque mois jusqu'à annulation dans Google Play. Il ne débloque rien.",
-            "pt-BR": "Um agradecimento mensal ao desenvolvedor do Trivia. Renova todo mês até ser cancelado no Google Play. Não desbloqueia nada."
+            "en-US": "A monthly thank-you to the Northern Reel developer. Renews monthly until cancelled in Google Play. It unlocks nothing.",
+            "de-DE": "Ein monatliches Dankeschön an den Entwickler von Northern Reel. Verlängert sich monatlich, bis es in Google Play gekündigt wird. Es schaltet nichts frei.",
+            "es-ES": "Un agradecimiento mensual al desarrollador de Northern Reel. Se renueva cada mes hasta cancelarlo en Google Play. No desbloquea nada.",
+            "fr-FR": "Un merci mensuel au développeur de Northern Reel. Se renouvelle chaque mois jusqu'à annulation dans Google Play. Il ne débloque rien.",
+            "pt-BR": "Um agradecimento mensal ao desenvolvedor do Northern Reel. Renova todo mês até ser cancelado no Google Play. Não desbloqueia nada."
         },
         "basePlans": [
             { "basePlanId": "monthly-1", "price": "1.00" },

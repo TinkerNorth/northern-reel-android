@@ -71,7 +71,10 @@ class TriviaHttpClientTest {
 
     @Test
     fun `the user agent is the documented one`() {
-        assertEquals("Trivia/1.0.0 (Android; +https://github.com/TinkerNorth/trivia-android)", userAgentFor("1.0.0"))
+        assertEquals(
+            "NorthernReel/1.0.0 (Android; +https://github.com/TinkerNorth/trivia-android)",
+            userAgentFor("1.0.0"),
+        )
     }
 
     @Test

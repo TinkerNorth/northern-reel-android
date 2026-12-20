@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Trivia</string>
+    <string name="app_name">Northern Reel</string>
 
     <!-- Zajedničke radnje. -->
     <!-- Izgovara se za strelicu nazad na alatnoj traci, koja nema vidljivu oznaku. -->

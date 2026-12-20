@@ -1,7 +1,7 @@
-# Security policy: Trivia Android
+# Security policy: Northern Reel
 
-Trivia downloads trivia packs from a server the host of a movie night
-chooses, and plays them. Its security posture is two things: what it
+Northern Reel downloads trivia packs from a server the host of a movie
+night chooses, and plays them. Its security posture is two things: what it
 accepts from a server, which is nothing it has not checked against the
 contract in [`docs/api.md`](docs/api.md), and the integrity of what
 ships, which is built by CI from a public commit, scanned, signed and

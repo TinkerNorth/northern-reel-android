@@ -303,7 +303,7 @@ class KodiClient internal constructor(
         connection.doOutput = true
         connection.setRequestProperty(HEADER_ACCEPT, CONTENT_TYPE_JSON)
         connection.setRequestProperty(HEADER_CONTENT_TYPE, CONTENT_TYPE_JSON)
-        connection.setRequestProperty(HEADER_USER_AGENT, "TinkerNorthMovieNight/${sanitizeHeaderValue(appVersion)}")
+        connection.setRequestProperty(HEADER_USER_AGENT, "NorthernReel/${sanitizeHeaderValue(appVersion)}")
         if (authHeader != null) {
             connection.setRequestProperty(KodiBasicAuth.HEADER_AUTHORIZATION, authHeader)
         }

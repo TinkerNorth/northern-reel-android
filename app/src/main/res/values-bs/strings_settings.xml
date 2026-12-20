@@ -47,15 +47,15 @@
          ažuriranja. -->
     <string name="settings_section_updates">AŽURIRANJA</string>
 
-    <!-- O APLIKACIJI. Podržite aplikaciju Trivia otvara ekran Podrška, s redom ispod iz strings_donate.xml
+    <!-- O APLIKACIJI. Podržite aplikaciju Northern Reel otvara ekran Podrška, s redom ispod iz strings_donate.xml
          svake verzije (settings_support_body) o tome kako ta verzija prima bakšiš; Politika privatnosti i
          Izvorni kod prikazuju kratku adresu stranice ispod naslova i otvaraju je (na televizoru prvo kao
          QR kod); Licence otvorenog koda otvara zasluge (naslov licenses_title). -->
     <string name="settings_section_about">O APLIKACIJI</string>
-    <string name="settings_support_title">Podržite aplikaciju Trivia</string>
+    <string name="settings_support_title">Podržite aplikaciju Northern Reel</string>
     <string name="settings_privacy_policy">Politika privatnosti</string>
     <string name="settings_source_code">Izvorni kod</string>
-    <string name="settings_licenses_body">Napomene o bibliotekama, fontovima, muzici i modelu s kojima je Trivia napravljena.</string>
+    <string name="settings_licenses_body">Napomene o bibliotekama, fontovima, muzici i modelu s kojima je Northern Reel napravljen.</string>
     <!-- Dno postavki: oznaka verzije, pa „1.2.3 · build 10203“ (verzija, srednja tačka i ovaj string s
          brojem builda). -->
     <string name="settings_version_label">VERZIJA</string>
@@ -64,13 +64,13 @@
     <!-- Dijalog servera (dialog_server.xml), s naslovom settings_change_server. Njegova dugmad su
          Sačuvaj, Otkaži i, dok se koristi neki drugi server, Koristi zadani server. -->
     <string name="server_dialog_hint">Adresa servera</string>
-    <string name="server_dialog_helper">Trivia dodaje https:// ako ga izostavite.</string>
+    <string name="server_dialog_helper">Northern Reel dodaje https:// ako ga izostavite.</string>
     <string name="action_save">Sačuvaj</string>
     <!-- Ispod polja za adresu kad se adresa ne može koristiti, s onim što treba popraviti. -->
     <string name="server_error_blank">Unesite adresu servera.</string>
     <string name="server_error_not_a_web_address">To nije web adresa.</string>
     <string name="server_error_scheme">Koristite adresu koja počinje sa https://.</string>
-    <string name="server_error_cleartext">Trivia se sa serverima povezuje samo preko https://.</string>
+    <string name="server_error_cleartext">Northern Reel se sa serverima povezuje samo preko https://.</string>
     <string name="server_error_no_host">Adresa treba sadržavati naziv servera, na primjer trivia.example.com.</string>
     <string name="server_error_user_info">Izostavite korisničko ime i lozinku iz adrese.</string>
     <string name="server_error_query">Izostavite dio od ? ili # nadalje.</string>

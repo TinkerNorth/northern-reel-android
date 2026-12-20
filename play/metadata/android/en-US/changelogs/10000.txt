@@ -1,7 +1,6 @@
-Trivia 1.0.0: the first release, a movie-night trivia slideshow for your TV.
+Northern Reel 1.0.0: the first release, a 4K movie-night trivia slideshow for Android TV and Google TV.
 
-• Pick a pack and it plays like a video: question, answer, countdown bar and music.
-• Nine kinds of round, from true or false to mystery stars cut out on the device.
-• Pause, skip and pick up later with the remote, its media keys or a tap.
-• Packs come from trivia.tinkernorth.com or any server you choose.
+• Pick a pack and set showtime: questions, answers, countdown bar, and looping playlists play automatically.
+• Nine round types, custom themed packs, and on-device Mystery Star cut-outs.
+• Optional movie-night handoff for Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV, and local/USB drives.
 • Free and open source (LGPL-3.0). No ads, no accounts.

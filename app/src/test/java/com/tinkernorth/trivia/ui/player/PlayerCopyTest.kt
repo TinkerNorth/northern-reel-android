@@ -76,7 +76,7 @@ class PlayerCopyTest {
     @Test
     fun `the ready line reads as the server checker prints it for the sample pack`() {
         assertEquals(
-            "Ready. 1 question needs a newer version of Trivia and 1 picture could not be downloaded.",
+            "Ready. 1 question needs a newer version of Northern Reel and 1 picture could not be downloaded.",
             readyLineOf(DegradeReport(unknownTypeQuestions = 1, failedPictures = 1)).english(),
         )
     }
@@ -84,11 +84,13 @@ class PlayerCopyTest {
     @Test
     fun `three or more parts take commas and a final and, in the contract's order`() {
         assertEquals(
-            "Ready. 3 questions need a newer version of Trivia, 2 questions could not be read, and 1 picture could not be downloaded.",
+            "Ready. 3 questions need a newer version of Northern Reel, 2 questions could not be read," +
+                " and 1 picture could not be downloaded.",
             readyLineOf(DegradeReport(unknownTypeQuestions = 3, unreadableQuestions = 2, failedPictures = 1)).english(),
         )
         assertEquals(
-            "Ready. 1 question needs a newer version of Trivia, 1 question could not be read, 4 pictures could not be downloaded," +
+            "Ready. 1 question needs a newer version of Northern Reel, 1 question could not be read," +
+                " 4 pictures could not be downloaded," +
                 " the music could not be downloaded, and the theme's fonts could not be loaded.",
             readyLineOf(
                 DegradeReport(
@@ -157,7 +159,7 @@ class PlayerCopyTest {
     fun `an unreadable pack says why when the reason helps the host`() {
         assertEquals("This pack is too large to read.", failureMessageOf(PreparationFailure.Unreadable(RejectReason.TooLarge)).english())
         assertEquals(
-            "This pack has no questions this version of Trivia can play.",
+            "This pack has no questions this version of Northern Reel can play.",
             failureMessageOf(PreparationFailure.Unreadable(RejectReason.NoValidQuestions)).english(),
         )
         assertEquals("This pack couldn't be read.", failureMessageOf(PreparationFailure.Unreadable(RejectReason.NotJson)).english())
@@ -177,7 +179,7 @@ class PlayerCopyTest {
     fun `the bundled track is credited as its licence asks`() {
         assertEquals(
             "Music: “Sneaky Snitch” Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0." +
-                " Trimmed, normalised and looped for Trivia.",
+                " Trimmed, normalised and looped for Northern Reel.",
             musicCreditOf(null).english(),
         )
     }

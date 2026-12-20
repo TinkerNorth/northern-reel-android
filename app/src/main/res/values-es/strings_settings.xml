@@ -51,16 +51,16 @@
          versiones que buscan actualizaciones. -->
     <string name="settings_section_updates">ACTUALIZACIONES</string>
 
-    <!-- ACERCA DE. Apoyar Trivia abre la pantalla Apoyar, con una línea debajo del strings_donate.xml de
+    <!-- ACERCA DE. Apoyar Northern Reel abre la pantalla Apoyar, con una línea debajo del strings_donate.xml de
          cada versión (settings_support_body) sobre cómo recibe propinas esa versión; Política de
          privacidad y Código fuente muestran la dirección corta de la página bajo su título y la abren
          (en un televisor, primero como código QR); Licencias de código abierto abre los créditos
          (titulados licenses_title). -->
     <string name="settings_section_about">ACERCA DE</string>
-    <string name="settings_support_title">Apoyar Trivia</string>
+    <string name="settings_support_title">Apoyar Northern Reel</string>
     <string name="settings_privacy_policy">Política de privacidad</string>
     <string name="settings_source_code">Código fuente</string>
-    <string name="settings_licenses_body">Créditos de las bibliotecas, fuentes, música y modelo con los que está hecha Trivia.</string>
+    <string name="settings_licenses_body">Créditos de las bibliotecas, fuentes, música y modelo con los que está hecho Northern Reel.</string>
     <!-- El pie de Ajustes: la etiqueta de versión y luego «1.2.3 · compilación 10203» (la versión, un
          punto medio y este string con el número de compilación). -->
     <string name="settings_version_label">VERSIÓN</string>
@@ -69,13 +69,13 @@
     <!-- El diálogo del servidor (dialog_server.xml), titulado settings_change_server. Sus botones son
          Guardar, Cancelar y, mientras se usa otro servidor, Usar el servidor predeterminado. -->
     <string name="server_dialog_hint">Dirección del servidor</string>
-    <string name="server_dialog_helper">Trivia añade https:// si no lo escribes.</string>
+    <string name="server_dialog_helper">Northern Reel añade https:// si no lo escribes.</string>
     <string name="action_save">Guardar</string>
     <!-- Bajo el campo de dirección cuando la dirección no se puede usar, diciendo qué corregir. -->
     <string name="server_error_blank">Escribe la dirección del servidor.</string>
     <string name="server_error_not_a_web_address">Eso no es una dirección web.</string>
     <string name="server_error_scheme">Usa una dirección que empiece por https://.</string>
-    <string name="server_error_cleartext">Trivia solo se conecta a servidores mediante https://.</string>
+    <string name="server_error_cleartext">Northern Reel solo se conecta a servidores mediante https://.</string>
     <string name="server_error_no_host">La dirección necesita un nombre de servidor, como trivia.example.com.</string>
     <string name="server_error_user_info">Quita el nombre de usuario y la contraseña de la dirección.</string>
     <string name="server_error_query">Quita la parte que empieza en ? o #.</string>

@@ -4,20 +4,20 @@
          soutien ne parlent que de soutien et de pourboires, dans toutes les langues. Les textes qui
          diffèrent entre la version Google Play et la version GitHub, comme le chapeau de l'écran, sont
          dans le strings_donate.xml de chaque version. -->
-    <string name="donate_title">Soutenir Trivia</string>
+    <string name="donate_title">Soutenir Northern Reel</string>
     <!-- Le surtitre au-dessus du titre de l'écran, écrit en capitales. -->
     <string name="donate_eyebrow">SOUTENIR LE PROJET</string>
-    <string name="donate_h1">Trivia tourne au café et à la bonne volonté.</string>
+    <string name="donate_h1">Northern Reel tourne au café et à la bonne volonté.</string>
 
     <!-- Ce que paie un pourboire : un titre, puis un paragraphe par raison, qui commence par ce dont il
          s'agit. -->
     <string name="donate_why_title">Ce que votre soutien finance</string>
     <string name="donate_why_hosting">Hébergement. trivia.tinkernorth.com sert chaque question, image et chanson, et tinkernorth.com héberge le reste. AWS n\'est pas gratuit, même à notre échelle de trafic.</string>
     <string name="donate_why_play">Frais de développeur Google Play. 25 $ uniques plus le temps nécessaire pour garder la fiche Play conforme à chaque nouvelle vague de règles.</string>
-    <string name="donate_why_time">Le temps. Réponse honnête\u00A0: la majeure partie. Trivia est un projet du soir et du week-end. Votre soutien me permet de dire «\u00A0oui\u00A0» à y travailler plutôt que d\'accepter des contrats supplémentaires.</string>
+    <string name="donate_why_time">Le temps. Réponse honnête\u00A0: la majeure partie. Northern Reel est un projet du soir et du week-end. Votre soutien me permet de dire «\u00A0oui\u00A0» à y travailler plutôt que d\'accepter des contrats supplémentaires.</string>
     <!-- Le rappel de soutien (view_donate_pill.xml) du menu principal : le titre au-dessus de la demande
          (donate_bar_ask de chaque version), puis ses deux boutons. Plus tard le repousse d'un jour. -->
-    <string name="donate_bar_headline">Trivia est gratuit et open source.</string>
+    <string name="donate_bar_headline">Northern Reel est gratuit et open source.</string>
     <string name="donate_bar_support">Soutenir</string>
     <string name="donate_bar_dismiss">Plus tard</string>
 

@@ -149,7 +149,7 @@ class PlexClientTest {
         assertEquals("POST", createReq.method)
         assertEquals("/api/v2/pins?strong=false", createReq.target)
         assertEquals("application/json", createReq.headers["Accept"])
-        assertEquals("TinkerNorth Movie Night", createReq.headers["X-Plex-Product"])
+        assertEquals("Northern Reel", createReq.headers["X-Plex-Product"])
         assertEquals(TEST_APP_VERSION, createReq.headers["X-Plex-Version"])
         assertEquals(TEST_CLIENT_ID, createReq.headers["X-Plex-Client-Identifier"])
         assertEquals("Android TV", createReq.headers["X-Plex-Platform"])

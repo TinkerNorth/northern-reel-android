@@ -21,10 +21,10 @@ applicable Families review before submitting the declaration. Revisit
 the record when the content, marketing or launch countries change.
 [Google Play target audience guidance](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en).
 
-Consider these aspects of Trivia:
+Consider these aspects of Northern Reel:
 
-- **The user is the host.** The person who uses Trivia is the one who
-  runs the movie night: they pick a pack, start the show, pause it and
+- **The user is the host.** The person who uses Northern Reel is the one
+  who runs the movie night: they pick a pack, start the show, pause it and
   change the settings. Every screen is a plain menu or setting for that
   person, down to a field for a server's address. Nobody else touches the device; the
   room watches the TV, as it would watch a film the host put on.
@@ -70,7 +70,7 @@ policy apply in full. Before that answer goes in:
   reporting off by default, or take Crashlytics out of the build. A
   neutral age screen fits badly in an app run by one host for a room.
 - **Identifiers.** The policy forbids collecting persistent identifiers
-  from children. Trivia sends none of those it lists (advertising ID,
+  from children. Northern Reel sends none of those it lists (advertising ID,
   IMEI, MAC address and the like), but the crash reporting identifiers
   above would need checking against that rule.
 - **Tips.** The tip screen and the support reminder on the main menu are

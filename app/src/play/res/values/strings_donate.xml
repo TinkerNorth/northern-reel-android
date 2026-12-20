@@ -4,15 +4,15 @@
          the screen's lead, the one-time tips, the monthly plan and what Google Play answers. The
          copy both builds share is in src/main. Google Play's Payments policy: no other way to pay
          is ever named here. -->
-    <!-- The support reminder's line under its headline ("Trivia is free and open source."). -->
+    <!-- The support reminder's line under its headline ("Northern Reel is free and open source."). -->
     <string name="donate_bar_ask">Tip through Google Play to keep it that way →</string>
     <!-- Under Support in Settings' ABOUT. -->
     <string name="settings_support_body">Tip the developer through Google Play, once or monthly.</string>
-    <string name="donate_lead">Trivia is free, open source, and ad-free. No paywalled features, no upsells, and no plans for any of that. Tips are what keep it true.</string>
+    <string name="donate_lead">Northern Reel is free, open source, and ad-free. No paywalled features, no upsells, and no plans for any of that. Tips are what keep it true.</string>
 
     <!-- The one-time tips: a card titled donate_tip_title over a row of prices from Google Play. -->
     <string name="donate_tip_title">One-time tip</string>
-    <string name="donate_tip_body">Pick an amount. Google Play handles the payment and the receipt. A tip unlocks nothing; Trivia stays the same for everyone.</string>
+    <string name="donate_tip_body">Pick an amount. Google Play handles the payment and the receipt. A tip unlocks nothing; Northern Reel stays the same for everyone.</string>
 
     <!-- The monthly plan: a card over a row of monthly prices. While a plan is active, the body
          says how to change it instead, and the chosen price is marked. -->
@@ -26,7 +26,7 @@
 
     <!-- The card a monthly supporter sees, with the plan's price when this device bought it. -->
     <string name="donate_supporter_title">Your monthly support</string>
-    <string name="donate_monthly_active">You support Trivia every month. Thank you.</string>
+    <string name="donate_monthly_active">You support Northern Reel every month. Thank you.</string>
     <string name="donate_supporter_plan">Current plan: %1$s</string>
     <string name="donate_supporter_plan_unknown">Your plan renews every month through Google Play.</string>
     <string name="donate_manage">Manage or cancel in Google Play →</string>
@@ -37,10 +37,10 @@
          reached, and what it answered about a purchase. -->
     <string name="donate_loading">Contacting Google Play…</string>
     <string name="donate_unavailable">Google Play billing isn\'t available on this device right now.</string>
-    <string name="donate_pending">Your payment is pending. Google Play will finish it, and Trivia will say thanks then.</string>
+    <string name="donate_pending">Your payment is pending. Google Play will finish it, and Northern Reel will say thanks then.</string>
     <!-- The only two strings in the app with an exclamation mark. -->
     <string name="donate_thanks_tip">Thank you for the tip!</string>
-    <string name="donate_thanks_monthly">Thank you for supporting Trivia every month!</string>
+    <string name="donate_thanks_monthly">Thank you for supporting Northern Reel every month!</string>
     <string name="donate_error">Google Play couldn\'t complete that. Nothing was charged.</string>
     <!-- After a purchase Google Play turned down: donate_error, then this; %1$d is Google Play's response code. -->
     <string name="donate_error_code">Google Play couldn\'t complete that. Nothing was charged. (Google Play response code %1$d)</string>

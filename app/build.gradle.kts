@@ -100,7 +100,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.tinkernorth.trivia"
+        applicationId = "com.tinkernorth.northernreel"
         minSdk = 24
         targetSdk = 37
         versionCode = resolvedVersion.code

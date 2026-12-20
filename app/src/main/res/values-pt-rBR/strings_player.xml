@@ -53,15 +53,15 @@
     <string name="player_failed_access_refused">O servidor recusou o acesso.</string>
     <string name="player_failed_unreachable">Não foi possível acessar o servidor. Verifique a conexão e tente de novo.</string>
     <string name="player_failed_insecure">Não foi possível estabelecer uma conexão segura com o servidor.</string>
-    <string name="player_failed_needs_newer_app">Este pacote precisa de uma versão mais recente do Trivia.</string>
+    <string name="player_failed_needs_newer_app">Este pacote precisa de uma versão mais recente do Northern Reel.</string>
     <string name="player_failed_too_large">Este pacote é grande demais para ser lido.</string>
-    <string name="player_failed_no_questions">Este pacote não tem perguntas que esta versão do Trivia consiga exibir.</string>
+    <string name="player_failed_no_questions">Este pacote não tem perguntas que esta versão do Northern Reel consiga exibir.</string>
     <string name="player_failed_unreadable">Não foi possível ler este pacote.</string>
-    <string name="player_failed_local_network">O Trivia precisa de permissão para acessar dispositivos na sua rede local. Permita nas configurações do sistema e tente de novo.</string>
+    <string name="player_failed_local_network">O Northern Reel precisa de permissão para acessar dispositivos na sua rede local. Permita nas configurações do sistema e tente de novo.</string>
     <!-- %1$s: o espaço livre de que o pacote pode precisar, escrito como o dispositivo escreve tamanhos de
          arquivo (“260 MB”). -->
     <string name="player_failed_no_space">Este pacote precisa de até %1$s de espaço livre. Libere espaço e tente de novo.</string>
-    <string name="player_failed_unexpected">O servidor enviou algo que o Trivia não esperava.</string>
+    <string name="player_failed_unexpected">O servidor enviou algo que o Northern Reel não esperava.</string>
     <string name="player_failed_storage">Não foi possível salvar o pacote neste dispositivo.</string>
 
     <!-- Player: o cartão de pronto (overlay_ready.xml). A primeira linha dele diz “<pacote> · 60
@@ -79,13 +79,13 @@
     <!-- A linha de pronto quando nada foi pulado nem faltou. -->
     <string name="player_ready">Pronto.</string>
     <!-- A linha de pronto quando algo foi: %1$s é a lista do que houve, montada com as partes abaixo (“1
-         pergunta precisa de uma versão mais recente do Trivia e 2 imagens não puderam ser baixadas”),
+         pergunta precisa de uma versão mais recente do Northern Reel e 2 imagens não puderam ser baixadas”),
          com a primeira letra maiúscula. -->
     <string name="player_ready_with_notes">Pronto. %1$s.</string>
     <plurals name="player_ready_needs_newer_app">
-        <item quantity="one">%1$d pergunta precisa de uma versão mais recente do Trivia</item>
-        <item quantity="many">%1$d perguntas precisam de uma versão mais recente do Trivia</item>
-        <item quantity="other">%1$d perguntas precisam de uma versão mais recente do Trivia</item>
+        <item quantity="one">%1$d pergunta precisa de uma versão mais recente do Northern Reel</item>
+        <item quantity="many">%1$d perguntas precisam de uma versão mais recente do Northern Reel</item>
+        <item quantity="other">%1$d perguntas precisam de uma versão mais recente do Northern Reel</item>
     </plurals>
     <plurals name="player_ready_unreadable">
         <item quantity="one">%1$d pergunta não pôde ser lida</item>

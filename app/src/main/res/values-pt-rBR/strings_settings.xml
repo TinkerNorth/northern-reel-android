@@ -49,16 +49,16 @@
          verificam atualizações. -->
     <string name="settings_section_updates">ATUALIZAÇÕES</string>
 
-    <!-- SOBRE. Apoiar o Trivia abre a tela Apoiar, com uma linha embaixo vinda do strings_donate.xml de
+    <!-- SOBRE. Apoiar o Northern Reel abre a tela Apoiar, com uma linha embaixo vinda do strings_donate.xml de
          cada versão (settings_support_body) sobre como essa versão recebe gorjetas; Política de
          privacidade e Código-fonte mostram o endereço curto da página embaixo do título e abrem a página
          (na TV, primeiro como QR code); Licenças de código aberto abre os créditos (com o título
          licenses_title). -->
     <string name="settings_section_about">SOBRE</string>
-    <string name="settings_support_title">Apoiar o Trivia</string>
+    <string name="settings_support_title">Apoiar o Northern Reel</string>
     <string name="settings_privacy_policy">Política de privacidade</string>
     <string name="settings_source_code">Código-fonte</string>
-    <string name="settings_licenses_body">Créditos das bibliotecas, fontes, música e modelo usados para criar o Trivia.</string>
+    <string name="settings_licenses_body">Créditos das bibliotecas, fontes, música e modelo usados para criar o Northern Reel.</string>
     <!-- O rodapé das Configurações: o rótulo da versão e depois “1.2.3 · build 10203” (a versão, um ponto
          médio e este texto com o número do build). -->
     <string name="settings_version_label">VERSÃO</string>
@@ -67,13 +67,13 @@
     <!-- A caixa de diálogo do servidor (dialog_server.xml), com o título settings_change_server. Os
          botões são Salvar, Cancelar e, enquanto outro servidor está em uso, Usar o servidor padrão. -->
     <string name="server_dialog_hint">Endereço do servidor</string>
-    <string name="server_dialog_helper">O Trivia adiciona https:// se você não digitar.</string>
+    <string name="server_dialog_helper">O Northern Reel adiciona https:// se você não digitar.</string>
     <string name="action_save">Salvar</string>
     <!-- Embaixo do campo de endereço quando o endereço não pode ser usado, dizendo o que corrigir. -->
     <string name="server_error_blank">Digite o endereço do servidor.</string>
     <string name="server_error_not_a_web_address">Isso não é um endereço da web.</string>
     <string name="server_error_scheme">Use um endereço que comece com https://.</string>
-    <string name="server_error_cleartext">O Trivia só se conecta a servidores por https://.</string>
+    <string name="server_error_cleartext">O Northern Reel só se conecta a servidores por https://.</string>
     <string name="server_error_no_host">O endereço precisa de um nome de servidor, como trivia.example.com.</string>
     <string name="server_error_user_info">Tire o nome de usuário e a senha do endereço.</string>
     <string name="server_error_query">Tire a parte que começa em ? ou #.</string>

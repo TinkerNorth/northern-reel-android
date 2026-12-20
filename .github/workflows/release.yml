@@ -722,7 +722,7 @@ jobs:
           [ -n "${MAPPING}" ] && mapping_args=(--mapping "${MAPPING}")
           fastlane supply \
             --json_key "${RUNNER_TEMP}/play-key.json" \
-            --package_name com.tinkernorth.trivia \
+            --package_name com.tinkernorth.northernreel \
             --track "${PLAY_TRACK}" \
             --release_status "${PLAY_RELEASE_STATUS}" \
             --aab "${AAB}" \
