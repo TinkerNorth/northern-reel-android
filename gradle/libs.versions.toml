@@ -27,7 +27,7 @@ media3 = "1.11.1"
 litert = "2.3.0"
 guava = "33.7.2-android"
 zxing = "3.5.4"
-firebaseBom = "34.19.0"
+firebaseBom = "35.3.0"
 
 # Play flavor
 billing = "9.1.0"
