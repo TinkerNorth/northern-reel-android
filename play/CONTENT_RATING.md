@@ -10,7 +10,7 @@ and asks for the questionnaire again whenever the content changes.
 Northern Reel ships with its menus, built-in slide themes, an offline
 included family movie pack, and one bundled music track. Additional packs
 come
-from the default trivia server, `https://trivia.tinkernorth.com`:
+from the default trivia server, `https://northern-reel.tinkernorth.com`:
 family-friendly movie trivia (*All movie trivia*, *Halloween movie
 night*, *Christmas movie night*) with verified Wikimedia Commons
 open-source photography, portraits of movie actors for mystery star
@@ -61,7 +61,7 @@ If IARC or Google asks whether user-configured external servers count as
 interactive elements, answer transparently using the wording above; the
 age rating itself comes from the content answers above.
 
-Only the default server (`trivia.tinkernorth.com`) is part of the store
+Only the default server (`northern-reel.tinkernorth.com`) is part of the store
 listing, the screenshots, and this rating. Release builds connect to
 trivia servers over HTTPS only.
 

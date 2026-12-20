@@ -8,10 +8,10 @@
          ihrem Titel. -->
     <string name="settings_change_server">Server ändern</string>
     <!-- Die Adresse des verwendeten Servers, wenn es der Standardserver ist:
-         „https://trivia.tinkernorth.com (Standard)“. -->
+         „https://northern-reel.tinkernorth.com (Standard)“. -->
     <string name="settings_server_default">%1$s (Standard)</string>
     <!-- Nur zu sehen, solange ein anderer Server verwendet wird; %1$s ist der Name des Standardservers,
-         trivia.tinkernorth.com. -->
+         northern-reel.tinkernorth.com. -->
     <string name="settings_use_default_server">Standardserver verwenden (%1$s)</string>
     <string name="settings_check_connection">Verbindung prüfen</string>
     <!-- Die Zeile unter Verbindung prüfen, während der Server nach seinen Paketen gefragt wird, und seine

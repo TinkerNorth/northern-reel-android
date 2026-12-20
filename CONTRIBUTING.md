@@ -469,7 +469,7 @@ clean checkout before and after it and compare the two:
 Each GitHub Release ships the signed `trivia-X.Y.Z.apk` and
 `trivia-X.Y.Z.aab`, a `.sig` and a `.crt` (cosign, keyless) for every
 file, `SHA256SUMS`, the SPDX and CycloneDX SBOMs, and
-`trivia-android.intoto.jsonl` (SLSA L3 provenance).
+`northern-reel-android.intoto.jsonl` (SLSA L3 provenance).
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -477,13 +477,13 @@ sha256sum -c SHA256SUMS
 cosign verify-blob \
   --certificate SHA256SUMS.crt \
   --signature   SHA256SUMS.sig \
-  --certificate-identity-regexp '^https://github\.com/TinkerNorth/trivia-android/\.github/workflows/release\.yml@refs/tags/v?[0-9].*$' \
+  --certificate-identity-regexp '^https://github\.com/TinkerNorth/northern-reel-android/\.github/workflows/release\.yml@refs/tags/v?[0-9].*$' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   SHA256SUMS
 
 slsa-verifier verify-artifact \
-  --provenance-path trivia-android.intoto.jsonl \
-  --source-uri      github.com/TinkerNorth/trivia-android \
+  --provenance-path northern-reel-android.intoto.jsonl \
+  --source-uri      github.com/TinkerNorth/northern-reel-android \
   --source-tag      X.Y.Z \
   trivia-X.Y.Z.apk
 ```

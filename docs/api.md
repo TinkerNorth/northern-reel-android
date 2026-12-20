@@ -6,7 +6,7 @@ expects back, which limits it enforces, and what it does with documents
 that break the rules. It is written for people who run a server or write
 packs.
 
-The default server is `https://trivia.tinkernorth.com`. Anyone can run
+The default server is `https://northern-reel.tinkernorth.com`. Anyone can run
 another one, and the host of a movie night can point the app at it in
 Settings.
 
@@ -104,7 +104,7 @@ four steps:
 
 | The host types | Catalog URL |
 |---|---|
-| `trivia.tinkernorth.com` | `https://trivia.tinkernorth.com/v1/catalog.json` |
+| `northern-reel.tinkernorth.com` | `https://northern-reel.tinkernorth.com/v1/catalog.json` |
 | `https://example.com/trivia` | `https://example.com/trivia/v1/catalog.json` |
 | `https://example.com/trivia/` | `https://example.com/trivia/v1/catalog.json` |
 | `example.com:8443` | `https://example.com:8443/v1/catalog.json` |
@@ -114,8 +114,8 @@ four steps:
 | `https://example.com/?pack=1` | not accepted: query |
 | `ftp://example.com` | not accepted: scheme |
 
-The default server, `https://trivia.tinkernorth.com`, gives
-`https://trivia.tinkernorth.com/v1/catalog.json`.
+The default server, `https://northern-reel.tinkernorth.com`, gives
+`https://northern-reel.tinkernorth.com/v1/catalog.json`.
 
 ### Relative URLs
 
@@ -186,11 +186,11 @@ Every request is a plain `GET` with these headers:
 
 | Header | Value |
 |---|---|
-| `User-Agent` | `Trivia/<version> (Android; +https://github.com/TinkerNorth/trivia-android)` |
+| `User-Agent` | `NorthernReel/<version> (Android; +https://github.com/TinkerNorth/northern-reel-android)` |
 | `Accept-Encoding` | `identity` |
 | `If-None-Match` | the document's last `ETag`, only at the URL that issued it |
 
-For example `Trivia/1.0.0 (Android; +https://github.com/TinkerNorth/trivia-android)`.
+For example `NorthernReel/1.0.0 (Android; +https://github.com/TinkerNorth/northern-reel-android)`.
 The app adds no cookies, query parameters, `Accept-Language` or device
 identifiers. A document or redirect can name another host. Each host
 receives the requested URL, including its server-supplied query, and the

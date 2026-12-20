@@ -14,9 +14,9 @@ import org.junit.Test
 
 class ServerStoreTest {
     @Test
-    fun `the default server is trivia_tinkernorth_com with its v1 catalog`() {
-        assertEquals("https://trivia.tinkernorth.com", DEFAULT_SERVER.address)
-        assertEquals("https://trivia.tinkernorth.com/v1/catalog.json", DEFAULT_SERVER.catalogUrl)
+    fun `the default server is northern_reel_tinkernorth_com with its v1 catalog`() {
+        assertEquals("https://northern-reel.tinkernorth.com", DEFAULT_SERVER.address)
+        assertEquals("https://northern-reel.tinkernorth.com/v1/catalog.json", DEFAULT_SERVER.catalogUrl)
     }
 
     @Test
@@ -100,7 +100,12 @@ class ServerStoreTest {
 
     @Test
     fun `the default server typed in any form is the default, and nothing is stored`() {
-        val forms = listOf("trivia.tinkernorth.com", "HTTPS://Trivia.TinkerNorth.com/", "https://trivia.tinkernorth.com/v1/catalog.json")
+        val forms =
+            listOf(
+                "northern-reel.tinkernorth.com",
+                "HTTPS://Northern-Reel.TinkerNorth.com/",
+                "https://northern-reel.tinkernorth.com/v1/catalog.json",
+            )
         for (typed in forms) {
             val (context, backing) = mapBackedPrefs()
             val store = ServerStore(context, allowCleartext = false)

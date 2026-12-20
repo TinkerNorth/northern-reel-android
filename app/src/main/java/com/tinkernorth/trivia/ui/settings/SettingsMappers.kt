@@ -17,7 +17,7 @@ import com.tinkernorth.trivia.ui.packs.catalogProblemMessageOf
 fun serverLineOf(server: ServerState): UiText =
     if (server.isDefault) UiText.Res(R.string.settings_server_default, listOf(server.address)) else UiText.Verbatim(server.address)
 
-/** The card that goes back to the default server, naming it the short way: trivia.tinkernorth.com. */
+/** The card that goes back to the default server, naming it the short way: northern-reel.tinkernorth.com. */
 fun useDefaultServerLine(): UiText = UiText.Res(R.string.settings_use_default_server, listOf(shortUrlOf(DEFAULT_SERVER_ADDRESS)))
 
 /** The version at the foot of Settings: "1.2.3 · build 10203". */

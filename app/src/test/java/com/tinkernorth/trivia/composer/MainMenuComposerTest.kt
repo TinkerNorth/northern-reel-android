@@ -124,7 +124,7 @@ class MainMenuComposerTest {
 
     private companion object {
         const val PUT_OFF_MS = 1_790_000_000_000L
-        const val NOTES = "https://github.com/TinkerNorth/trivia-android/releases/tag/1.2.0"
+        const val NOTES = "https://github.com/TinkerNorth/northern-reel-android/releases/tag/1.2.0"
     }
 }
 

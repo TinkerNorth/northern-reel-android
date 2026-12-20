@@ -28,14 +28,14 @@ class UrlsTest {
 
     @Test
     fun `the default server reads as its v1 catalog`() {
-        assertEquals("https://trivia.tinkernorth.com/v1/catalog.json", catalogUrl(DEFAULT_SERVER_ADDRESS))
+        assertEquals("https://northern-reel.tinkernorth.com/v1/catalog.json", catalogUrl(DEFAULT_SERVER_ADDRESS))
     }
 
     @Test
     fun `every row of the documented address table gives its catalog url`() {
         val table =
             mapOf(
-                "trivia.tinkernorth.com" to "https://trivia.tinkernorth.com/v1/catalog.json",
+                "northern-reel.tinkernorth.com" to "https://northern-reel.tinkernorth.com/v1/catalog.json",
                 "https://example.com/trivia" to "https://example.com/trivia/v1/catalog.json",
                 "https://example.com/trivia/" to "https://example.com/trivia/v1/catalog.json",
                 "example.com:8443" to "https://example.com:8443/v1/catalog.json",
@@ -53,7 +53,7 @@ class UrlsTest {
 
     @Test
     fun `spaces and line breaks around a pasted address are trimmed`() {
-        assertEquals("https://trivia.tinkernorth.com/v1/catalog.json", catalogUrl("  trivia.tinkernorth.com \n"))
+        assertEquals("https://northern-reel.tinkernorth.com/v1/catalog.json", catalogUrl("  northern-reel.tinkernorth.com \n"))
         assertEquals("https://example.com/night/catalog.json", catalogUrl("\thttps://example.com/night/catalog.json\r\n"))
     }
 

@@ -3,7 +3,7 @@ O Northern Reel transforma sua Android TV ou Google TV em um programa de pergunt
 COMO FUNCIONA NA SUA TV
 
 • Abra o Northern Reel, escolha um ou mais pacotes e defina quanto tempo falta para o filme (ou jogue o pacote inteiro).
-• Jogue offline com o pacote incluído, ou explore pacotes temáticos em trivia.tinkernorth.com ou no seu próprio servidor.
+• Jogue offline com o pacote incluído, ou explore pacotes temáticos em northern-reel.tinkernorth.com ou no seu próprio servidor.
 • O Northern Reel baixa imagens, fontes e músicas e inicia a apresentação automaticamente.
 • Pause, pule ou volte com o direcional ou as teclas de mídia do controle remoto.
 • Pause no meio e retome exatamente de onde parou mais tarde, mesmo depois de fechar o aplicativo.
@@ -32,7 +32,7 @@ DO SEU JEITO
 
 TENHA SEU PRÓPRIO SERVIDOR
 
-O Northern Reel carrega pacotes de trivia.tinkernorth.com ou de qualquer servidor HTTPS informado nas Configurações. Um servidor de quiz é apenas uma pasta de arquivos estáticos: catálogo, pacotes, imagens, fontes e músicas. O formato, o servidor de exemplo e o verificador são públicos e livres para qualquer pessoa usar.
+O Northern Reel carrega pacotes de northern-reel.tinkernorth.com ou de qualquer servidor HTTPS informado nas Configurações. Um servidor de quiz é apenas uma pasta de arquivos estáticos: catálogo, pacotes, imagens, fontes e músicas. O formato, o servidor de exemplo e o verificador são públicos e livres para qualquer pessoa usar.
 
 PRIVACIDADE
 
@@ -40,4 +40,4 @@ O Northern Reel baixa pacotes do servidor escolhido. Credenciais de bibliotecas 
 
 PARA QUEM GOSTA DE EXPLORAR
 
-O Northern Reel é gratuito e de código aberto sob a LGPL-3.0. Código-fonte, API de conteúdo e política de segurança são públicos no GitHub: github.com/TinkerNorth/trivia-android.
+O Northern Reel é gratuito e de código aberto sob a LGPL-3.0. Código-fonte, API de conteúdo e política de segurança são públicos no GitHub: github.com/TinkerNorth/northern-reel-android.

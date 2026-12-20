@@ -7,10 +7,10 @@
     <!-- SERVIDOR: o cartão que abre a caixa de diálogo do servidor, com o endereço do servidor em uso
          embaixo do título. -->
     <string name="settings_change_server">Trocar de servidor</string>
-    <!-- O endereço do servidor em uso quando é o padrão: “https://trivia.tinkernorth.com (padrão)”. -->
+    <!-- O endereço do servidor em uso quando é o padrão: “https://northern-reel.tinkernorth.com (padrão)”. -->
     <string name="settings_server_default">%1$s (padrão)</string>
     <!-- Só aparece enquanto outro servidor está em uso; %1$s é o nome do servidor padrão,
-         trivia.tinkernorth.com. -->
+         northern-reel.tinkernorth.com. -->
     <string name="settings_use_default_server">Usar o servidor padrão (%1$s)</string>
     <string name="settings_check_connection">Verificar conexão</string>
     <!-- A linha embaixo de Verificar conexão enquanto o servidor é consultado sobre os pacotes, e a

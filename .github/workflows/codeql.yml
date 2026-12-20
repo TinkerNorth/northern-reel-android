@@ -1,6 +1,6 @@
 name: CodeQL
 
-# Source-level static analysis for trivia-android. `java-kotlin` covers the
+# Source-level static analysis for northern-reel-android. `java-kotlin` covers the
 # app's Kotlin in main and in both flavors' source sets, with the
 # security-extended and security-and-quality query packs.
 #

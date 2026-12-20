@@ -51,7 +51,7 @@ import kotlin.math.abs
 
 /**
  * Play listing screenshot harness. Runs offline against the bundled sample server in CI by default,
- * or against the live open-source `trivia.tinkernorth.com` catalog when `-e useLiveCatalog true` is
+ * or against the live open-source `northern-reel.tinkernorth.com` catalog when `-e useLiveCatalog true` is
  * passed for release store-listing captures.
  */
 @RunWith(AndroidJUnit4::class)
@@ -421,7 +421,7 @@ class TriviaScreenshots {
         const val HALLOWEEN_TITLE_SLIDE = 42
         const val ORBIT_QUESTION = 12
         const val SAMPLE_SERVER = "http://127.0.0.1:18787"
-        const val LIVE_SERVER = "https://trivia.tinkernorth.com"
+        const val LIVE_SERVER = "https://northern-reel.tinkernorth.com"
         const val COVER_SETTLE_MS = 1_500L
         const val COLOR_TOLERANCE = 6
     }

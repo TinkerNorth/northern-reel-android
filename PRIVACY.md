@@ -1,7 +1,7 @@
 # Northern Reel: privacy policy
 
 **Effective date:** 2026-12-20.
-**Hosted copy:** [`https://trivia.tinkernorth.com/privacy/`](https://trivia.tinkernorth.com/privacy/).
+**Hosted copy:** [`https://northern-reel.tinkernorth.com/privacy/`](https://northern-reel.tinkernorth.com/privacy/).
 The hosted copy at that URL is the canonical version; this file mirrors it
 in the repository so the code and the policy ship together. Google Play
 points at the hosted URL, and so does *Privacy policy* in the app's
@@ -16,7 +16,7 @@ over it. "We" means TinkerNorth, which makes Northern Reel.
 ## 1. Short version
 
 - Northern Reel includes a pack that plays offline. It also checks a server
-  for additional packs. The default is `trivia.tinkernorth.com`, and you can
+  for additional packs. The default is `northern-reel.tinkernorth.com`, and you can
   choose another in Settings. Choosing a server pack fetches its questions
   and media. The list, each pack and redirects can point to other hosts.
   Each host receives your IP address and the requested URL, including any
@@ -74,7 +74,7 @@ transactions, as described in section 2.5.
 ### 2.2 Sent to trivia and media hosts
 
 The trivia server is the address in Settings:
-`https://trivia.tinkernorth.com`, which TinkerNorth publishes, unless you
+`https://northern-reel.tinkernorth.com`, which TinkerNorth publishes, unless you
 enter another.
 
 **What the app asks for.** Only `GET` requests: the catalog, which lists
@@ -87,7 +87,7 @@ time and question order stay on the device.
 requested path and query. A catalog, pack or redirect can supply a URL
 on another host. The app preserves any query in that URL. It sends a
 `User-Agent` header of the form
-`NorthernReel/<version> (Android; +https://github.com/TinkerNorth/trivia-android)`,
+`NorthernReel/<version> (Android; +https://github.com/TinkerNorth/northern-reel-android)`,
 and `Accept-Encoding: identity`. When revalidating a saved catalog or
 pack, the app can send the `ETag` received at that document URL to ask
 whether the saved copy is current. The app adds no query parameters, device
@@ -98,7 +98,7 @@ these requests. A pack may bring only an ordinary photo of a mystery star;
 the app then cuts the person out on the device, with on-device image
 segmentation, and keeps the result on the device.
 
-**The default server.** TinkerNorth publishes `trivia.tinkernorth.com` as
+**The default server.** TinkerNorth publishes `northern-reel.tinkernorth.com` as
 static files hosted on GitHub Pages. TinkerNorth receives no request logs
 from GitHub Pages and keeps no record of these requests. GitHub processes
 your IP address and request metadata to deliver the files under the
@@ -319,7 +319,7 @@ playback through a window flag, which needs no permission.
   and session records on our behalf. We are the data controller; Google
   is the processor. See Google's
   [Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms).
-- **GitHub, Inc.** hosts the default trivia server (`trivia.tinkernorth.com`)
+- **GitHub, Inc.** hosts the default trivia server (`northern-reel.tinkernorth.com`)
   on GitHub Pages (section 2.2) and, in the GitHub build only, receives
   the update check described in section 2.6. Its own
   [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
@@ -350,7 +350,7 @@ or comparable laws in other jurisdictions.
   update notice mutes that one version instead. The Google Play build has
   neither, because Google Play updates it.
 - **Choose the trivia server:** in *Settings* or *Connections*, change the
-  trivia server address or restore the default `trivia.tinkernorth.com`.
+  trivia server address or restore the default `northern-reel.tinkernorth.com`.
 - **Disconnect movie sources:** in *Connections*, select any connected
   movie source and choose *Disconnect* to delete its saved server address
   and credentials from this TV immediately.
@@ -378,7 +378,7 @@ delete it.
 ## 7. International transfers
 
 Crash reports may be processed in Google data centres outside your country
-of residence, and GitHub Pages serves `trivia.tinkernorth.com` from data
+of residence, and GitHub Pages serves `northern-reel.tinkernorth.com` from data
 centres outside it. Both companies publish the transfer mechanisms they
 rely on (Standard Contractual Clauses and the like) in the terms linked
 above.

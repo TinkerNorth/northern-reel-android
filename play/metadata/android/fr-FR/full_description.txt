@@ -3,7 +3,7 @@ Northern Reel transforme votre téléviseur Android TV ou Google TV en jeu tél�
 COMMENT ÇA MARCHE SUR VOTRE TV
 
 • Ouvrez Northern Reel, choisissez un ou plusieurs packs et fixez le temps restant avant le film (ou jouez un pack entier).
-• Jouez hors connexion avec le pack inclus, ou explorez les packs thématiques sur trivia.tinkernorth.com ou votre propre serveur.
+• Jouez hors connexion avec le pack inclus, ou explorez les packs thématiques sur northern-reel.tinkernorth.com ou votre propre serveur.
 • Northern Reel télécharge les images, polices et musiques, puis lance le diaporama automatiquement.
 • Utilisez la croix directionnelle ou les touches multimédias de la télécommande pour mettre en pause, passer ou revenir en arrière.
 • Mettez en pause en cours de partie et reprenez exactement là où vous en étiez, même après avoir fermé l'application.
@@ -32,7 +32,7 @@ FAITES-EN VOTRE SPECTACLE
 
 HÉBERGEZ VOTRE PROPRE SERVEUR
 
-Northern Reel charge ses packs depuis trivia.tinkernorth.com ou depuis tout serveur HTTPS indiqué dans les Paramètres. Un serveur de quiz est simplement un dossier de fichiers statiques : catalogue, packs, images, polices et musiques. Le format, un serveur d'exemple et un outil de vérification sont publics et libres d'utilisation.
+Northern Reel charge ses packs depuis northern-reel.tinkernorth.com ou depuis tout serveur HTTPS indiqué dans les Paramètres. Un serveur de quiz est simplement un dossier de fichiers statiques : catalogue, packs, images, polices et musiques. Le format, un serveur d'exemple et un outil de vérification sont publics et libres d'utilisation.
 
 CONFIDENTIALITÉ
 
@@ -40,4 +40,4 @@ Northern Reel télécharge les packs depuis le serveur choisi. Les identifiants 
 
 POUR LES BIDOUILLEURS
 
-Northern Reel est gratuit et open source sous licence LGPL-3.0. Le code source, l'API de contenu et la politique de sécurité sont publics sur GitHub : github.com/TinkerNorth/trivia-android.
+Northern Reel est gratuit et open source sous licence LGPL-3.0. Le code source, l'API de contenu et la politique de sécurité sont publics sur GitHub : github.com/TinkerNorth/northern-reel-android.

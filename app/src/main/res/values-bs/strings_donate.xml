@@ -11,7 +11,7 @@
 
     <!-- Šta bakšiš plaća: naslov, pa po jedan pasus za svaki razlog, koji počinje onim o čemu se radi. -->
     <string name="donate_why_title">Šta plaća vaša podrška</string>
-    <string name="donate_why_hosting">Hosting. trivia.tinkernorth.com služi svako pitanje, sliku i pjesmu, a tinkernorth.com hostuje ostalo. AWS nije besplatan, čak ni na našem obimu saobraćaja.</string>
+    <string name="donate_why_hosting">Hosting. northern-reel.tinkernorth.com služi svako pitanje, sliku i pjesmu, a tinkernorth.com hostuje ostalo. AWS nije besplatan, čak ni na našem obimu saobraćaja.</string>
     <string name="donate_why_play">Google Play developer naknada. Jednokratna naknada od 25 dolara plus vrijeme potrebno za održavanje Play oglasa usklađenim sa svakom novom rundom politika.</string>
     <string name="donate_why_time">Vrijeme. Iskren odgovor: većina toga. Northern Reel je projekat noći i vikenda. Vaša podrška mi dozvoljava da kažem „da“ radu na njemu umjesto preuzimanja dodatnog konsultantskog posla.</string>
     <!-- Podsjetnik na podršku (view_donate_pill.xml) u glavnom meniju: naslov iznad molbe (donate_bar_ask

@@ -7,11 +7,11 @@
     <!-- SERVIDOR: la tarjeta que abre el diálogo del servidor, con la dirección del servidor en uso
          bajo su título. -->
     <string name="settings_change_server">Cambiar de servidor</string>
-    <!-- La dirección del servidor en uso cuando es el predeterminado: «https://trivia.tinkernorth.com
+    <!-- La dirección del servidor en uso cuando es el predeterminado: «https://northern-reel.tinkernorth.com
          (predeterminado)». -->
     <string name="settings_server_default">%1$s (predeterminado)</string>
     <!-- Solo aparece mientras se usa otro servidor; %1$s es el nombre del servidor predeterminado,
-         trivia.tinkernorth.com. -->
+         northern-reel.tinkernorth.com. -->
     <string name="settings_use_default_server">Usar el servidor predeterminado (%1$s)</string>
     <string name="settings_check_connection">Comprobar la conexión</string>
     <!-- La línea bajo Comprobar la conexión mientras se piden los paquetes al servidor, y su respuesta.

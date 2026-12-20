@@ -29,7 +29,7 @@ your chosen movie.
   and every screen works cleanly with a TV remote D-pad alone.
 - **Play offline or connect a server.** Start immediately with the
   included offline *Movie night mix* pack, or browse curated open-source
-  packs from `trivia.tinkernorth.com` (All movie trivia, Halloween movie
+  packs from `northern-reel.tinkernorth.com` (All movie trivia, Halloween movie
   night, Christmas movie night) or any custom HTTPS trivia server.
 - **Nine kinds of round.** Movie trivia, odd one out, where in the world,
   and who said it (multiple choice), true or false, finish the line,
@@ -63,5 +63,5 @@ your chosen movie.
   bundled offline in Settings. No accounts, no ads, and no gameplay
   tracking. Crash reports can be turned off in Settings.
 
-[Unreleased]: https://github.com/TinkerNorth/trivia-android/compare/1.0.0...main
-[1.0.0]: https://github.com/TinkerNorth/trivia-android/releases/tag/1.0.0
+[Unreleased]: https://github.com/TinkerNorth/northern-reel-android/compare/1.0.0...main
+[1.0.0]: https://github.com/TinkerNorth/northern-reel-android/releases/tag/1.0.0

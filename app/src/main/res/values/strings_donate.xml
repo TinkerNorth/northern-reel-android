@@ -11,7 +11,7 @@
 
     <!-- What a tip pays for: a title, then one paragraph per reason, each opening with what it is. -->
     <string name="donate_why_title">What your support pays for</string>
-    <string name="donate_why_hosting">Hosting. trivia.tinkernorth.com serves every question, picture and song, and tinkernorth.com hosts the rest. AWS isn\'t free, even at our traffic scale.</string>
+    <string name="donate_why_hosting">Hosting. northern-reel.tinkernorth.com serves every question, picture and song, and tinkernorth.com hosts the rest. AWS isn\'t free, even at our traffic scale.</string>
     <string name="donate_why_play">Google Play developer fee. A one-time $25 fee plus the time required to keep the Play listing compliant with every new policy round.</string>
     <string name="donate_why_time">Time. Honest answer: most of it. Northern Reel is a nights-and-weekends project. Your support lets me say \"yes\" to working on it instead of taking on extra consulting.</string>
     <!-- The support reminder (view_donate_pill.xml) on the main menu: the headline over the ask

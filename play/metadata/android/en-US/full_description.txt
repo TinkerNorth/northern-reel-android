@@ -3,7 +3,7 @@ Northern Reel turns your Android TV or Google TV into a movie-night trivia show.
 HOW IT WORKS ON YOUR TV
 
 • Open Northern Reel, pick one or more packs, and choose how long until movie time (or play a full pack).
-• Play offline with the included pack, or browse themed packs from trivia.tinkernorth.com or your own server.
+• Play offline with the included pack, or browse themed packs from northern-reel.tinkernorth.com or your own server.
 • Northern Reel downloads artwork, fonts, and music and starts the slideshow automatically.
 • Pause, skip, or go back with your TV remote's D-pad or media keys.
 • Leave mid-show and resume right where you left off later, even after closing the app.
@@ -32,7 +32,7 @@ MAKE IT YOUR SHOW
 
 HOST YOUR OWN SERVER
 
-Northern Reel loads its packs from trivia.tinkernorth.com, or from any HTTPS server you enter in Settings. A trivia server is nothing more than a folder of static files: a list of packs, the packs themselves, and their pictures, fonts, and music. The content format, a sample server, and a server checker are public and free for anyone to use.
+Northern Reel loads its packs from northern-reel.tinkernorth.com, or from any HTTPS server you enter in Settings. A trivia server is nothing more than a folder of static files: a list of packs, the packs themselves, and their pictures, fonts, and music. The content format, a sample server, and a server checker are public and free for anyone to use.
 
 PRIVACY
 
@@ -40,4 +40,4 @@ Northern Reel fetches packs from your chosen server and the hosts it names. Opti
 
 FOR TINKERERS
 
-Northern Reel is free and open source under the LGPL-3.0. The source code, content API, and security policy are public on GitHub at github.com/TinkerNorth/trivia-android.
+Northern Reel is free and open source under the LGPL-3.0. The source code, content API, and security policy are public on GitHub at github.com/TinkerNorth/northern-reel-android.

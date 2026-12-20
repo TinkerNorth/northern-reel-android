@@ -6,11 +6,11 @@
     <!-- SERVER: the card that opens the server dialog, with the address of the server in use
          under its title. -->
     <string name="settings_change_server">Change server</string>
-    <!-- The address of the server in use when it is the default one: "https://trivia.tinkernorth.com
+    <!-- The address of the server in use when it is the default one: "https://northern-reel.tinkernorth.com
          (default)". -->
     <string name="settings_server_default">%1$s (default)</string>
     <!-- Shown only while another server is in use; %1$s is the default server's name,
-         trivia.tinkernorth.com. -->
+         northern-reel.tinkernorth.com. -->
     <string name="settings_use_default_server">Use the default server (%1$s)</string>
     <string name="settings_check_connection">Check connection</string>
     <!-- The line under Check connection while the server is asked for its packs, and its answer.

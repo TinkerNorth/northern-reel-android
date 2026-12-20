@@ -5,8 +5,10 @@ Follows the TinkerNorth / Dish / Satellite master-mark specification:
   - Canonical 200x200 master coordinate frame with the exact eight-tooth flared rounded
     gear outline (stroke-width 10, stroke-linejoin round) and matching inner ring
     (r=58, stroke-width 10) shared across Dish and Satellite.
-  - Sculptural architectural question mark breaking across the inner ring with a crisp
-    negative-space halo cutout, paired with a faceted TinkerNorth north-arrowhead dot.
+  - All eight outer gear teeth remain solid and unbroken; a flowing wavy 35mm film strip
+    sweeps gracefully across the interior (halo-cutting only the r=58 inner ring), with
+    three curved cinema frames and a faceted TinkerNorth north-compass arrowhead centered
+    in the hero middle window.
   - Family palette: #8FCFE3 primary (@color/tn_logo) + #CCE9F2 highlight
     (@color/tn_logo_highlight, exact #FFFFFF @ 55% over #8FCFE3) on #060818
     (@color/navy_900) deep-space navy.
@@ -26,7 +28,7 @@ Writes, relative to the repository root:
 Usage:
   python3 scripts/render_brand_assets.py                 rewrite every file above
   python3 scripts/render_brand_assets.py --out DIR       write the same tree under DIR
-  python3 scripts/render_brand_assets.py --preview DIR   also write adaptive icon previews to DIR
+  python3 scripts/render_brand_assets.py --preview DIR   also write adaptive & vector previews to DIR
 
 Requires rsvg-convert (librsvg) and magick (ImageMagick 7) on PATH. Colours are read from
 app/src/main/res/values/colors_primitives.xml and banner text uses the bundled Roboto Mono
@@ -72,37 +74,10 @@ GEAR_PATH = (
 RING_RADIUS = 58.0
 RING_STROKE = 10.0
 
-# Sculptural geometric question mark hook: uniform bold 21-unit mass, crisp r=3 industrial
-# terminals, breaking cleanly across the top of the r=58 inner ring while leaving all 8 outer
-# gear teeth solid and unbroken.
-HOOK_PATH = (
-    "M62,67C62,43 78,31 101,31C124,31 139,44 139,64C139,81 128,91.5 117.5,98.5"
-    "C112,102.5 110.5,107 110.5,115.5L110.5,121.5Q110.5,124.5 107.5,124.5"
-    "L92.5,124.5Q89.5,124.5 89.5,121.5L89.5,113.5C89.5,100 95.5,92 105.5,85"
-    "C113.5,79.5 118,73.5 118,64.5C118,54.5 111,48.5 101,48.5"
-    "C90,48.5 83,55.5 83,67Q83,70 80,70L65,70Q62,70 62,67Z"
-)
-
-# Architectural inner-core ice highlight (#FFFFFF @ 55% -> #CCE9F2 over #8FCFE3).
-HOOK_HIGHLIGHT = (
-    "M69,64C69,47.5 82,37.5 101,37.5C120,37.5 132,48 132,64C132,78 122.5,86.5 113.5,92.5"
-    "C106,97.5 103.5,103 103.5,113.5L103.5,118.5L96.5,118.5L96.5,112.5"
-    "C96.5,100 101.5,93 110,87C118.5,81 124.5,74.5 124.5,64"
-    "C124.5,51 115,43.5 101,43.5C86.5,43.5 76,51.5 76,64Z"
-)
-
-# TinkerNorth faceted north-arrowhead dot: cleanly severs the bottom of the r=58 inner ring
-# while leaving the bottom gear tooth unbroken (zero stray notches).
-ARROW_OUTLINE = "M100,131.5L115.5,165.5L100,158L84.5,165.5Z"
-ARROW_FACET = "M100,136L100,155.5L88.5,161Z"
-
-# Mask knockout stroke width (in 200x200 units) for SVG <mask> rendering.
-MASK_HALO_STROKE = 12.0
-
-# Exact halo-matched inner ring arc angles (degrees, screen clockwise from +x) for native
-# Android VectorDrawable rendering without <clip-path> quirks.
-RIGHT_RING_ANGLES = (-38.0, 68.0)
-LEFT_RING_ANGLES = (112.0, 218.0)
+# Faceted TinkerNorth North Compass Arrowhead centered inside the hero cinema frame.
+COMPASS_OUTLINE = "M100,78L113.5,116L100,109.5L86.5,116Z"
+COMPASS_FACET = "M100,83L100,106.5L90.5,111.5Z"
+COMPASS_HALO_STROKE = 6.5
 
 # Adaptive icon canvas (108dp): mark gear spans 61.5dp tip-to-tip (matching Dish's 61.25dp
 # inside Android's 66dp safe circle, leaving 2.25dp clearance to the safe boundary).
@@ -182,12 +157,217 @@ def require_tools() -> tuple[str, str]:
     return rsvg, magick
 
 
-# ---- Geometry helpers ---------------------------------------------------------------------
+# ---- Analytical wavy 35mm film-strip geometry & cubic Bezier fitting ----------------------
 
 
-def fmt(value: float) -> str:
-    text = f"{value:.3f}".rstrip("0").rstrip(".")
+def fmt(value: float, digits: int = 2) -> str:
+    text = f"{value:.{digits}f}".rstrip("0").rstrip(".")
     return "0" if text in ("", "-0") else text
+
+
+def fit_cubic(pts: list[tuple[float, float]]) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Least-squares cubic Bezier control points (C1, C2) with exact endpoints P0, P3."""
+    p0, p3 = pts[0], pts[-1]
+    n = len(pts) - 1
+    # Arc-length chord parameterization
+    cum = [0.0]
+    for i in range(1, len(pts)):
+        cum.append(cum[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+    total = cum[-1] or 1.0
+    ts = [c / total for c in cum]
+
+    a11 = a12 = a22 = 0.0
+    b1x = b1y = b2x = b2y = 0.0
+    for t, (px, py) in zip(ts, pts):
+        u = 1.0 - t
+        b0 = u * u * u
+        b1 = 3.0 * u * u * t
+        b2 = 3.0 * u * t * t
+        b3 = t * t * t
+        rx = px - b0 * p0[0] - b3 * p3[0]
+        ry = py - b0 * p0[1] - b3 * p3[1]
+        a11 += b1 * b1
+        a12 += b1 * b2
+        a22 += b2 * b2
+        b1x += b1 * rx
+        b1y += b1 * ry
+        b2x += b2 * rx
+        b2y += b2 * ry
+
+    det = a11 * a22 - a12 * a12
+    if abs(det) < 1e-12:
+        c1 = (p0[0] + (p3[0] - p0[0]) / 3.0, p0[1] + (p3[1] - p0[1]) / 3.0)
+        c2 = (p0[0] + 2.0 * (p3[0] - p0[0]) / 3.0, p0[1] + 2.0 * (p3[1] - p0[1]) / 3.0)
+        return c1, c2
+    c1 = ((a22 * b1x - a12 * b2x) / det, (a22 * b1y - a12 * b2y) / det)
+    c2 = ((-a12 * b1x + a11 * b2x) / det, (-a12 * b1y + a11 * b2y) / det)
+    return c1, c2
+
+
+class WaveCurve:
+    """Smooth analytical S-wave centerline with arc-length sampling and exact offset curves."""
+
+    def __init__(self, x0: float, x1: float, amp: float, freq: float = 0.78, y_mid: float = 100.0):
+        self.x0 = x0
+        self.x1 = x1
+        self.span = x1 - x0
+        self.amp = amp
+        self.freq = freq
+        self.y_mid = y_mid
+        n = 500
+        self.xs = [x0 + self.span * i / n for i in range(n + 1)]
+        self.pts = [self._eval(x) for x in self.xs]
+        self.s = [0.0]
+        for i in range(1, n + 1):
+            self.s.append(self.s[-1] + math.hypot(self.pts[i][0] - self.pts[i - 1][0], self.pts[i][1] - self.pts[i - 1][1]))
+        self.total_len = self.s[-1]
+
+    def _eval(self, x: float) -> tuple[float, float]:
+        u = (x - (self.x0 + self.x1) / 2.0) / (self.span / 2.0)
+        return (x, self.y_mid - self.amp * math.sin(self.freq * math.pi * u))
+
+    def _deriv(self, x: float) -> tuple[float, float]:
+        eps = 1e-3
+        xa, ya = self._eval(x - eps)
+        xb, yb = self._eval(x + eps)
+        dx, dy = xb - xa, yb - ya
+        mag = math.hypot(dx, dy)
+        return (dx / mag, dy / mag)
+
+    def x_at_s(self, s_target: float) -> float:
+        lo, hi = 0, len(self.s) - 1
+        while lo + 1 < hi:
+            mid = (lo + hi) // 2
+            if self.s[mid] <= s_target:
+                lo = mid
+            else:
+                hi = mid
+        t = 0.0 if self.s[hi] == self.s[lo] else (s_target - self.s[lo]) / (self.s[hi] - self.s[lo])
+        return self.xs[lo] + t * (self.xs[hi] - self.xs[lo])
+
+    def frame_at_s(self, s_val: float) -> tuple[float, float, float, float, float]:
+        if s_val < 0.0:
+            cx0, cy0 = self._eval(self.x0)
+            tx, ty = self._deriv(self.x0)
+            return cx0 + tx * s_val, cy0 + ty * s_val, tx, ty, math.degrees(math.atan2(ty, tx))
+        if s_val > self.total_len:
+            cx1, cy1 = self._eval(self.x1)
+            tx, ty = self._deriv(self.x1)
+            ds = s_val - self.total_len
+            return cx1 + tx * ds, cy1 + ty * ds, tx, ty, math.degrees(math.atan2(ty, tx))
+        x = self.x_at_s(s_val)
+        cx, cy = self._eval(x)
+        tx, ty = self._deriv(x)
+        return cx, cy, tx, ty, math.degrees(math.atan2(ty, tx))
+
+    def offset_pt(self, s_val: float, n_off: float) -> tuple[float, float]:
+        cx, cy, tx, ty, _ = self.frame_at_s(s_val)
+        return (cx - ty * n_off, cy + tx * n_off)
+
+    def cubic_chain(self, s_start: float, s_end: float, n_off: float, pieces: int = 1, include_move: bool = True, digits: int = 1) -> str:
+        """Emit compact cubic Bezier command(s) matching the offset curve to <0.08px."""
+        cmds: list[str] = []
+        for k in range(pieces):
+            sa = s_start + (s_end - s_start) * k / pieces
+            sb = s_start + (s_end - s_start) * (k + 1) / pieces
+            samples = [self.offset_pt(sa + (sb - sa) * i / 16, n_off) for i in range(17)]
+            c1, c2 = fit_cubic(samples)
+            p0, p3 = samples[0], samples[-1]
+            if k == 0 and include_move:
+                cmds.append(f"M{fmt(p0[0], digits)},{fmt(p0[1], digits)}")
+            cmds.append(
+                f"C{fmt(c1[0], digits)},{fmt(c1[1], digits)} "
+                f"{fmt(c2[0], digits)},{fmt(c2[1], digits)} "
+                f"{fmt(p3[0], digits)},{fmt(p3[1], digits)}"
+            )
+        return "".join(cmds)
+
+    def ribbon_cubic_path(self, s_start: float, s_end: float, half_w: float, pieces: int = 2, digits: int = 1) -> str:
+        top = self.cubic_chain(s_start, s_end, -half_w, pieces=pieces, include_move=True, digits=digits)
+        p_bot_start = self.offset_pt(s_end, half_w)
+        bot = self.cubic_chain(s_end, s_start, half_w, pieces=pieces, include_move=False, digits=digits)
+        return f"{top}L{fmt(p_bot_start[0], digits)},{fmt(p_bot_start[1], digits)}{bot}Z"
+
+    def sprocket_rects_svg(
+        self, s_start: float, s_end: float, count: int, rail_off: float, w: float, h: float, rx: float, skip: set[int]
+    ) -> str:
+        parts = []
+        for i in range(count):
+            if i in skip:
+                continue
+            s_val = s_start + (s_end - s_start) * (i + 0.5) / count
+            _, _, _, _, ang = self.frame_at_s(s_val)
+            for sign in (-1.0, 1.0):
+                px, py = self.offset_pt(s_val, sign * rail_off)
+                parts.append(
+                    f'<rect x="{fmt(-w / 2)}" y="{fmt(-h / 2)}" width="{fmt(w)}" height="{fmt(h)}" rx="{fmt(rx)}" '
+                    f'fill="black" transform="translate({fmt(px)},{fmt(py)}) rotate({fmt(ang)})" />'
+                )
+        return "\n      ".join(parts)
+
+    def sprocket_subpaths(
+        self, indices: list[int], s_start: float, s_end: float, count: int, rail_off: float, w: float, h: float, digits: int = 1
+    ) -> str:
+        """Compact oriented quad subpaths for Android VectorDrawable evenOdd sprocket cutouts."""
+        hw, hh = w / 2.0, h / 2.0
+        parts = []
+        for i in indices:
+            s_val = s_start + (s_end - s_start) * (i + 0.5) / count
+            _, _, tx, ty, _ = self.frame_at_s(s_val)
+            nx, ny = -ty, tx
+            for sign in (-1.0, 1.0):
+                cx, cy = self.offset_pt(s_val, sign * rail_off)
+                corners = [
+                    (cx - hw * tx - hh * nx, cy - hw * ty - hh * ny),
+                    (cx + hw * tx - hh * nx, cy + hw * ty - hh * ny),
+                    (cx + hw * tx + hh * nx, cy + hw * ty + hh * ny),
+                    (cx - hw * tx + hh * nx, cy - hw * ty + hh * ny),
+                ]
+                parts.append(
+                    f"M{fmt(corners[0][0], digits)},{fmt(corners[0][1], digits)}"
+                    + "".join(f"L{fmt(px, digits)},{fmt(py, digits)}" for px, py in corners[1:])
+                    + "Z"
+                )
+        return "".join(parts)
+
+    def max_radius(self, s_start: float, s_end: float, half_w: float) -> float:
+        pts = [self.offset_pt(s_start + (s_end - s_start) * i / 80, sign * half_w) for sign in (-1.0, 1.0) for i in range(81)]
+        return max(math.hypot(px - MASTER_CENTRE, py - MASTER_CENTRE) for px, py in pts)
+
+    def circle_crossing_angle(self, n_off: float, s_lo: float, s_hi: float, radius: float) -> float:
+        """Bisect along offset curve to find screen-clockwise angle (deg) where it crosses r=radius."""
+        def err(s_val: float) -> float:
+            px, py = self.offset_pt(s_val, n_off)
+            return math.hypot(px - MASTER_CENTRE, py - MASTER_CENTRE) - radius
+
+        a, b = s_lo, s_hi
+        ea, eb = err(a), err(b)
+        assert ea * eb <= 0.0, f"Offset {n_off} does not cross r={radius} on [{s_lo}, {s_hi}] ({ea:.2f}, {eb:.2f})"
+        for _ in range(40):
+            m = 0.5 * (a + b)
+            em = err(m)
+            if ea * em <= 0.0:
+                b, eb = m, em
+            else:
+                a, ea = m, em
+        px, py = self.offset_pt(0.5 * (a + b), n_off)
+        return math.degrees(math.atan2(py - MASTER_CENTRE, px - MASTER_CENTRE)) % 360.0
+
+
+# Build canonical Option 3 wavy film-strip paths once (single source of truth for SVG + Android XML).
+WAVE = WaveCurve(x0=46.0, x1=154.0, amp=7.5, freq=0.78, y_mid=100.0)
+WAVE_LEN = WAVE.total_len
+assert WAVE.max_radius(0.0, WAVE_LEN, 22.0 + 1.8) <= 66.2, "Film strip violates dark moat inside r=71 gear wall"
+
+RIBBON_BODY_SVG = WAVE.ribbon_cubic_path(0.0, WAVE_LEN, half_w=22.0, pieces=2, digits=2)
+RIBBON_HALO_SVG = WAVE.ribbon_cubic_path(-18.0, WAVE_LEN + 18.0, half_w=27.5, pieces=2, digits=2)
+TOP_HL_SVG = WAVE.cubic_chain(4.0, WAVE_LEN - 4.0, -20.0, pieces=2, include_move=True, digits=2)
+BOT_HL_SVG = WAVE.cubic_chain(4.0, WAVE_LEN - 4.0, 20.0, pieces=2, include_move=True, digits=2)
+SPROCKETS_SVG = WAVE.sprocket_rects_svg(7.5, WAVE_LEN - 7.5, count=7, rail_off=16.0, w=6.6, h=4.2, rx=1.1, skip={3})
+
+FRAME_1_SVG = WAVE.ribbon_cubic_path(6.5, WAVE_LEN * 0.275, half_w=10.8, pieces=1, digits=2)
+FRAME_2_SVG = WAVE.ribbon_cubic_path(WAVE_LEN * 0.325, WAVE_LEN * 0.675, half_w=11.4, pieces=1, digits=2)
+FRAME_3_SVG = WAVE.ribbon_cubic_path(WAVE_LEN * 0.725, WAVE_LEN - 6.5, half_w=10.8, pieces=1, digits=2)
 
 
 def ring_arc_path(deg_start: float, deg_end: float) -> str:
@@ -200,51 +380,232 @@ def ring_arc_path(deg_start: float, deg_end: float) -> str:
     return f"M{fmt(x0)},{fmt(y0)}A{fmt(RING_RADIUS)},{fmt(RING_RADIUS)} 0 {large},1 {fmt(x1)},{fmt(y1)}"
 
 
-RIGHT_RING_ARC = ring_arc_path(*RIGHT_RING_ANGLES)
-LEFT_RING_ARC = ring_arc_path(*LEFT_RING_ANGLES)
+# Exact inner-ring arc endpoints matching the SVG halo mask (half_w=27.5 + stroke/2=1.5 = 29.0).
+_RING_HALO_W = 29.0
+_TOP_START = WAVE.circle_crossing_angle(-_RING_HALO_W, -18.0, WAVE_LEN * 0.35, RING_RADIUS)
+_TOP_END = WAVE.circle_crossing_angle(-_RING_HALO_W, WAVE_LEN * 0.65, WAVE_LEN + 18.0, RING_RADIUS)
+_BOT_START = WAVE.circle_crossing_angle(_RING_HALO_W, WAVE_LEN * 0.65, WAVE_LEN + 18.0, RING_RADIUS)
+_BOT_END = WAVE.circle_crossing_angle(_RING_HALO_W, -18.0, WAVE_LEN * 0.35, RING_RADIUS)
+TOP_RING_ARC = ring_arc_path(_TOP_START, _TOP_END)
+BOT_RING_ARC = ring_arc_path(_BOT_START, _BOT_END)
+
+
+def _build_vector_film_paths() -> tuple[str, str, str, str, str]:
+    """Build ultra-compact (<650 char) true-transparency evenOdd VectorDrawable film strip paths.
+
+    Splits cleanly into left & right halves along the exact parallel halo contour of the centered
+    compass arrowhead so:
+      - Every <path android:pathData> stays well under Android Lint's 800-char VectorPath limit.
+      - Both full-colour foreground AND Android 13+ monochrome themed icon keep true transparent
+        cutouts for all 12 sprockets, all 3 cinema windows, and a uniform dark halo around the compass.
+    """
+    hw_out = 23.8  # matches SVG body half_w=22.0 + stroke-width 3.6/2
+    hw_f13 = 11.6  # matches SVG frame half_w=10.8 + stroke-width 1.6/2
+    hw_f2 = 12.2   # matches SVG hero center frame half_w=11.4 + stroke-width 1.6/2
+    halo_r = COMPASS_HALO_STROKE / 2.0 + 0.5  # ~3.75px clean visual halo around compass blades
+
+    # Solve exact s where an offset rail intersects a line parallel to the left/right compass blade.
+    # Left blade: (100, 78) -> (86.5, 116); outward normal (-0.942, -0.335).
+    # Right blade: (100, 78) -> (113.5, 116); outward normal (+0.942, -0.335).
+    def s_at_blade(n_off: float, side: float) -> float:
+        # side = -1 for left blade halo, +1 for right blade halo
+        bx, by = 13.5 * side, 38.0
+        blen = math.hypot(bx, by)
+        nx, ny = (by / blen) * side, -(bx / blen) * side  # wait: outward normal of blade
+        # Verify outward: left blade (side=-1): dx=-13.5, dy=38 -> outward left is (-38, -13.5)/blen
+        nx, ny = (side * 38.0 / blen), (-13.5 / blen)
+        # Line passes through (100, 78) + halo_r * (nx, ny) with direction (bx, by)
+        lx0, ly0 = 100.0 + halo_r * nx, 78.0 + halo_r * ny
+
+        def signed_dist(s_val: float) -> float:
+            px, py = WAVE.offset_pt(s_val, n_off)
+            return (px - lx0) * nx + (py - ly0) * ny
+
+        lo, hi = WAVE_LEN * 0.25, WAVE_LEN * 0.75
+        elo, ehi = signed_dist(lo), signed_dist(hi)
+        for _ in range(36):
+            mid = 0.5 * (lo + hi)
+            emid = signed_dist(mid)
+            if elo * emid <= 0.0:
+                hi, ehi = mid, emid
+            else:
+                lo, elo = mid, emid
+        return 0.5 * (lo + hi)
+
+    s_top_out_l = s_at_blade(-hw_out, -1.0)
+    s_top_in_l = s_at_blade(-hw_f2, -1.0)
+    s_top_out_r = s_at_blade(-hw_out, +1.0)
+    s_top_in_r = s_at_blade(-hw_f2, +1.0)
+
+    # Left wing sits over the trough (y_bot_outer ~ 128 at x=86.5), so the bottom rail flows unbroken
+    # under the left wing & chevron notch, then terminates cleanly at the inner right-wing halo (~x=109.5)
+    # where the rising wave meets (113.5, 116). The right half starts cleanly on the far side (~x=117.5)!
+    s_f2_l = WAVE_LEN * 0.325
+    s_f2_r = WAVE_LEN * 0.675
+    s_bot_l_end = WAVE_LEN * 0.555   # cleanly stops right before the compass right-wing halo
+    s_bot_r_start = WAVE_LEN * 0.658  # cleanly resumes right after the compass right-wing halo
+
+    p_f2_tl_r = WAVE.offset_pt(s_top_in_l, -hw_f2)
+    p_f2_tl_l = WAVE.offset_pt(s_f2_l, -hw_f2)
+    p_f2_bl_l = WAVE.offset_pt(s_f2_l, hw_f2)
+    p_bot_l_out = WAVE.offset_pt(s_bot_l_end, hw_out)
+    left_outer = (
+        WAVE.cubic_chain(0.0, s_top_out_l, -hw_out, pieces=1, include_move=True, digits=1)
+        + f"L{fmt(p_f2_tl_r[0], 1)},{fmt(p_f2_tl_r[1], 1)}"
+        + WAVE.cubic_chain(s_top_in_l, s_f2_l, -hw_f2, pieces=1, include_move=False, digits=1)
+        + f"L{fmt(p_f2_bl_l[0], 1)},{fmt(p_f2_bl_l[1], 1)}"
+        + "L83.4,118.4Q86.2,121.0 89.2,119.4L100.0,113.8L109.2,118.5"
+        + f"L{fmt(p_bot_l_out[0], 1)},{fmt(p_bot_l_out[1], 1)}"
+        + WAVE.cubic_chain(s_bot_l_end, 0.0, hw_out, pieces=1, include_move=False, digits=1)
+        + "Z"
+    )
+    left_f1 = WAVE.ribbon_cubic_path(6.5, WAVE_LEN * 0.275, half_w=hw_f13, pieces=1, digits=1)
+    left_sprockets = WAVE.sprocket_subpaths([0, 1, 2], 7.5, WAVE_LEN - 7.5, count=7, rail_off=16.0, w=6.6, h=4.2, digits=1)
+    left_film = left_outer + left_f1 + left_sprockets
+
+    p_bot_r_end = WAVE.offset_pt(WAVE_LEN, hw_out)
+    p_f2_br_r = WAVE.offset_pt(s_f2_r, hw_f2)
+    p_f2_tr_r = WAVE.offset_pt(s_f2_r, -hw_f2)
+    right_outer = (
+        WAVE.cubic_chain(s_top_out_r, WAVE_LEN, -hw_out, pieces=1, include_move=True, digits=1)
+        + f"L{fmt(p_bot_r_end[0], 1)},{fmt(p_bot_r_end[1], 1)}"
+        + WAVE.cubic_chain(WAVE_LEN, s_bot_r_start, hw_out, pieces=1, include_move=False, digits=1)
+        + f"L{fmt(p_f2_br_r[0], 1)},{fmt(p_f2_br_r[1], 1)}"
+        + f"L{fmt(p_f2_tr_r[0], 1)},{fmt(p_f2_tr_r[1], 1)}"
+        + WAVE.cubic_chain(s_f2_r, s_top_in_r, -hw_f2, pieces=1, include_move=False, digits=1)
+        + "Z"
+    )
+    right_f3 = WAVE.ribbon_cubic_path(WAVE_LEN * 0.725, WAVE_LEN - 6.5, half_w=hw_f13, pieces=1, digits=1)
+    right_sprockets = WAVE.sprocket_subpaths([4, 5, 6], 7.5, WAVE_LEN - 7.5, count=7, rail_off=16.0, w=6.6, h=4.2, digits=1)
+    right_film = right_outer + right_f3 + right_sprockets
+
+    # Crisp edge highlight strokes (skipping top tip & right-wing bottom break cleanly)
+    hl_top_l = WAVE.cubic_chain(4.0, s_top_out_l - 1.5, -20.0, pieces=1, include_move=True, digits=1)
+    hl_top_r = WAVE.cubic_chain(s_top_out_r + 1.5, WAVE_LEN - 4.0, -20.0, pieces=1, include_move=True, digits=1)
+    hl_bot = (
+        WAVE.cubic_chain(4.0, s_bot_l_end - 1.5, 20.0, pieces=1, include_move=True, digits=1)
+        + WAVE.cubic_chain(s_bot_r_start + 1.5, WAVE_LEN - 4.0, 20.0, pieces=1, include_move=True, digits=1)
+    )
+
+    for label, path in (
+        ("LEFT_FILM_VECTOR", left_film),
+        ("RIGHT_FILM_VECTOR", right_film),
+        ("HL_TOP_L_VECTOR", hl_top_l),
+        ("HL_TOP_R_VECTOR", hl_top_r),
+        ("HL_BOT_VECTOR", hl_bot),
+    ):
+        assert len(path) < 750, f"{label} length {len(path)} approaches Android Lint 800-char VectorPath cap"
+
+    return left_film, right_film, hl_top_l, hl_top_r, hl_bot
+
+
+LEFT_FILM_VECTOR, RIGHT_FILM_VECTOR, HL_TOP_L_VECTOR, HL_TOP_R_VECTOR, HL_BOT_VECTOR = _build_vector_film_paths()
 
 
 # ---- SVG & Android VectorDrawable generation ----------------------------------------------
 
 
-def master_svg(palette: dict[str, str], monochrome: bool = False) -> str:
-    primary = "#000000" if monochrome else palette["tn_logo"]
-    highlights = (
+def _mark_svg_defs(prefix: str) -> str:
+    return (
+        f'    <mask id="{prefix}-ring" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">\n'
+        '      <rect x="0" y="0" width="200" height="200" fill="white" />\n'
+        f'      <path d="{RIBBON_HALO_SVG}" fill="black" stroke="black" stroke-width="3" stroke-linejoin="round" />\n'
+        "    </mask>\n"
+        f'    <mask id="{prefix}-strip" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">\n'
+        '      <rect x="0" y="0" width="200" height="200" fill="white" />\n'
+        f"      {SPROCKETS_SVG}\n"
+        f'      <path d="{FRAME_1_SVG}" fill="black" stroke="black" stroke-width="1.6" stroke-linejoin="round" />\n'
+        f'      <path d="{FRAME_2_SVG}" fill="black" stroke="black" stroke-width="1.6" stroke-linejoin="round" />\n'
+        f'      <path d="{FRAME_3_SVG}" fill="black" stroke="black" stroke-width="1.6" stroke-linejoin="round" />\n'
+        f'      <path d="{COMPASS_OUTLINE}" fill="black" stroke="black" stroke-width="{fmt(COMPASS_HALO_STROKE)}" stroke-linejoin="round" />\n'
+        "    </mask>\n"
+    )
+
+
+def _mark_svg_body(prefix: str, primary: str, monochrome: bool = False, indent: str = "  ") -> str:
+    strip_highlights = (
         ""
         if monochrome
         else (
-            f'  <path d="{HOOK_HIGHLIGHT}" fill="#FFFFFF" opacity="0.55" />\n'
-            f'  <path d="{ARROW_FACET}" fill="#FFFFFF" opacity="0.55" />\n'
+            f'{indent}  <path d="{TOP_HL_SVG}" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" opacity="0.55" />\n'
+            f'{indent}  <path d="{BOT_HL_SVG}" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" opacity="0.55" />\n'
         )
     )
+    compass_highlight = (
+        ""
+        if monochrome
+        else f'{indent}<path d="{COMPASS_FACET}" fill="#FFFFFF" opacity="0.55" />\n'
+    )
+    return (
+        f'{indent}<path d="{GEAR_PATH}" fill="none" stroke="{primary}" stroke-width="{fmt(RING_STROKE)}" stroke-linejoin="round" />\n'
+        f'{indent}<circle cx="100" cy="100" r="{fmt(RING_RADIUS)}" fill="none" stroke="{primary}" stroke-width="{fmt(RING_STROKE)}" mask="url(#{prefix}-ring)" />\n'
+        f'{indent}<g mask="url(#{prefix}-strip)">\n'
+        f'{indent}  <path d="{RIBBON_BODY_SVG}" fill="{primary}" stroke="{primary}" stroke-width="3.6" stroke-linejoin="round" />\n'
+        f"{strip_highlights}"
+        f"{indent}</g>\n"
+        f'{indent}<path d="{COMPASS_OUTLINE}" fill="{primary}" stroke="{primary}" stroke-width="1.8" stroke-linejoin="round" />\n'
+        f"{compass_highlight}"
+    )
+
+
+def master_svg(palette: dict[str, str], monochrome: bool = False) -> str:
+    primary = "#000000" if monochrome else palette["tn_logo"]
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f"<!-- {NOTE} -->\n"
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Northern Reel — master mark">\n'
         "  <title>Northern Reel — master mark</title>\n"
         "  <desc>TinkerNorth gear-framed Northern Reel mark: canonical eight-tooth flared rounded gear and inner ring, "
-        "halo-cut by a sculptural geometric question mark with a faceted north-arrowhead dot.</desc>\n"
+        "with a flowing wavy 35mm film strip framing a faceted TinkerNorth north-compass arrowhead in its center window.</desc>\n"
         "  <defs>\n"
-        '    <mask id="northern-reel-master" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">\n'
-        '      <rect x="0" y="0" width="200" height="200" fill="white" />\n'
-        f'      <path d="{HOOK_PATH}" fill="black" stroke="black" stroke-width="{fmt(MASK_HALO_STROKE)}" stroke-linejoin="round" />\n'
-        f'      <path d="{ARROW_OUTLINE}" fill="black" stroke="black" stroke-width="{fmt(MASK_HALO_STROKE)}" stroke-linejoin="round" />\n'
-        "    </mask>\n"
+        f"{_mark_svg_defs('northern-reel-master')}"
         "  </defs>\n"
-        '  <g mask="url(#northern-reel-master)">\n'
-        f'    <path d="{GEAR_PATH}" fill="none" stroke="{primary}" stroke-width="{fmt(RING_STROKE)}" stroke-linejoin="round" />\n'
-        f'    <circle cx="100" cy="100" r="{fmt(RING_RADIUS)}" fill="none" stroke="{primary}" stroke-width="{fmt(RING_STROKE)}" />\n'
-        "  </g>\n"
-        f'  <path d="{HOOK_PATH}" fill="{primary}" />\n'
-        f'  <path d="{ARROW_OUTLINE}" fill="{primary}" stroke="{primary}" stroke-width="2" stroke-linejoin="round" />\n'
-        f"{highlights}"
+        f"{_mark_svg_body('northern-reel-master', primary, monochrome=monochrome)}"
+        "</svg>\n"
+    )
+
+
+def vector_mirror_svg(palette: dict[str, str], monochrome: bool = False) -> str:
+    """Render the exact Android VectorDrawable paths as SVG for visual pixel verification."""
+    primary = "#000000" if monochrome else palette["tn_logo"]
+    highlight = palette["tn_logo_highlight"]
+    hl_elems = (
+        ""
+        if monochrome
+        else (
+            f'  <path d="{HL_TOP_L_VECTOR}" fill="none" stroke="{highlight}" stroke-width="1.9" stroke-linecap="round" />\n'
+            f'  <path d="{HL_TOP_R_VECTOR}" fill="none" stroke="{highlight}" stroke-width="1.9" stroke-linecap="round" />\n'
+            f'  <path d="{HL_BOT_VECTOR}" fill="none" stroke="{highlight}" stroke-width="1.9" stroke-linecap="round" />\n'
+            f'  <path d="{COMPASS_FACET}" fill="{highlight}" />\n'
+        )
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">\n'
+        f'  <path d="{GEAR_PATH}" fill="none" stroke="{primary}" stroke-width="{fmt(RING_STROKE)}" stroke-linejoin="round" />\n'
+        f'  <path d="{TOP_RING_ARC}" fill="none" stroke="{primary}" stroke-width="{fmt(RING_STROKE)}" stroke-linecap="butt" />\n'
+        f'  <path d="{BOT_RING_ARC}" fill="none" stroke="{primary}" stroke-width="{fmt(RING_STROKE)}" stroke-linecap="butt" />\n'
+        f'  <path d="{LEFT_FILM_VECTOR}" fill="{primary}" fill-rule="evenodd" />\n'
+        f'  <path d="{RIGHT_FILM_VECTOR}" fill="{primary}" fill-rule="evenodd" />\n'
+        f'  <path d="{COMPASS_OUTLINE}" fill="{primary}" stroke="{primary}" stroke-width="1.8" stroke-linejoin="round" />\n'
+        f"{hl_elems}"
         "</svg>\n"
     )
 
 
 def launcher_xml() -> dict[str, str]:
     assert ADAPTIVE_MARK_SPAN <= ADAPTIVE_SAFE_DIAMETER, "mark exceeds Android adaptive icon safe circle"
-    assert len(GEAR_PATH) < 800, f"GEAR_PATH length {len(GEAR_PATH)} would trigger Android Lint VectorPath"
+    for name, path in (
+        ("GEAR_PATH", GEAR_PATH),
+        ("TOP_RING_ARC", TOP_RING_ARC),
+        ("BOT_RING_ARC", BOT_RING_ARC),
+        ("LEFT_FILM_VECTOR", LEFT_FILM_VECTOR),
+        ("RIGHT_FILM_VECTOR", RIGHT_FILM_VECTOR),
+        ("COMPASS_OUTLINE", COMPASS_OUTLINE),
+        ("COMPASS_FACET", COMPASS_FACET),
+    ):
+        assert len(path) < 800, f"{name} length {len(path)} would trigger Android Lint VectorPath"
+
     scale = ADAPTIVE_MARK_SPAN / GEAR_VISUAL_SPAN
     offset = (ADAPTIVE_CANVAS / 2.0) - MASTER_CENTRE * scale
 
@@ -264,11 +625,23 @@ def launcher_xml() -> dict[str, str]:
             if highlight is None
             else (
                 "        <path\n"
-                f'            android:fillColor="{highlight}"\n'
-                f'            android:pathData="{HOOK_HIGHLIGHT}" />\n'
+                f'            android:pathData="{HL_TOP_L_VECTOR}"\n'
+                f'            android:strokeColor="{highlight}"\n'
+                '            android:strokeLineCap="round"\n'
+                '            android:strokeWidth="1.9" />\n'
+                "        <path\n"
+                f'            android:pathData="{HL_TOP_R_VECTOR}"\n'
+                f'            android:strokeColor="{highlight}"\n'
+                '            android:strokeLineCap="round"\n'
+                '            android:strokeWidth="1.9" />\n'
+                "        <path\n"
+                f'            android:pathData="{HL_BOT_VECTOR}"\n'
+                f'            android:strokeColor="{highlight}"\n'
+                '            android:strokeLineCap="round"\n'
+                '            android:strokeWidth="1.9" />\n'
                 "        <path\n"
                 f'            android:fillColor="{highlight}"\n'
-                f'            android:pathData="{ARROW_FACET}" />\n'
+                f'            android:pathData="{COMPASS_FACET}" />\n'
             )
         )
         return (
@@ -290,41 +663,46 @@ def launcher_xml() -> dict[str, str]:
             '            android:strokeLineJoin="round"\n'
             f'            android:strokeWidth="{fmt(RING_STROKE)}" />\n'
             "        <path\n"
-            f'            android:pathData="{RIGHT_RING_ARC}"\n'
+            f'            android:pathData="{TOP_RING_ARC}"\n'
             f'            android:strokeColor="{primary}"\n'
             '            android:strokeLineCap="butt"\n'
             f'            android:strokeWidth="{fmt(RING_STROKE)}" />\n'
             "        <path\n"
-            f'            android:pathData="{LEFT_RING_ARC}"\n'
+            f'            android:pathData="{BOT_RING_ARC}"\n'
             f'            android:strokeColor="{primary}"\n'
             '            android:strokeLineCap="butt"\n'
             f'            android:strokeWidth="{fmt(RING_STROKE)}" />\n'
             "        <path\n"
             f'            android:fillColor="{primary}"\n'
-            f'            android:pathData="{HOOK_PATH}" />\n'
+            '            android:fillType="evenOdd"\n'
+            f'            android:pathData="{LEFT_FILM_VECTOR}" />\n'
             "        <path\n"
             f'            android:fillColor="{primary}"\n'
-            f'            android:pathData="{ARROW_OUTLINE}"\n'
+            '            android:fillType="evenOdd"\n'
+            f'            android:pathData="{RIGHT_FILM_VECTOR}" />\n'
+            "        <path\n"
+            f'            android:fillColor="{primary}"\n'
+            f'            android:pathData="{COMPASS_OUTLINE}"\n'
             f'            android:strokeColor="{primary}"\n'
             '            android:strokeLineJoin="round"\n'
-            '            android:strokeWidth="2" />\n'
+            '            android:strokeWidth="1.8" />\n'
             f"{highlight_paths}"
             "    </group>\n"
             "</vector>\n"
         )
 
     foreground = vector_doc(
-        "     The Northern Reel master mark on the adaptive icon's 108dp canvas: canonical TinkerNorth /\n"
+        "     The Northern Reel master mark on the adaptive icon's 108dp canvas: intact TinkerNorth /\n"
         "     Dish / Satellite flared rounded gear and halo-split inner ring in @color/tn_logo\n"
-        "     (#8FCFE3), sculptural geometric question mark with faceted north-arrowhead dot and\n"
+        "     (#8FCFE3), flowing wavy 35mm film strip with centered faceted north-compass arrowhead and\n"
         "     @color/tn_logo_highlight (#CCE9F2). The gear spans 61.5dp inside Android's 66dp safe\n"
         "     zone. Theme.App.Starting renders this layer directly on the splash screen.",
         "@color/tn_logo",
         "@color/tn_logo_highlight",
     )
     monochrome = vector_doc(
-        "     The themed icon layer (Android 13+): the same canonical mark in opaque black only.\n"
-        "     The system keeps its silhouette and tints it with the user's wallpaper accent.",
+        "     The themed icon layer (Android 13+): the same canonical mark in opaque black only with\n"
+        "     true transparent sprocket and frame cutouts so wallpaper accent tinting stays crisp.",
         "#FF000000",
         None,
     )
@@ -519,23 +897,12 @@ def render_banner(
         f'      <stop offset="58%" stop-color="{palette["signal_cyan_500"]}" stop-opacity="0.06" />\n'
         f'      <stop offset="100%" stop-color="{palette["navy_900"]}" stop-opacity="0" />\n'
         "    </radialGradient>\n"
-        '    <mask id="northern-reel-bmask" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">\n'
-        '      <rect x="0" y="0" width="200" height="200" fill="white" />\n'
-        f'      <path d="{HOOK_PATH}" fill="black" stroke="black" stroke-width="{fmt(MASK_HALO_STROKE)}" stroke-linejoin="round" />\n'
-        f'      <path d="{ARROW_OUTLINE}" fill="black" stroke="black" stroke-width="{fmt(MASK_HALO_STROKE)}" stroke-linejoin="round" />\n'
-        "    </mask>\n"
+        f"{_mark_svg_defs('northern-reel-banner')}"
         "  </defs>\n"
         f'  <rect width="{width}" height="{height}" fill="url(#bg)" />\n'
         f'  <rect width="{width}" height="{height}" fill="url(#glow)" />\n'
         f'  <g transform="translate({mark_tx:.3f}, {mark_ty:.3f}) scale({mark_scale:.5f})">\n'
-        '    <g mask="url(#northern-reel-bmask)">\n'
-        f'      <path d="{GEAR_PATH}" fill="none" stroke="{palette["tn_logo"]}" stroke-width="{fmt(RING_STROKE)}" stroke-linejoin="round" />\n'
-        f'      <circle cx="100" cy="100" r="{fmt(RING_RADIUS)}" fill="none" stroke="{palette["tn_logo"]}" stroke-width="{fmt(RING_STROKE)}" />\n'
-        "    </g>\n"
-        f'    <path d="{HOOK_PATH}" fill="{palette["tn_logo"]}" />\n'
-        f'    <path d="{ARROW_OUTLINE}" fill="{palette["tn_logo"]}" stroke="{palette["tn_logo"]}" stroke-width="2" stroke-linejoin="round" />\n'
-        f'    <path d="{HOOK_HIGHLIGHT}" fill="#FFFFFF" opacity="0.55" />\n'
-        f'    <path d="{ARROW_FACET}" fill="#FFFFFF" opacity="0.55" />\n'
+        f"{_mark_svg_body('northern-reel-banner', palette['tn_logo'], monochrome=False, indent='    ')}"
         "  </g>\n"
         "</svg>\n",
         encoding="utf-8",
@@ -586,6 +953,53 @@ def render_previews(
         ]
     )
     verify_png(full_path, (side, side), expect_alpha=False)
+
+    # Also render direct Android VectorDrawable mirrors (foreground & monochrome) so visual drift is impossible.
+    vec_fg_svg = tmp / "vector_fg_mirror.svg"
+    vec_fg_svg.write_text(vector_mirror_svg(palette, monochrome=False), encoding="utf-8")
+    vec_fg_png = tmp / "preview_vec_fg.png"
+    render_svg_mark(rsvg, vec_fg_svg, gear_px, vec_fg_png)
+    vec_full_path = directory / "vector_drawable_fg_432.png"
+    run(
+        [
+            magick,
+            "-size",
+            f"{side}x{side}",
+            f"xc:{palette['navy_900']}",
+            str(vec_fg_png),
+            "-gravity",
+            "center",
+            "-composite",
+            "-alpha",
+            "off",
+            "-strip",
+            f"PNG24:{vec_full_path}",
+        ]
+    )
+    verify_png(vec_full_path, (side, side), expect_alpha=False)
+
+    vec_mono_svg = tmp / "vector_mono_mirror.svg"
+    vec_mono_svg.write_text(vector_mirror_svg(palette, monochrome=True), encoding="utf-8")
+    vec_mono_png = tmp / "preview_vec_mono.png"
+    render_svg_mark(rsvg, vec_mono_svg, gear_px, vec_mono_png)
+    vec_mono_path = directory / "vector_drawable_mono_432.png"
+    run(
+        [
+            magick,
+            "-size",
+            f"{side}x{side}",
+            "xc:#FFFFFF",
+            str(vec_mono_png),
+            "-gravity",
+            "center",
+            "-composite",
+            "-alpha",
+            "off",
+            "-strip",
+            f"PNG24:{vec_mono_path}",
+        ]
+    )
+    verify_png(vec_mono_path, (side, side), expect_alpha=False)
 
     shown = round(72 * scale)
     round_path = directory / "adaptive_icon_round_mask.png"

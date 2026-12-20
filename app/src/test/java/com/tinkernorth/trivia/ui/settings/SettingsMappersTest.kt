@@ -23,7 +23,7 @@ class SettingsMappersTest {
 
     @Test
     fun `the default server is marked as the default`() {
-        assertEquals("https://trivia.tinkernorth.com (default)", serverLineOf(DEFAULT_SERVER).text())
+        assertEquals("https://northern-reel.tinkernorth.com (default)", serverLineOf(DEFAULT_SERVER).text())
     }
 
     @Test
@@ -35,7 +35,7 @@ class SettingsMappersTest {
 
     @Test
     fun `the way back to the default server names it the short way`() {
-        assertEquals("Use the default server (trivia.tinkernorth.com)", useDefaultServerLine().text())
+        assertEquals("Use the default server (northern-reel.tinkernorth.com)", useDefaultServerLine().text())
     }
 
     @Test

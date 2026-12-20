@@ -11,7 +11,7 @@
 
     <!-- O que uma gorjeta paga: um título e depois um parágrafo por motivo, que começa dizendo qual é. -->
     <string name="donate_why_title">O que o seu apoio paga</string>
-    <string name="donate_why_hosting">Hospedagem. trivia.tinkernorth.com entrega cada pergunta, imagem e música, e tinkernorth.com hospeda o resto. AWS não é grátis, mesmo na nossa escala de tráfego.</string>
+    <string name="donate_why_hosting">Hospedagem. northern-reel.tinkernorth.com entrega cada pergunta, imagem e música, e tinkernorth.com hospeda o resto. AWS não é grátis, mesmo na nossa escala de tráfego.</string>
     <string name="donate_why_play">Taxa de desenvolvedor do Google Play. Uma taxa única de US$ 25 mais o tempo necessário para manter o anúncio do app em conformidade com cada nova rodada de políticas.</string>
     <string name="donate_why_time">Tempo. Resposta honesta: a maior parte dele. O Northern Reel é um projeto de noites e fins de semana. Seu apoio me permite dizer “sim” a trabalhar nele em vez de pegar consultoria extra.</string>
     <!-- O lembrete de apoio (view_donate_pill.xml) no menu principal: o título acima do pedido

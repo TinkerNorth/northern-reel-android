@@ -24,10 +24,10 @@
     <string name="qr_no_browser">There\'s no browser on this device. Scan the code with your phone to open the page.</string>
 
     <!-- Web addresses the app shows. Not translated: each page lives at one address. -->
-    <string name="url_privacy_policy" translatable="false">https://trivia.tinkernorth.com/privacy/</string>
-    <string name="url_source_code" translatable="false">https://github.com/TinkerNorth/trivia-android</string>
+    <string name="url_privacy_policy" translatable="false">https://northern-reel.tinkernorth.com/privacy/</string>
+    <string name="url_source_code" translatable="false">https://github.com/TinkerNorth/northern-reel-android</string>
     <!-- The newest release's page, which a TV shows as a QR code when an update is out. -->
-    <string name="url_latest_release" translatable="false">https://github.com/TinkerNorth/trivia-android/releases/latest</string>
+    <string name="url_latest_release" translatable="false">https://github.com/TinkerNorth/northern-reel-android/releases/latest</string>
     <string name="url_cc_by_4" translatable="false">https://creativecommons.org/licenses/by/4.0/</string>
     <string name="url_apache_2" translatable="false">https://www.apache.org/licenses/LICENSE-2.0</string>
 

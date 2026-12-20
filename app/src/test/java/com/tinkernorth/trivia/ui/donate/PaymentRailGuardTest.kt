@@ -51,8 +51,8 @@ class PaymentRailGuardTest {
     @Test
     fun `the rule lets the app's own addresses and Google Play's through`() {
         listOf(
-            "https://trivia.tinkernorth.com/privacy/",
-            "https://github.com/TinkerNorth/trivia-android",
+            "https://northern-reel.tinkernorth.com/privacy/",
+            "https://github.com/TinkerNorth/northern-reel-android",
             "https://play.google.com/store/account/subscriptions?sku=supporter_monthly",
             "tinkernorth.com hosts the rest",
         ).forEach { assertFalse(it, namesAnotherWayToPay(it)) }

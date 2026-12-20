@@ -24,7 +24,7 @@ screens they show change.
   tip screen.
 - **Publicity-safe open-source artwork only.** Store screenshots use
   verified CC0 / Public domain / CC BY Wikimedia Commons nature and object
-  photography from `trivia.tinkernorth.com`, Lucide corner emblems, SIL
+  photography from `northern-reel.tinkernorth.com`, Lucide corner emblems, SIL
   OFL fonts, and Orbit (the original fictional projector vector in
   `api/sample/v1/packs/space.json`) for the Mystery Star reveal. No real
   celebrity faces appear in store marketing screenshots.
@@ -51,14 +51,14 @@ TV, `1920x1080`:
 
 | # | File | Screen | State | What it sells |
 |---|---|---|---|---|
-| 1 | `01_home.png` | Home | *Start trivia* focused, 3 live photographic pack covers from `trivia.tinkernorth.com` | Calm Northern Reel TV home with real movie-night packs |
+| 1 | `01_home.png` | Home | *Start trivia* focused, 3 live photographic pack covers from `northern-reel.tinkernorth.com` | Calm Northern Reel TV home with real movie-night packs |
 | 2 | `02_show_setup.png` | Show Setup | Duration chips, pack shelf, pre-show & theme toggles | One-screen session planning before movie night |
 | 3 | `03_halloween_question.png` | Player | *Halloween movie night* multiple-choice question with photo medallion, Lucide emblems, Cinzel typography, countdown bar | Full themed movie-night presentation |
 | 4 | `04_christmas_answer.png` | Player | *Christmas movie night* answer reveal with warm bokeh photo backdrop, green highlight, and Fun Fact card | Answer reveal, custom typography, and Fun Fact |
 | 5 | `05_mystery_star_reveal.png` | Player | *Sample: space explorers* Mystery Star reveal featuring Orbit (original vector mascot) | Mystery Star round in a third pack theme, publicity-safe |
 | 6 | `06_mixed_up_title.png` | Player | *Halloween movie night* Mixed-Up Title letter tiles on moonlit spotlight backdrop | Round variety beyond multiple choice |
-| 7 | `07_connections.png` | Connections | Jellyfin, Plex, Emby, Kodi, Stremio, Local/USB & NAS, and `trivia.tinkernorth.com` | Optional automatic movie-night handoff |
-| 8 | `08_settings.png` | Settings | Two-pane TV Settings with `https://trivia.tinkernorth.com (default)` | Server, playback, pre-show, 4K/HDR, and privacy controls |
+| 7 | `07_connections.png` | Connections | Jellyfin, Plex, Emby, Kodi, Stremio, Local/USB & NAS, and `northern-reel.tinkernorth.com` | Optional automatic movie-night handoff |
+| 8 | `08_settings.png` | Settings | Two-pane TV Settings with `https://northern-reel.tinkernorth.com (default)` | Server, playback, pre-show, 4K/HDR, and privacy controls |
 
 Phone listing slot (`phoneScreenshots/`, required by Play Console even for
 TV-only apps), `1920x1080` 16:9:
@@ -73,7 +73,7 @@ TV-only apps), `1920x1080` 16:9:
 ## Icon, feature graphic and TV banner
 
 `scripts/render_brand_assets.py` draws them from the canonical
-TinkerNorth / Dish gear-framed Northern Reel master mark, alongside the
+TinkerNorth wavy film-strip + compass Northern Reel master mark, alongside the
 launcher icon and in-app 320x180 TV banner:
 
 | File | Size | Notes |

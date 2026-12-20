@@ -4,7 +4,7 @@
 package com.tinkernorth.trivia.core.net
 
 /** The server the app uses until the host picks another. */
-const val DEFAULT_SERVER_ADDRESS = "https://trivia.tinkernorth.com"
+const val DEFAULT_SERVER_ADDRESS = "https://northern-reel.tinkernorth.com"
 
 /** A server address the host typed, read the way docs/api.md ("The server address") describes. */
 sealed interface ServerAddress {
