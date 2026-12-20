@@ -18,6 +18,7 @@ import com.tinkernorth.trivia.R
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.pow
 
 /**
  * The music on Media3's ExoPlayer, through its stable API only. One player exists while a player
@@ -42,6 +43,7 @@ class ExoMusicGateway
         private var player: ExoPlayer? = null
         private var applied: MusicState? = null
         private var bundledTrack: Uri? = null
+        private var fadeRunnable: Runnable? = null
 
         private val listener =
             object : Player.Listener {
@@ -73,6 +75,10 @@ class ExoMusicGateway
         override fun restart() = update(MusicState::restarted)
 
         override fun stop() = update(MusicState::stopped)
+
+        override fun fadeOutAndStop(durationMs: Long) {
+            main.post { startFadeOutOnMain(durationMs) }
+        }
 
         override fun setFocusLossListener(listener: (() -> Unit)?) {
             synchronized(lock) { focusLossListener = listener }
@@ -109,11 +115,16 @@ class ExoMusicGateway
 
         override fun detach() {
             if (!screens.stopped()) return
+            val wasFading = cancelFadeOnMain()
             val released = player ?: return
             val stoodAt = released.currentPosition
             synchronized(lock) {
-                // A restart or a new track still on its way to the player starts from the top, not here.
-                if (applied?.fromTheTop == wanted.fromTheTop) wanted = wanted.releasedAt(stoodAt)
+                if (wasFading) {
+                    wanted = wanted.stopped()
+                } else if (applied?.fromTheTop == wanted.fromTheTop) {
+                    // A restart or a new track still on its way to the player starts from the top, not here.
+                    wanted = wanted.releasedAt(stoodAt)
+                }
             }
             released.removeListener(listener)
             released.release()
@@ -126,10 +137,55 @@ class ExoMusicGateway
             main.post(::converge)
         }
 
+        private fun startFadeOutOnMain(durationMs: Long) {
+            cancelFadeOnMain()
+            val current = player
+            if (current == null || !current.playWhenReady || current.volume <= 0f || durationMs <= 0L) {
+                stop()
+                return
+            }
+            val startVolume = current.volume
+            val stepMs = (durationMs / FADE_STEPS).coerceAtLeast(1L)
+            var step = 0
+            val runner =
+                object : Runnable {
+                    override fun run() {
+                        if (fadeRunnable !== this) return
+                        val active = player
+                        if (active == null) {
+                            fadeRunnable = null
+                            return
+                        }
+                        step += 1
+                        if (step >= FADE_STEPS) {
+                            fadeRunnable = null
+                            active.playWhenReady = false
+                            active.volume = 0f
+                            synchronized(lock) { wanted = wanted.stopped() }
+                            converge()
+                        } else {
+                            active.volume = exponentialFadeVolume(startVolume, step, FADE_STEPS)
+                            main.postDelayed(this, stepMs)
+                        }
+                    }
+                }
+            fadeRunnable = runner
+            main.postDelayed(runner, stepMs)
+        }
+
+        private fun cancelFadeOnMain(): Boolean {
+            val active = fadeRunnable ?: return false
+            main.removeCallbacks(active)
+            fadeRunnable = null
+            return true
+        }
+
         private fun converge() {
+            cancelFadeOnMain()
             val current = player ?: return
             val target = synchronized(lock) { wanted }
             val last = applied
+            if (!target.audible) current.playWhenReady = false
             if (last == null || last.fromTheTop != target.fromTheTop) {
                 current.setMediaItem(MediaItem.fromUri(uriOf(target.track)), target.positionMs)
                 current.prepare()
@@ -156,3 +212,24 @@ internal fun bundledTrackUri(context: Context): Uri =
         .appendPath(context.resources.getResourceTypeName(R.raw.sneaky_snitch_loop))
         .appendPath(context.resources.getResourceEntryName(R.raw.sneaky_snitch_loop))
         .build()
+
+/**
+ * Smooth exponential volume curve for fading [startVolume] down to silence over [totalSteps] ticks
+ * (about -40 dB dynamic range before endpoint normalization to zero).
+ */
+internal fun exponentialFadeVolume(
+    startVolume: Float,
+    step: Int,
+    totalSteps: Int,
+): Float {
+    val clampedStart = startVolume.coerceIn(0f, 1f)
+    if (clampedStart <= 0f || totalSteps <= 0 || step >= totalSteps) return 0f
+    if (step <= 0) return clampedStart
+    val progress = step.toFloat() / totalSteps.toFloat()
+    val raw = FADE_FLOOR_RATIO.pow(progress)
+    val normalized = (raw - FADE_FLOOR_RATIO) / (1f - FADE_FLOOR_RATIO)
+    return (clampedStart * normalized).coerceIn(0f, 1f)
+}
+
+private const val FADE_STEPS = 25
+private const val FADE_FLOOR_RATIO = 0.01f

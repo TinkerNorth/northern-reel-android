@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -43,6 +44,71 @@ internal fun <A : Activity> ActivityScenario<A>.awaitScreen(
         SystemClock.sleep(POLL_MS)
     }
     fail("timed out waiting for $what")
+}
+
+/** Collects every text and content-description label currently exposed in the active window. */
+internal fun windowLabels(): List<String> {
+    val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow ?: return emptyList()
+    return buildList { collectNodeLabels(root, this) }
+}
+
+/** Waits until the active window's accessibility labels satisfy [condition]. */
+internal fun awaitWindowLabels(
+    what: String,
+    condition: (List<String>) -> Boolean,
+): List<String> {
+    val deadline = SystemClock.uptimeMillis() + AWAIT_MS
+    var last = emptyList<String>()
+    while (SystemClock.uptimeMillis() < deadline) {
+        last = windowLabels()
+        if (condition(last)) return last
+        SystemClock.sleep(POLL_MS)
+    }
+    fail("timed out waiting for $what; saw $last")
+    return last
+}
+
+/** Returns the text or content description of the currently focused accessibility node, if any. */
+internal fun focusedWindowLabel(): String? {
+    val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow ?: return null
+    val focused = findDeepestFocusedNode(root) ?: root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return null
+    val direct = (focused.contentDescription ?: focused.text)?.toString()
+    if (!direct.isNullOrBlank()) return direct
+    return buildList { collectNodeLabels(focused, this) }.firstOrNull { it.isNotBlank() }
+}
+
+private fun findDeepestFocusedNode(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+    var deepest: AccessibilityNodeInfo? = if (node.isFocused) node else null
+    for (index in 0 until node.childCount) {
+        val child = node.getChild(index) ?: continue
+        findDeepestFocusedNode(child)?.let { deepest = it }
+    }
+    return deepest
+}
+
+/** Waits until the currently focused accessibility node reports [expectedLabel]. */
+internal fun awaitFocusedWindowLabel(
+    what: String,
+    expectedLabel: String,
+) {
+    val deadline = SystemClock.uptimeMillis() + AWAIT_MS
+    var last: String? = null
+    while (SystemClock.uptimeMillis() < deadline) {
+        last = focusedWindowLabel()
+        if (last == expectedLabel) return
+        SystemClock.sleep(POLL_MS)
+    }
+    fail("timed out waiting for focus on $what ($expectedLabel); last focused was $last")
+}
+
+private fun collectNodeLabels(
+    node: AccessibilityNodeInfo,
+    destination: MutableList<String>,
+) {
+    (node.contentDescription ?: node.text)?.toString()?.let(destination::add)
+    for (index in 0 until node.childCount) {
+        node.getChild(index)?.let { collectNodeLabels(it, destination) }
+    }
 }
 
 /** The focus as a remote user starts: out of touch mode, where a TV always is. */

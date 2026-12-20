@@ -27,7 +27,6 @@
 
     <!-- PRESENTACIÓN: cada tarjeta es un título sobre una fila de chips, de los que siempre hay uno
          elegido. Las opciones también se aplican a una trivia que ya se está jugando. -->
-    <string name="settings_section_slideshow">PRESENTACIÓN</string>
     <string name="settings_music">Música</string>
     <string name="settings_music_off">Apagada</string>
     <string name="settings_music_low">Baja</string>
@@ -40,22 +39,11 @@
          nombra como segundos. -->
     <string name="settings_seconds_choice">%1$d</string>
     <!-- Lo que se lee en voz alta para un chip de Segundos por diapositiva. -->
-    <plurals name="settings_seconds_choice_spoken">
-        <item quantity="one">%1$d segundo</item>
-        <item quantity="many">%1$d segundos</item>
-        <item quantity="other">%1$d segundos</item>
-    </plurals>
-    <string name="settings_end">Al terminar un paquete completo</string>
-    <string name="settings_end_show">Mostrar la pantalla final</string>
-    <string name="settings_end_start_over">Empezar de nuevo</string>
     <string name="settings_slide_theme">Tema de las diapositivas</string>
     <!-- Los temas de diapositivas propios de la app; %1$s es TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_theme_dark">%1$s oscuro</string>
-    <string name="settings_theme_light">%1$s claro</string>
 
     <!-- DIAGNÓSTICO: los informes de fallos van a TinkerNorth hasta que el anfitrión los desactive; la
          tarjeta es un interruptor. %1$s es TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_section_diagnostics">DIAGNÓSTICO</string>
     <string name="settings_crash_reports">Compartir informes de fallos</string>
     <string name="settings_crash_reports_body">Ayuda a %1$s a diagnosticar fallos. Firebase recibe informes de fallos e inicios de sesión con un identificador de instalación, incluso cuando la aplicación funciona con normalidad.</string>
 

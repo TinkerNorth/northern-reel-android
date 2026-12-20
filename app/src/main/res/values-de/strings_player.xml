@@ -102,7 +102,6 @@
     <string name="player_list_last">%1$s und %2$s</string>
 
     <!-- Player: das Pause-Overlay (overlay_pause.xml). -->
-    <string name="player_paused">PAUSE</string>
     <!-- Wo die Show steht: Frage %1$d von %2$d. -->
     <string name="player_position">Frage %1$d von %2$d</string>
     <!-- Folgt der Fragennummer, solange die Antwortfolie dieser Frage zu sehen ist. -->
@@ -116,8 +115,6 @@
     <string name="player_music_credit">Musik: %1$s</string>
 
     <!-- Player: Nachfrage vor dem Neustart (ein Dialog aus dem Pause-Overlay). -->
-    <string name="player_start_over_title">Neu starten?</string>
-    <string name="player_start_over_message">Das Quiz beginnt wieder bei der ersten Frage.</string>
 
     <!-- Player: der Verlassen-Dialog (Zurück oder Stopp auf der Fernbedienung oder Verlassen im
          Pause-Overlay). -->
@@ -131,15 +128,9 @@
 
     <!-- Schaltflächen im Player. -->
     <string name="action_start">Starten</string>
-    <string name="action_resume">Fortsetzen</string>
-    <string name="action_previous">Zurück</string>
-    <string name="action_next">Weiter</string>
     <string name="action_start_over">Neu starten</string>
-    <string name="action_leave">Verlassen</string>
     <string name="action_pause_for_later">Für später pausieren</string>
     <string name="action_stay">Bleiben</string>
     <string name="action_stop">Beenden</string>
     <string name="action_retry">Erneut versuchen</string>
-    <string name="action_play_again">Nochmal spielen</string>
-    <string name="action_main_menu">Hauptmenü</string>
 </resources>

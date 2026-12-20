@@ -382,9 +382,11 @@ internal fun failureSummary(
     status: Int,
 ): String = "$operation failed: $failure (HTTP $status)"
 
-// Asked before every plain HTTP request, because Android's own stack reports the config's refusal as
-// a plain IOException, which would read as a dropped connection worth a retry.
-private fun isCleartextPermittedByPlatform(host: String): Boolean = NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted(host)
+// Asked before every plain HTTP request. Trivia servers allow cleartext only to loopback in debug
+// builds; Jellyfin LAN discovery uses its own local-network policy in JellyfinClient.
+private fun isCleartextPermittedByPlatform(host: String): Boolean =
+    (host.equals("localhost", ignoreCase = true) || host == "127.0.0.1") &&
+        NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted(host)
 
 /** The kind of failure an exception from the HTTP stack stands for. */
 internal fun failureOf(error: Exception): FetchFailure =

@@ -6,6 +6,9 @@ package com.tinkernorth.trivia.source.theme
 import android.util.Log
 import com.tinkernorth.trivia.R
 import com.tinkernorth.trivia.core.content.parseThemeDocument
+import com.tinkernorth.trivia.core.model.CINEMA_MIDNIGHT_THEME_ID
+import com.tinkernorth.trivia.core.model.CLASSIC_STARLIGHT_THEME_ID
+import com.tinkernorth.trivia.core.model.HALLOWEEN_THEME_ID
 import com.tinkernorth.trivia.core.model.SlideTheme
 import com.tinkernorth.trivia.core.model.TINKERNORTH_LIGHT_THEME_ID
 import com.tinkernorth.trivia.core.model.TINKERNORTH_SLIDE_THEME
@@ -22,6 +25,9 @@ internal fun bundledThemeResource(id: String): Int? =
     when (id) {
         TINKERNORTH_THEME_ID -> R.raw.theme_tinkernorth
         TINKERNORTH_LIGHT_THEME_ID -> R.raw.theme_tinkernorth_light
+        CINEMA_MIDNIGHT_THEME_ID -> R.raw.theme_cinema_midnight
+        CLASSIC_STARLIGHT_THEME_ID -> R.raw.theme_classic_starlight
+        HALLOWEEN_THEME_ID -> R.raw.theme_halloween
         else -> null
     }
 

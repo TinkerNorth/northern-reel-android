@@ -26,7 +26,6 @@
 
     <!-- DIASHOW: jede Karte ist ein Titel über einer Reihe von Chips, von denen immer einer gewählt ist.
          Die Auswahl gilt auch für ein Quiz, das schon läuft. -->
-    <string name="settings_section_slideshow">DIASHOW</string>
     <string name="settings_music">Musik</string>
     <string name="settings_music_off">Aus</string>
     <string name="settings_music_low">Leise</string>
@@ -39,21 +38,11 @@
          benennt. -->
     <string name="settings_seconds_choice">%1$d</string>
     <!-- Wird für einen Chip von Sekunden pro Folie vorgelesen. -->
-    <plurals name="settings_seconds_choice_spoken">
-        <item quantity="one">%1$d Sekunde</item>
-        <item quantity="other">%1$d Sekunden</item>
-    </plurals>
-    <string name="settings_end">Am Ende eines vollständigen Pakets</string>
-    <string name="settings_end_show">Endbildschirm zeigen</string>
-    <string name="settings_end_start_over">Neu starten</string>
     <string name="settings_slide_theme">Folien-Design</string>
     <!-- Die eigenen Folien-Designs der App; %1$s ist TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_theme_dark">%1$s dunkel</string>
-    <string name="settings_theme_light">%1$s hell</string>
 
     <!-- DIAGNOSE: Absturzberichte gehen an TinkerNorth, bis der Gastgeber sie ausschaltet; die Karte ist
          ein Schalter. %1$s ist TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_section_diagnostics">DIAGNOSE</string>
     <string name="settings_crash_reports">Absturzberichte teilen</string>
     <string name="settings_crash_reports_body">Hilf %1$s bei der Fehlersuche. Firebase erhält Absturzberichte und Sitzungsstarts mit einer Installations-ID, auch wenn die App normal läuft.</string>
 

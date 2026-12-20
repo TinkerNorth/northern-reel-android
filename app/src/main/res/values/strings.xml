@@ -3,7 +3,6 @@
     <string name="app_name">Trivia</string>
     <!-- Wordmark lockup above the product title on the main menu. Not translated: a brand
          mark, the same in every locale, like the rest of TinkerNorth's brand usage. -->
-    <string name="brand_lockup" translatable="false">TINKERNORTH · TRIVIA</string>
     <!-- The maker's name, one word in every locale. Strings that name it take it as an argument,
          so their own words still get translated. -->
     <string name="brand_tinkernorth" translatable="false">TinkerNorth</string>

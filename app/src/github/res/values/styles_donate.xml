@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The GitHub build's own Support CTA button styling: solid support red (colorSupportFill) with
+    high-contrast paper text (4.63:1 WCAG AA).
+-->
+<resources>
+    <style name="Widget.Trivia.Button.Support">
+        <item name="backgroundTint">@color/colorSupportFill</item>
+        <item name="android:textColor">@color/colorOnSupport</item>
+        <item name="iconTint">@color/colorOnSupport</item>
+    </style>
+</resources>

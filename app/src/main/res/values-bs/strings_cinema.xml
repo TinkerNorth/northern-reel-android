@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Vodič dobrodošlice -->
+    <string name="welcome_title">Dobrodošli u Trivia</string>
+    <string name="welcome_item_trivia_title">Kviz za filmsku večer na vašem TV-u</string>
+    <string name="welcome_item_trivia_body">Pokrenite vremenske runde kviza dok se svi smještaju, sve do početka filma.</string>
+    <string name="welcome_item_offline_title">Spremno za igru bez interneta</string>
+    <string name="welcome_item_offline_body">Počnite odmah s uključenim paketom Movie night mix ili povežite server za kviz.</string>
+    <string name="welcome_item_movies_title">Opcionalno automatsko pokretanje filma</string>
+    <string name="welcome_item_movies_body">Povežite Jellyfin, Plex, Emby, Kodi, Stremio ili lokalne datoteke bilo kad u Vezama da film krene kad kviz završi.</string>
+    <string name="welcome_cta_start">Započni</string>
+    <string name="welcome_cta_connect">Poveži izvor filmova</string>
+    <string name="welcome_cta_done">Gotovo</string>
+
+    <!-- Početni ekran fokusiran na kviz i tiha obavijest za Veze -->
+    <string name="home_trivia_title">Kviz za filmsku večer</string>
+    <string name="home_trivia_subtitle">Igrajte bez interneta s uključenim paketom ili odaberite pakete sa svog servera za kviz.</string>
+    <string name="home_start_trivia">Pokreni kviz</string>
+    <string name="home_eyebrow_packs">PAKETI KVIZA</string>
+    <string name="home_notice_connections_title">Povežite biblioteku filmova</string>
+    <string name="home_notice_connections_body">Povežite Jellyfin, Plex, Emby, Kodi, Stremio ili lokalne datoteke za automatsko pokretanje filma kad kviz završi.</string>
+    <string name="home_notice_connections_cta">Veze</string>
+    <string name="home_nav_connections">Veze</string>
+    <string name="home_plan_movie_night">Planiraj filmsku večer</string>
+    <string name="home_play_now">Pusti odmah</string>
+    <string name="home_switch_source_title">Promijeni biblioteku filmova</string>
+    <string name="home_manage_connections">Upravljaj vezama…</string>
+    <string name="home_launch_error_title">Nije moguće pokrenuti film</string>
+
+    <!-- Postavljanje sesije (Planiraj filmsku večer / Sesija kviza) -->
+    <string name="setup_eyebrow_movie">PLANIRAJ FILMSKU VEČER</string>
+    <string name="setup_eyebrow_trivia">KVIZ</string>
+    <string name="setup_title_trivia">Sesija kviza</string>
+    <string name="setup_start_movie_night">Pokreni filmsku večer</string>
+    <string name="setup_start_movie_now">Pokreni film odmah</string>
+    <string name="setup_preview_preshow">Pregledaj uvod</string>
+    <string name="setup_duration_eyebrow">TRAJANJE</string>
+    <string name="setup_showtime_eyebrow">POČETAK FILMA</string>
+    <string name="setup_no_timer">Bez tajmera</string>
+    <string name="setup_untimed_summary">Odigraj cijeli paket</string>
+    <string name="setup_preshow_theme_eyebrow">UVOD I TEMA</string>
+    <string name="setup_preshow_toggle_on">Najava prije filma · Uključeno</string>
+    <string name="setup_preshow_toggle_off">Najava prije filma · Isključeno</string>
+    <string name="setup_am">AM</string>
+    <string name="setup_pm">PM</string>
+
+    <!-- Mirni prelaz prije filma -->
+    <string name="preshow_eyebrow">FILMSKA VEČER</string>
+    <string name="preshow_preview_badge">PREGLED</string>
+    <string name="preshow_phones_title">Utišajte telefone</string>
+    <string name="preshow_phones_body">Prigušite ekrane i udobno se smjestite.</string>
+    <string name="preshow_phones_spoken">Film uskoro počinje. Molimo utišajte telefone.</string>
+    <string name="preshow_feature_eyebrow">SLIJEDI</string>
+    <string name="preshow_feature_spoken">Slijedi: %1$s.</string>
+    <string name="preshow_feature_generic_title">Vaš film</string>
+    <string name="preshow_opening_in">Otvaranje u %1$s</string>
+    <string name="preshow_preview_note">Samo pregled. Nijedan plejer se neće otvoriti.</string>
+    <string name="preshow_action_next">Dalje</string>
+    <string name="preshow_action_start_now">Pokreni sada</string>
+    <string name="preshow_action_done">Gotovo</string>
+    <string name="preshow_starting_in">Počinje za %1$d s</string>
+
+    <!-- Lokalni 4K plejer -->
+    <string name="local_player_now_playing">SADA SE REPRODUCIRA</string>
+    <string name="local_player_play">Reproduciraj</string>
+    <string name="local_player_pause">Pauziraj</string>
+    <string name="local_player_seek_back">Nazad 15 sekundi</string>
+    <string name="local_player_seek_forward">Naprijed 15 sekundi</string>
+    <string name="local_player_error_title">Nije moguće reproducirati ovaj video</string>
+    <string name="local_player_error_generic">Provjerite jesu li datoteka ili mrežna mapa još dostupni.</string>
+    <string name="local_player_retry">Pokušaj ponovo</string>
+
+    <!-- Završni ekran predaje filma -->
+    <string name="end_eyebrow_playing">SADA SE REPRODUCIRA</string>
+    <string name="end_eyebrow_ready">FILM SPREMAN</string>
+    <string name="end_eyebrow_missing">APLIKACIJA NIJE INSTALIRANA</string>
+    <string name="end_eyebrow_failed">POKRETANJE NIJE USPJELO</string>
+    <string name="end_eyebrow_complete">KVIZ ZAVRŠEN</string>
+    <string name="end_badge_opened">OTVORENO</string>
+    <string name="end_badge_missing">NIJE INSTALIRANO</string>
+    <string name="end_badge_failed">NEUSPJEŠNO</string>
+    <string name="end_title_failed">Nije moguće otvoriti %1$s</string>
+    <string name="end_body_canceled">Prelaz je otkazan. Pokrenite film kad budete spremni.</string>
+    <string name="end_cta_builtin_player">Reproduciraj u ugrađenom plejeru</string>
+    <string name="end_cta_open_again">Ponovo otvori u %1$s</string>
+    <string name="end_cta_back_home">Nazad na Trivia</string>
+
+    <!-- Objedinjene postavke -->
+    <string name="settings_cat_connections">Veze</string>
+    <string name="settings_cat_preshow">Prije filma</string>
+    <string name="settings_cat_setup_help">Postavljanje i pomoć</string>
+    <string name="settings_manage_connections">Upravljaj vezama za filmove</string>
+    <string name="settings_no_movie_library">Nijedna biblioteka filmova nije povezana</string>
+    <string name="settings_welcome_guide_title">Vodič dobrodošlice</string>
+    <string name="settings_welcome_guide_body">Pregledajte kako rade kviz za filmsku večer i opcionalni izvori filmova.</string>
+    <string name="settings_preview_preshow">Pregledaj uvod prije filma</string>
+    <string name="settings_preview_preshow_body">Pokrenite probni pregled najave prije filma i jačine zvona.</string>
+
+    <!-- Početni ekran i biblioteka -->
+    <string name="cinema_lobby_title">Filmska večer</string>
+    <string name="cinema_lobby_subtitle">Odaberite film, igrajte kviz do početka, pa pokrenite reprodukciju.</string>
+    <string name="cinema_trivia_only">Samo kviz</string>
+    <string name="cinema_resume_eyebrow">KVIZ U TOKU</string>
+    <string name="cinema_resume_action">Nastavi kviz</string>
+    <string name="cinema_end_show_action">Završi sesiju</string>
+    <string name="cinema_demo_badge">OGLEDNA BIBLIOTEKA</string>
+
+    <string name="cinema_filter_all">Svi filmovi</string>
+    <string name="cinema_filter_recent">Nedavno dodano</string>
+    <string name="cinema_filter_unwatched">Nepogledano</string>
+    <string name="cinema_filter_favorites">Omiljeni</string>
+    <string name="cinema_movies_loading">Učitavanje vaše biblioteke filmova…</string>
+    <string name="cinema_movies_empty">Nijedan film ne odgovara ovom filteru.</string>
+    <string name="cinema_movies_error">Nije moguće učitati filmove iz ovog izvora.</string>
+    <string name="cinema_movies_retry">Pokušaj ponovo</string>
+    <plurals name="cinema_movies_count">
+        <item quantity="one">%1$d film</item>
+        <item quantity="few">%1$d filma</item>
+        <item quantity="other">%1$d filmova</item>
+    </plurals>
+
+    <string name="cinema_jf_eyebrow">JELLYFIN SERVER</string>
+    <string name="cinema_jf_title">Povežite svoj Jellyfin server</string>
+    <string name="cinema_jf_subtitle">Odaberite server na mreži ili unesite adresu za prijavu.</string>
+    <string name="cinema_jf_scanning">Traženje Jellyfin servera na vašoj mreži…</string>
+    <string name="cinema_jf_found_eyebrow">PRONAĐENO NA MREŽI</string>
+    <string name="cinema_jf_none_found">Nijedan Jellyfin server još nije odgovorio na ovoj mreži.</string>
+    <string name="cinema_jf_scan_again">Skeniraj ponovo</string>
+    <string name="cinema_jf_manual_eyebrow">ADRESA SERVERA</string>
+    <string name="cinema_jf_address_hint">http://192.168.1.50:8096 ili jellyfin.home</string>
+    <string name="cinema_jf_connect_server">Nastavi</string>
+    <string name="cinema_jf_local_net_needed">Dozvolite pristup lokalnoj mreži da biste pronašli Jellyfin server.</string>
+    <string name="cinema_jf_allow_local_net">Dozvoli lokalnu mrežu</string>
+    <string name="cinema_jf_auth_title">Prijava na %1$s</string>
+    <string name="cinema_jf_tab_quick_connect">Quick Connect</string>
+    <string name="cinema_jf_tab_password">Korisničko ime</string>
+    <string name="cinema_jf_tab_api_key">API ključ</string>
+    <string name="cinema_jf_qc_eyebrow">KOD ZA QUICK CONNECT</string>
+    <string name="cinema_jf_qc_instructions">Otvorite Jellyfin na telefonu ili pregledniku, idite na Quick Connect i unesite ovaj kod.</string>
+    <string name="cinema_jf_qc_waiting">Čeka se odobrenje…</string>
+    <string name="cinema_jf_qc_disabled">Quick Connect je isključen na ovom serveru. Prijavite se korisničkim imenom ili API ključem.</string>
+    <string name="cinema_jf_qc_new_code">Novi kod</string>
+    <string name="cinema_jf_username_label">Korisničko ime</string>
+    <string name="cinema_jf_password_label">Lozinka</string>
+    <string name="cinema_jf_api_key_label">Jellyfin API ključ</string>
+    <string name="cinema_jf_sign_in">Prijavi se</string>
+    <string name="cinema_jf_signing_in">Prijava u toku…</string>
+    <string name="cinema_jf_change_server">Nazad na servere</string>
+    <string name="cinema_jf_error_invalid_url">Unesite ispravnu adresu servera, na primjer 192.168.1.50:8096.</string>
+    <string name="cinema_jf_error_unreachable">Nije moguće doći do Jellyfin servera. Provjerite adresu i mrežu.</string>
+    <string name="cinema_jf_error_unauthorized">Prijava je odbijena. Provjerite podatke i pokušajte ponovo.</string>
+    <string name="cinema_jf_error_timeout">Jellyfin server nije odgovorio na vrijeme.</string>
+
+    <string name="cinema_setup_change_movie">Promijeni film</string>
+    <string name="cinema_setup_in_15">Za 15 min</string>
+    <string name="cinema_setup_in_30">Za 30 min</string>
+    <string name="cinema_setup_in_45">Za 45 min</string>
+    <string name="cinema_setup_in_60">Za 1 sat</string>
+    <string name="cinema_setup_hour_label">Sat</string>
+    <string name="cinema_setup_minute_label">Minuta</string>
+    <string name="cinema_setup_summary_today">Počinje danas u %1$s · %2$d min kviza (~%3$d pitanja)</string>
+    <string name="cinema_setup_summary_tomorrow">Počinje sutra u %1$s · %2$d min kviza (~%3$d pitanja)</string>
+    <string name="cinema_setup_packs_selected">Odabrano %1$d paketa · %2$d pitanja</string>
+    <string name="cinema_setup_packs_single">Odabran 1 paket · %1$d pitanja</string>
+    <string name="cinema_theme_cinema_midnight">Kino ponoć</string>
+    <string name="cinema_theme_classic_starlight">Zvjezdano nebo</string>
+    <string name="cinema_theme_halloween">Noć vještica</string>
+    <string name="cinema_theme_pack">Tema paketa</string>
+
+    <string name="cinema_hud_up_next">SLIJEDI · %1$s</string>
+    <string name="cinema_hud_starts_in">Počinje za %1$s</string>
+    <string name="cinema_hud_feature_soon">Film uskoro počinje · %1$s</string>
+    <string name="cinema_pause_skip_to_movie">Pokreni uvod odmah</string>
+    <string name="cinema_pause_eyebrow">KVIZ PAUZIRAN</string>
+    <string name="cinema_pause_resume">Nastavi kviz</string>
+    <string name="cinema_pause_previous">Prethodno</string>
+    <string name="cinema_pause_next">Sljedeće</string>
+    <string name="cinema_pause_keep">Sačuvaj za kasnije</string>
+    <string name="cinema_pause_stop">Završi sesiju</string>
+
+    <string name="cinema_handoff_launched_title">%1$s</string>
+    <string name="cinema_handoff_launched_body">Poslano u %1$s na ovom TV-u. Odaberite ispod ako trebate ponovo otvoriti.</string>
+    <string name="cinema_handoff_demo_body">Pregled je završen. Povežite biblioteku filmova u Vezama za automatsko pokretanje.</string>
+    <string name="cinema_handoff_missing_body">%1$s nije instaliran na ovom TV-u. Instalirajte ga za automatsko otvaranje filmova.</string>
+    <string name="cinema_handoff_failed_body">Nije moguće otvoriti %1$s na ovom TV-u. Odaberite ispod za ponovni pokušaj.</string>
+    <string name="cinema_handoff_launch_again">Otvori u %1$s</string>
+    <string name="cinema_handoff_play_trivia_again">Igraj kviz ponovo</string>
+
+    <string name="cinema_settings_cat_trivia">Server kviza</string>
+    <string name="cinema_settings_cat_playback">Reprodukcija</string>
+    <string name="cinema_settings_cat_display">Ekran i 4K</string>
+    <string name="cinema_settings_cat_updates">Ažuriranja</string>
+    <string name="cinema_settings_cat_about">O aplikaciji</string>
+    <string name="cinema_settings_autoplay_title">Automatska reprodukcija na ovom TV-u</string>
+    <string name="cinema_settings_autoplay_body">Automatski pokreni reprodukciju na ovom TV-u nakon otvaranja aplikacije Jellyfin, Emby, Plex ili Kodi.</string>
+    <string name="cinema_settings_local_player_title">Lokalni video plejer</string>
+    <string name="cinema_settings_local_player_body">Odaberite plejer koji otvara filmove iz lokalne memorije, sa USB uređaja i WebDAV dijeljenja.</string>
+    <string name="cinema_settings_hud_title">Oznaka početka u uglu</string>
+    <string name="cinema_settings_hud_body">Tiho prikaži naziv filma i odbrojavanje u gornjem uglu tokom kviza.</string>
+    <string name="cinema_settings_transition_title">Najava prije filma</string>
+    <string name="cinema_settings_transition_body">Prikaži podsjetnik za telefone i naslovnu karticu prije pokretanja filma.</string>
+    <string name="cinema_settings_chimes_title">Zvona prije filma</string>
+    <string name="cinema_settings_chimes_body">Pusti blaga pozorišna zvona tokom prelaza prije filma.</string>
+    <string name="cinema_settings_voice_title">Govorna najava</string>
+    <string name="cinema_settings_voice_body">Izgovori podsjetnik za telefone i naziv filma putem TV govora.</string>
+    <string name="cinema_settings_display_4k_title">Preferiraj najvišu rezoluciju</string>
+    <string name="cinema_settings_display_4k_body">Zatraži najviši izvorni 4K UHD način prikaza koji vaš televizor podržava.</string>
+    <string name="cinema_settings_display_wcg_title">Široki spektar boja i HDR</string>
+    <string name="cinema_settings_display_wcg_body">Prikazuj grafiku i slajdove u Display P3 i HDR rasponu kad vaš TV to podržava.</string>
+    <string name="cinema_settings_display_current">Aktivni ekran</string>
+</resources>

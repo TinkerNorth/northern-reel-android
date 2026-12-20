@@ -16,19 +16,32 @@ import com.tinkernorth.trivia.core.media.sniffAudio
 import com.tinkernorth.trivia.core.media.sniffFont
 import com.tinkernorth.trivia.core.media.sniffImage
 import com.tinkernorth.trivia.core.model.AudioTrack
+import com.tinkernorth.trivia.core.model.Catalog
+import com.tinkernorth.trivia.core.model.EmojiDto
+import com.tinkernorth.trivia.core.model.FinishTheLineDto
+import com.tinkernorth.trivia.core.model.MixedUpTitleDto
+import com.tinkernorth.trivia.core.model.MultipleChoiceDto
+import com.tinkernorth.trivia.core.model.MysteryStarDto
 import com.tinkernorth.trivia.core.model.Pack
+import com.tinkernorth.trivia.core.model.PackDto
 import com.tinkernorth.trivia.core.model.PackEntry
 import com.tinkernorth.trivia.core.model.ParseReport
 import com.tinkernorth.trivia.core.model.Parsed
+import com.tinkernorth.trivia.core.model.PortraitDto
 import com.tinkernorth.trivia.core.model.PortraitMode
 import com.tinkernorth.trivia.core.model.PortraitSources
 import com.tinkernorth.trivia.core.model.Question
+import com.tinkernorth.trivia.core.model.SlideSeconds
 import com.tinkernorth.trivia.core.model.SlideTheme
+import com.tinkernorth.trivia.core.model.TrueFalseDto
 import com.tinkernorth.trivia.core.net.BYTES_PER_MB
 import com.tinkernorth.trivia.core.net.DocumentGateway
 import com.tinkernorth.trivia.core.net.DocumentValidator
 import com.tinkernorth.trivia.core.net.FREE_SPACE_MARGIN_BYTES
+import com.tinkernorth.trivia.core.net.MAX_CREDITS
+import com.tinkernorth.trivia.core.net.MAX_DOCUMENT_BYTES
 import com.tinkernorth.trivia.core.net.MAX_PACK_DOWNLOAD_BYTES
+import com.tinkernorth.trivia.core.net.MAX_QUESTIONS
 import com.tinkernorth.trivia.core.net.TriviaHttpClient
 import com.tinkernorth.trivia.core.net.isEchoableEtag
 import com.tinkernorth.trivia.core.portrait.PictureFacts
@@ -36,6 +49,7 @@ import com.tinkernorth.trivia.core.portrait.PortraitAvailability
 import com.tinkernorth.trivia.core.portrait.PortraitPlan
 import com.tinkernorth.trivia.core.portrait.portraitPlanFor
 import com.tinkernorth.trivia.core.session.ASSETS_FILE
+import com.tinkernorth.trivia.core.session.DegradeReport
 import com.tinkernorth.trivia.core.session.DownloadBudget
 import com.tinkernorth.trivia.core.session.LoadedSession
 import com.tinkernorth.trivia.core.session.MediaFile
@@ -53,8 +67,11 @@ import com.tinkernorth.trivia.core.session.packMusicFor
 import com.tinkernorth.trivia.core.session.packThemeFor
 import com.tinkernorth.trivia.core.session.preparationEstimateBytes
 import com.tinkernorth.trivia.core.session.sha256Hex
+import com.tinkernorth.trivia.core.slideshow.FeaturedMovieInfo
 import com.tinkernorth.trivia.core.slideshow.MovieSlides
 import com.tinkernorth.trivia.core.slideshow.SessionMetadata
+import com.tinkernorth.trivia.core.slideshow.Slide
+import com.tinkernorth.trivia.core.slideshow.SlideThemeChoice
 import com.tinkernorth.trivia.core.slideshow.questionDurationsOf
 import com.tinkernorth.trivia.core.slideshow.timelineFor
 import com.tinkernorth.trivia.di.AllowCleartext
@@ -85,12 +102,25 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** Request for preparing one or more trivia packs as a timed or untimed Movie Night session. */
+data class MovieNightPreparationRequest(
+    val entries: List<PackEntry>,
+    val catalog: Catalog,
+    val themeChoice: SlideThemeChoice = SlideThemeChoice.PackDefault,
+    val secondsPerSlide: Int? = null,
+    val movieStartsAtMs: Long? = null,
+    val featuredMovie: FeaturedMovieInfo? = null,
+)
 
 /**
  * What preparation needs from the device besides the network and the disk, passed as one: whether plain
@@ -150,6 +180,216 @@ class PreparationCoordinator
 
         /** Prepares [request]'s pack into a new session folder, or says why the pack cannot be played. */
         suspend fun prepare(request: PreparationRequest): PreparationResult = lifetime.withLock { prepareExclusively(request) }
+
+        /**
+         * Prepares one or more packs for a timed Movie Night session. A single pack prepares through
+         * the standard path with [MovieNightPreparationRequest.featuredMovie] attached; multiple packs
+         * are prepared and merged into one shared session folder with collision-free question IDs.
+         */
+        suspend fun prepareMovieNight(request: MovieNightPreparationRequest): PreparationResult =
+            lifetime.withLock { prepareMovieNightExclusively(request) }
+
+        private suspend fun prepareMovieNightExclusively(request: MovieNightPreparationRequest): PreparationResult {
+            val entries = request.entries.ifEmpty { listOf(BundledPack.entry) }
+            if (entries.size == 1) {
+                val single =
+                    PreparationRequest(
+                        entry = entries.single(),
+                        catalog = request.catalog,
+                        themeChoice = request.themeChoice,
+                        secondsPerSlide = request.secondsPerSlide,
+                        movieStartsAtMs = request.movieStartsAtMs,
+                    )
+                return when (val result = prepareExclusively(single)) {
+                    is PreparationResult.Failed -> result
+                    is PreparationResult.Prepared ->
+                        PreparationResult.Prepared(MultiPackMerger.withFeaturedMovie(result.session, request.featuredMovie))
+                }
+            }
+            return handOverPreparedFolder(io, files::delete) {
+                progressState.value = PreparationProgress(PreparationStage.FetchingPack)
+                var prepared = false
+                val tempSessions = mutableListOf<LoadedSession>()
+                try {
+                    val result = prepareAndMergeMovieNight(request, entries, tempSessions)
+                    prepared = result is PreparationResult.Prepared
+                    Log.i(TAG, "movie night preparation: ${result.summary()}")
+                    result
+                } finally {
+                    tempSessions.forEach { files.delete(it.metadata.sessionId) }
+                    if (!prepared) progressState.value = PreparationProgress()
+                }
+            }
+        }
+
+        private suspend fun prepareAndMergeMovieNight(
+            request: MovieNightPreparationRequest,
+            entries: List<PackEntry>,
+            tempSessions: MutableList<LoadedSession>,
+        ): PreparationResult {
+            var firstFailure: PreparationFailure? = null
+            for (entry in entries) {
+                currentCoroutineContext().ensureActive()
+                val subRequest =
+                    PreparationRequest(
+                        entry = entry,
+                        catalog = request.catalog,
+                        themeChoice = request.themeChoice,
+                        secondsPerSlide = request.secondsPerSlide,
+                        movieStartsAtMs = null,
+                    )
+                when (val subResult = prepareFromSource(subRequest)) {
+                    is PreparationResult.Prepared -> tempSessions += subResult.session.session
+                    is PreparationResult.Failed -> {
+                        if (firstFailure == null) firstFailure = subResult.failure
+                        Log.w(TAG, "Movie Night pack ${entry.id} skipped: ${subResult.failure}")
+                    }
+                }
+            }
+            if (tempSessions.isEmpty()) {
+                return PreparationResult.Failed(firstFailure ?: PreparationFailure.UnexpectedResponse)
+            }
+            if (tempSessions.size == 1) {
+                val solo = tempSessions.removeAt(0)
+                val updated =
+                    solo.copy(
+                        metadata =
+                            solo.metadata.copy(
+                                movieStartsAtMs = request.movieStartsAtMs,
+                                featuredMovie = request.featuredMovie,
+                            ),
+                    )
+                val slides =
+                    slidesForMovieNight(
+                        pack = updated.pack,
+                        secondsPerSlide = request.secondsPerSlide,
+                        sessionId = updated.metadata.sessionId,
+                        movieStartsAtMs = request.movieStartsAtMs,
+                    )
+                progressState.value = PreparationProgress(PreparationStage.Done, summary = updated.assets.report)
+                return PreparationResult.Prepared(PreparedSession(updated, slides))
+            }
+            return mergeMovieNightSessions(request, tempSessions)
+        }
+
+        private fun mergeMovieNightSessions(
+            request: MovieNightPreparationRequest,
+            sources: List<LoadedSession>,
+        ): PreparationResult {
+            val mergedId = environment.newSessionId()
+            var handedOver = false
+            try {
+                progressState.value = PreparationProgress(PreparationStage.Finishing)
+                val mergedFolder = files.create(mergedId)
+                val built = buildMergedSession(mergedId, mergedFolder, request, sources)
+                val (storedPack, packBytes) = MultiPackMerger.encodeMergedPack(built.pack, json)
+                requireSpace(packBytes.size.toLong())
+                files.write(mergedId, PACK_FILE, packBytes)
+                val assetsBytes = encodeSessionAssets(built.assets, json)
+                requireSpace(assetsBytes.size.toLong())
+                files.write(mergedId, ASSETS_FILE, assetsBytes)
+                val metadata =
+                    SessionMetadata(
+                        sessionId = mergedId,
+                        packId = MultiPackMerger.combinedPackId(sources),
+                        packTitle = built.title,
+                        packVersionHash = sha256Hex(packBytes),
+                        createdAtMs = environment.wallClockMs(),
+                        themeChoice = request.themeChoice.storageValue,
+                        movieStartsAtMs = request.movieStartsAtMs,
+                        featuredMovie = request.featuredMovie,
+                    )
+                val loaded = LoadedSession(metadata, storedPack, built.theme, built.music, built.assets, mergedFolder)
+                val slides =
+                    slidesForMovieNight(
+                        pack = storedPack,
+                        secondsPerSlide = request.secondsPerSlide,
+                        sessionId = mergedId,
+                        movieStartsAtMs = request.movieStartsAtMs,
+                    )
+                progressState.value = PreparationProgress(PreparationStage.Done, summary = built.assets.report)
+                handedOver = true
+                return PreparationResult.Prepared(PreparedSession(loaded, slides))
+            } catch (e: SpaceNeeded) {
+                return PreparationResult.Failed(PreparationFailure.NotEnoughSpace(e.bytes + FREE_SPACE_MARGIN_BYTES))
+            } catch (e: IOException) {
+                Log.w(TAG, "merged movie night session could not be written", e)
+                return PreparationResult.Failed(PreparationFailure.StorageFailed)
+            } finally {
+                if (!handedOver) files.delete(mergedId)
+            }
+        }
+
+        private fun buildMergedSession(
+            mergedId: String,
+            mergedFolder: File,
+            request: MovieNightPreparationRequest,
+            sources: List<LoadedSession>,
+        ): MergedSessionBuild {
+            val primary = sources.first()
+            val combinedTitle = combinedPackTitle(sources.map { it.metadata.packTitle })
+            val baseSeconds = primary.pack.seconds
+            val chosenTheme = primary.packTheme
+            val chosenMusic = sources.firstNotNullOfOrNull(LoadedSession::music)
+            val mergedQuestions = mutableListOf<Question>()
+            val usedQuestionIds = mutableSetOf<String>()
+            val mergedFiles = linkedMapOf<String, String>()
+            val mergedPortraits = linkedMapOf<String, StoredPortrait>()
+            val mergedEmojiWithoutGlyphs = mutableListOf<String>()
+            val mergedCredits = mutableListOf<String>()
+
+            sources.forEachIndexed { packIndex, sub ->
+                MultiPackMerger.copyMediaFiles(sub, mergedFolder, mergedFiles)
+                val idMap = mutableMapOf<String, String>()
+                sub.pack.questions.forEachIndexed { questionIndex, question ->
+                    if (mergedQuestions.size < MAX_QUESTIONS) {
+                        val newId = MultiPackMerger.prefixedQuestionId(packIndex, question.id, questionIndex, usedQuestionIds)
+                        idMap[question.id] = newId
+                        mergedQuestions += MultiPackMerger.rewriteQuestionForMerge(question, newId, sub.pack.seconds, baseSeconds)
+                    }
+                }
+                MultiPackMerger.copyPortraits(sub, idMap, mergedFolder, mergedPortraits)
+                sub.assets.emojiWithoutGlyphs.mapNotNullTo(mergedEmojiWithoutGlyphs) { idMap[it] }
+                sub.pack.credits.forEach { credit ->
+                    if (credit !in mergedCredits && mergedCredits.size < MAX_CREDITS) mergedCredits += credit
+                }
+            }
+            val mergedPack =
+                Pack(
+                    id = MERGED_PACK_ID,
+                    title = combinedTitle,
+                    seconds = baseSeconds,
+                    theme = chosenTheme.id,
+                    audio = chosenMusic?.id,
+                    credits = mergedCredits,
+                    questions = mergedQuestions,
+                )
+            val report =
+                DegradeReport(
+                    unknownTypeQuestions = sources.sumOf { it.assets.report.unknownTypeQuestions },
+                    unreadableQuestions = sources.sumOf { it.assets.report.unreadableQuestions },
+                    failedPictures = sources.sumOf { it.assets.report.failedPictures },
+                    musicFailed = chosenMusic == null && primary.assets.report.musicFailed,
+                    fontsFailed = primary.assets.report.fontsFailed,
+                    emojiWithoutGlyphs = mergedEmojiWithoutGlyphs.size,
+                    portraitsNotCutOut = sources.sumOf { it.assets.report.portraitsNotCutOut },
+                )
+            val packUrl =
+                sources.firstNotNullOfOrNull { it.assets.packUrl.takeUnless { url -> url.startsWith("asset:") } }
+                    ?: primary.assets.packUrl
+            val assets =
+                SessionAssets(
+                    packUrl = packUrl,
+                    theme = themeDocumentOf(chosenTheme),
+                    music = chosenMusic?.let(::audioTrackDocumentOf),
+                    files = mergedFiles,
+                    portraits = mergedPortraits,
+                    emojiWithoutGlyphs = mergedEmojiWithoutGlyphs,
+                    report = report,
+                )
+            Log.d(TAG, "merged ${sources.size} packs into $mergedId (${mergedQuestions.size} questions, theme=${request.themeChoice})")
+            return MergedSessionBuild(combinedTitle, mergedPack, chosenTheme, chosenMusic, assets)
+        }
 
         private suspend fun prepareExclusively(request: PreparationRequest): PreparationResult =
             handOverPreparedFolder(io, files::delete) {
@@ -500,14 +740,28 @@ class PreparationCoordinator
             session: LoadedSession,
             request: PreparationRequest,
         ): PreparedSession {
-            val durations = questionDurationsOf(session.pack)
             val slides =
-                if (request.movieStartsAtMs != null) {
-                    MovieSlides(durations, request.secondsPerSlide, session.metadata.sessionId)
-                } else {
-                    timelineFor(durations, request.secondsPerSlide)
-                }
+                slidesForMovieNight(
+                    pack = session.pack,
+                    secondsPerSlide = request.secondsPerSlide,
+                    sessionId = session.metadata.sessionId,
+                    movieStartsAtMs = request.movieStartsAtMs,
+                )
             return PreparedSession(session, slides)
+        }
+
+        private fun slidesForMovieNight(
+            pack: Pack,
+            secondsPerSlide: Int?,
+            sessionId: String,
+            movieStartsAtMs: Long?,
+        ): List<Slide> {
+            val durations = questionDurationsOf(pack)
+            return if (movieStartsAtMs != null) {
+                MovieSlides(durations, secondsPerSlide, sessionId)
+            } else {
+                timelineFor(durations, secondsPerSlide)
+            }
         }
 
         private fun metadataOf(
@@ -739,12 +993,294 @@ private fun PreparationResult.summary(): String =
 
 private const val TAG = "PreparationCoordinator"
 private const val FRESH_PACK_MS = 24L * 60 * 60 * 1000
+private const val MERGED_PACK_ID = "movie-night"
+private const val MAX_QUESTION_ID_LENGTH = 64
+private const val MASK_SUFFIX = ".mask.png"
+private const val CUTOUT_SUFFIX = ".cutout.png"
 
 // Downloads at a time: enough to hide each request's latency, few enough for a TV's network and disk.
 private const val PARALLEL_DOWNLOADS = 3
 
 // Two 1024-pixel RGBA squares, including PNG scan lines, headers and deflate overhead.
 private const val MAX_PORTRAIT_OUTPUT_BYTES = 10L * BYTES_PER_MB
+
+private class MergedSessionBuild(
+    val title: String,
+    val pack: Pack,
+    val theme: SlideTheme,
+    val music: AudioTrack?,
+    val assets: SessionAssets,
+)
+
+internal fun combinedPackTitle(titles: List<String>): String =
+    when (titles.size) {
+        0 -> ""
+        1 -> titles.first()
+        2 -> "${titles[0]} + ${titles[1]}"
+        else -> "${titles.first()} + ${titles.size - 1} more"
+    }
+
+private object MultiPackMerger {
+    fun withFeaturedMovie(
+        prepared: PreparedSession,
+        featuredMovie: FeaturedMovieInfo?,
+    ): PreparedSession {
+        if (featuredMovie == null) return prepared
+        val updated = prepared.session.copy(metadata = prepared.session.metadata.copy(featuredMovie = featuredMovie))
+        val wrappedLoader =
+            prepared.loadMedia?.let { loader ->
+                suspend {
+                    val enhanced = loader()
+                    val metadata = enhanced.session.metadata.copy(featuredMovie = featuredMovie)
+                    enhanced.copy(session = enhanced.session.copy(metadata = metadata))
+                }
+            }
+        return prepared.copy(session = updated, loadMedia = wrappedLoader)
+    }
+
+    fun combinedPackId(sources: List<LoadedSession>): String {
+        val joined = sources.joinToString("+") { it.metadata.packId }
+        return joined.take(MAX_QUESTION_ID_LENGTH)
+    }
+
+    fun prefixedQuestionId(
+        packIndex: Int,
+        rawId: String,
+        questionIndex: Int,
+        used: MutableSet<String>,
+    ): String {
+        val prefix = "${packIndex}_"
+        val candidate = (prefix + rawId).take(MAX_QUESTION_ID_LENGTH)
+        if (used.add(candidate)) return candidate
+        val suffix = "_$questionIndex"
+        val room = (MAX_QUESTION_ID_LENGTH - prefix.length - suffix.length).coerceAtLeast(0)
+        val fallback = prefix + rawId.take(room) + suffix
+        used.add(fallback)
+        return fallback
+    }
+
+    fun rewriteQuestionForMerge(
+        question: Question,
+        newId: String,
+        packSeconds: SlideSeconds,
+        baseSeconds: SlideSeconds,
+    ): Question {
+        val common =
+            question.common.copy(
+                id = newId,
+                questionSeconds = question.common.questionSeconds ?: packSeconds.question.takeIf { it != baseSeconds.question },
+                answerSeconds = question.common.answerSeconds ?: packSeconds.answer.takeIf { it != baseSeconds.answer },
+            )
+        return when (question) {
+            is Question.MultipleChoice -> question.copy(common = common)
+            is Question.TrueFalse -> question.copy(common = common)
+            is Question.FinishTheLine -> question.copy(common = common)
+            is Question.MixedUpTitle -> question.copy(common = common)
+            is Question.Emoji -> question.copy(common = common)
+            is Question.MysteryStar -> question.copy(common = common)
+        }
+    }
+
+    fun copyMediaFiles(
+        source: LoadedSession,
+        destination: File,
+        mergedFiles: MutableMap<String, String>,
+    ) {
+        for ((url, fileName) in source.assets.files) {
+            val srcFile = File(source.folder, fileName)
+            if (!srcFile.isFile) continue
+            val dstFile = File(destination, fileName)
+            if (!dstFile.isFile) moveOrCopy(srcFile, dstFile)
+            mergedFiles[url] = fileName
+        }
+    }
+
+    fun copyPortraits(
+        source: LoadedSession,
+        idMap: Map<String, String>,
+        destination: File,
+        mergedPortraits: MutableMap<String, StoredPortrait>,
+    ) {
+        val mediaNames = source.assets.files.values
+        for ((oldId, portrait) in source.assets.portraits) {
+            val newId = idMap[oldId] ?: continue
+            val newMask = portrait.mask?.let { copyPortraitAsset(source.folder, it, destination, "$newId$MASK_SUFFIX") }
+            val newReveal =
+                portrait.reveal?.let { revealName ->
+                    if (revealName in mediaNames) {
+                        revealName
+                    } else {
+                        copyPortraitAsset(source.folder, revealName, destination, "$newId$CUTOUT_SUFFIX")
+                    }
+                }
+            mergedPortraits[newId] = StoredPortrait(portrait.mode, newMask, newReveal)
+        }
+    }
+
+    private fun copyPortraitAsset(
+        sourceFolder: File,
+        sourceName: String,
+        destinationFolder: File,
+        targetName: String,
+    ): String? {
+        val srcFile = File(sourceFolder, sourceName)
+        if (!srcFile.isFile) return null
+        val dstFile = File(destinationFolder, targetName)
+        if (!dstFile.isFile) moveOrCopy(srcFile, dstFile)
+        return targetName
+    }
+
+    private fun moveOrCopy(
+        source: File,
+        target: File,
+    ) {
+        if (!source.renameTo(target)) {
+            source.copyTo(target, overwrite = true)
+        }
+    }
+
+    fun encodeMergedPack(
+        pack: Pack,
+        json: Json,
+    ): Pair<Pack, ByteArray> {
+        var questions = pack.questions
+        while (true) {
+            val currentPack = if (questions.size == pack.questions.size) pack else pack.copy(questions = questions)
+            val dto =
+                PackDto(
+                    schemaVersion = 1,
+                    id = currentPack.id,
+                    title = currentPack.title,
+                    questionSeconds = currentPack.seconds.question,
+                    answerSeconds = currentPack.seconds.answer,
+                    theme = currentPack.theme,
+                    audio = currentPack.audio,
+                    credits = currentPack.credits.map(::JsonPrimitive),
+                    questions = questions.map { encodeQuestionDto(it, json) },
+                )
+            val bytes = json.encodeToString(PackDto.serializer(), dto).toByteArray()
+            if (bytes.size <= MAX_DOCUMENT_BYTES || questions.size <= 1) return currentPack to bytes
+            questions = questions.dropLast((questions.size / 4).coerceAtLeast(1))
+        }
+    }
+
+    private fun encodeQuestionDto(
+        question: Question,
+        json: Json,
+    ): JsonElement =
+        when (question) {
+            is Question.MultipleChoice -> json.encodeToJsonElement(MultipleChoiceDto.serializer(), multipleChoiceDtoOf(question))
+            is Question.TrueFalse -> json.encodeToJsonElement(TrueFalseDto.serializer(), trueFalseDtoOf(question))
+            is Question.FinishTheLine -> json.encodeToJsonElement(FinishTheLineDto.serializer(), finishTheLineDtoOf(question))
+            is Question.MixedUpTitle -> json.encodeToJsonElement(MixedUpTitleDto.serializer(), mixedUpTitleDtoOf(question))
+            is Question.Emoji -> json.encodeToJsonElement(EmojiDto.serializer(), emojiDtoOf(question))
+            is Question.MysteryStar -> json.encodeToJsonElement(MysteryStarDto.serializer(), mysteryStarDtoOf(question))
+        }
+
+    private fun multipleChoiceDtoOf(q: Question.MultipleChoice): MultipleChoiceDto =
+        MultipleChoiceDto(
+            id = q.common.id,
+            type = "multiple_choice",
+            funFact = q.common.funFact,
+            movie = q.common.movie,
+            image = q.common.image,
+            questionSeconds = q.common.questionSeconds,
+            answerSeconds = q.common.answerSeconds,
+            round = q.round.wireName,
+            prompt = q.prompt,
+            options = q.options,
+            answer = q.answer,
+        )
+
+    private fun trueFalseDtoOf(q: Question.TrueFalse): TrueFalseDto =
+        TrueFalseDto(
+            id = q.common.id,
+            type = "true_false",
+            funFact = q.common.funFact,
+            movie = q.common.movie,
+            image = q.common.image,
+            questionSeconds = q.common.questionSeconds,
+            answerSeconds = q.common.answerSeconds,
+            statement = q.statement,
+            answer = q.answer,
+        )
+
+    private fun finishTheLineDtoOf(q: Question.FinishTheLine): FinishTheLineDto =
+        FinishTheLineDto(
+            id = q.common.id,
+            type = "finish_the_line",
+            funFact = q.common.funFact,
+            movie = q.common.movie,
+            image = q.common.image,
+            questionSeconds = q.common.questionSeconds,
+            answerSeconds = q.common.answerSeconds,
+            line = q.line,
+            answer = q.answer,
+            fullLine = q.fullLine,
+            speaker = q.speaker,
+        )
+
+    private fun mixedUpTitleDtoOf(q: Question.MixedUpTitle): MixedUpTitleDto =
+        MixedUpTitleDto(
+            id = q.common.id,
+            type = "mixed_up_title",
+            funFact = q.common.funFact,
+            movie = q.common.movie,
+            image = q.common.image,
+            questionSeconds = q.common.questionSeconds,
+            answerSeconds = q.common.answerSeconds,
+            title = q.title,
+            scrambled = q.scrambled,
+            hint = q.hint,
+        )
+
+    private fun emojiDtoOf(q: Question.Emoji): EmojiDto =
+        EmojiDto(
+            id = q.common.id,
+            type = "emoji",
+            funFact = q.common.funFact,
+            movie = q.common.movie,
+            image = q.common.image,
+            questionSeconds = q.common.questionSeconds,
+            answerSeconds = q.common.answerSeconds,
+            emoji = q.emoji,
+            images = q.images.takeIf { it.isNotEmpty() }?.map(::JsonPrimitive),
+            answer = q.answer,
+        )
+
+    private fun mysteryStarDtoOf(q: Question.MysteryStar): MysteryStarDto =
+        MysteryStarDto(
+            id = q.common.id,
+            type = "mystery_star",
+            funFact = q.common.funFact,
+            movie = q.common.movie,
+            image = q.common.image,
+            questionSeconds = q.common.questionSeconds,
+            answerSeconds = q.common.answerSeconds,
+            name = q.name,
+            clues = q.clues,
+            reveal = q.reveal,
+            portrait = portraitDtoOf(q.portrait),
+        )
+
+    private fun portraitDtoOf(portrait: PortraitSources): PortraitDto {
+        val focusX = portrait.focus.x.toString()
+        val focusY = portrait.focus.y.toString()
+        return PortraitDto(
+            silhouette = portrait.silhouette,
+            cutout = portrait.cutout,
+            original = portrait.original,
+            credit = portrait.credit,
+            focus =
+                JsonObject(
+                    mapOf(
+                        "x" to JsonPrimitive(focusX.toDouble()),
+                        "y" to JsonPrimitive(focusY.toDouble()),
+                    ),
+                ),
+        )
+    }
+}
 
 // withContext can discard an IO result if its caller is cancelled before resuming. Keep the
 // folder owned here until the caller actually receives the result.

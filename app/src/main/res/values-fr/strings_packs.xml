@@ -36,5 +36,4 @@
     <!-- Boutons de la liste des packs, sous la raison pour laquelle la liste ne peut rien afficher
          (Réessayer est action_retry). -->
     <string name="action_use_default_server">Utiliser le serveur par défaut</string>
-    <string name="action_open_settings">Ouvrir les paramètres</string>
 </resources>

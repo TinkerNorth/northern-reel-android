@@ -36,5 +36,4 @@
     <!-- Botones de la lista de paquetes, bajo el motivo por el que la lista no se puede mostrar
          (Reintentar es action_retry). -->
     <string name="action_use_default_server">Usar el servidor predeterminado</string>
-    <string name="action_open_settings">Abrir Ajustes</string>
 </resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Twin vertical pause bars on the 24dp grid. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/colorOnSurface"
+        android:pathData="M6.5,5.5H9.5A1,1 0,0 1,10.5 6.5V17.5A1,1 0,0 1,9.5 18.5H6.5A1,1 0,0 1,5.5 17.5V6.5A1,1 0,0 1,6.5 5.5ZM14.5,5.5H17.5A1,1 0,0 1,18.5 6.5V17.5A1,1 0,0 1,17.5 18.5H14.5A1,1 0,0 1,13.5 17.5V6.5A1,1 0,0 1,14.5 5.5Z" />
+</vector>

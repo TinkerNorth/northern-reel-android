@@ -32,5 +32,4 @@
 
     <!-- Pack list buttons, under the reason the list cannot show (Retry is action_retry). -->
     <string name="action_use_default_server">Use the default server</string>
-    <string name="action_open_settings">Open settings</string>
 </resources>

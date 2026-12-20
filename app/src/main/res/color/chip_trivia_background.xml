@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Chip fill for Widget.Trivia.Chip: the accent when checked. Unchecked, the card surface,
-     lifted one step to the raised surface while focused so a focused chip stands apart from
-     its row under the ring. -->
+<!-- Chip fill for Widget.Trivia.Chip: calm cyan when checked (lifting to signal cyan on focus),
+     and card surface lifting to surfaceDim when focused unchecked. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_checked="true" android:color="@color/colorPrimary" />
+    <item android:state_checked="true" android:state_focused="true" android:color="@color/colorPrimary" />
+    <item android:state_checked="true" android:color="@color/colorPrimaryDark" />
     <item android:state_focused="true" android:color="@color/colorSurfaceContainerHighest" />
     <item android:color="@color/colorSurface" />
 </selector>

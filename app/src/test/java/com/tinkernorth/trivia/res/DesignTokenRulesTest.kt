@@ -40,7 +40,7 @@ class DesignTokenRulesTest {
         assertTrue("no sp size was read", valuesFiles().sumOf { spSizes(it.readText()).size } > 0)
         assertTrue("no text appearance was read", textAppearances(read("text_appearance.xml")).size >= MIN_TEXT_APPEARANCES)
         assertTrue("no semantic colour was read", colourValues(read("colors.xml")).isNotEmpty())
-        assertTrue("no primitive colour was read", "nord0" in primitiveColours())
+        assertTrue("no primitive colour was read", "navy_900" in primitiveColours())
     }
 
     // ── Type floor ──────────────────────────────────────────────────────────

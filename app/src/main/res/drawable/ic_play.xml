@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solid play transport control triangle on the 24dp grid. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/colorOnSurface"
+        android:pathData="M7.5,5.2C7.5,4.6 8.1,4.2 8.7,4.5L19.2,11.3C19.7,11.6 19.7,12.4 19.2,12.7L8.7,19.5C8.1,19.8 7.5,19.4 7.5,18.8Z" />
+</vector>

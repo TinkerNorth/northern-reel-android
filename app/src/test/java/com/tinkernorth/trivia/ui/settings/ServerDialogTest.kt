@@ -3,8 +3,6 @@
 
 package com.tinkernorth.trivia.ui.settings
 
-import android.view.KeyEvent
-import android.view.inputmethod.EditorInfo
 import com.tinkernorth.trivia.core.net.AddressProblem
 import com.tinkernorth.trivia.core.net.ServerAddress
 import com.tinkernorth.trivia.core.net.normaliseServerAddress
@@ -12,7 +10,7 @@ import com.tinkernorth.trivia.ui.common.EnglishStrings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// The server dialog's keys and the words under its field, without a dialog.
+// The server address error copy shown under the field.
 class ServerDialogTest {
     private val strings = EnglishStrings()
 
@@ -20,24 +18,6 @@ class ServerDialogTest {
     private fun errorFor(typed: String): String {
         val address = normaliseServerAddress(typed, allowCleartext = false) as ServerAddress.Invalid
         return strings.string(addressProblemMessageOf(address.problem))
-    }
-
-    @Test
-    fun `Done on the on-screen keyboard saves`() {
-        assertEquals(EditorKey.Save, editorKeyOutcome(EditorInfo.IME_ACTION_DONE, keyCode = null, keyAction = null))
-    }
-
-    @Test
-    fun `Enter on a keyboard saves as it goes down, and its release is taken without saving again`() {
-        assertEquals(EditorKey.Save, editorKeyOutcome(EditorInfo.IME_NULL, KeyEvent.KEYCODE_ENTER, KeyEvent.ACTION_DOWN))
-        assertEquals(EditorKey.Save, editorKeyOutcome(EditorInfo.IME_NULL, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.ACTION_DOWN))
-        assertEquals(EditorKey.Swallow, editorKeyOutcome(EditorInfo.IME_NULL, KeyEvent.KEYCODE_ENTER, KeyEvent.ACTION_UP))
-    }
-
-    @Test
-    fun `other actions and keys are left to the field`() {
-        assertEquals(EditorKey.Pass, editorKeyOutcome(EditorInfo.IME_ACTION_NEXT, keyCode = null, keyAction = null))
-        assertEquals(EditorKey.Pass, editorKeyOutcome(EditorInfo.IME_NULL, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.ACTION_DOWN))
     }
 
     @Test

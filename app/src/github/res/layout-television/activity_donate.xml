@@ -40,7 +40,6 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical"
-            android:paddingHorizontal="@dimen/spacing_3xl"
             android:paddingVertical="@dimen/spacing_md">
 
             <LinearLayout

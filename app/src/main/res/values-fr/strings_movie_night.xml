@@ -11,13 +11,6 @@
     <string name="pack_source_empty">Aucun pack pour le moment sur %1$s</string>
     <string name="pack_source_live">Packs en ligne sur %1$s</string>
     <string name="pack_source_loading">Recherche de packs sur %1$s…</string>
-    <string name="pack_changed">Ce pack n’est plus disponible. Choisissez-en un autre ou réessayez.</string>
-    <string name="movie_time_title">À quelle heure commence le film ?</string>
-    <string name="movie_time_start">Lancer le quiz</string>
-    <string name="movie_time_today">Jouez jusqu’à %1$s aujourd’hui.</string>
-    <string name="movie_time_tomorrow">Jouez jusqu’à %1$s demain.</string>
     <string name="movie_time_passed">Cette heure est passée. Choisissez une nouvelle heure de début du film.</string>
     <string name="menu_movie_at">Film à %1$s</string>
-    <string name="menu_choose_hint">Jouez jusqu’au début du film.</string>
-    <string name="movie_time_date">Jouez jusqu’à %1$s le %2$s.</string>
 </resources>

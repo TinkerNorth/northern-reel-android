@@ -106,7 +106,6 @@
     <string name="player_list_last">%1$s i %2$s</string>
 
     <!-- Plejer: sloj pauze (overlay_pause.xml). -->
-    <string name="player_paused">PAUZA</string>
     <!-- Dokle je kviz stigao: pitanje %1$d od %2$d. -->
     <string name="player_position">Pitanje %1$d od %2$d</string>
     <!-- Slijedi broj pitanja dok se prikazuje slajd s odgovorom na to pitanje. -->
@@ -121,8 +120,6 @@
     <string name="player_music_credit">Muzika: %1$s</string>
 
     <!-- Plejer: pitanje prije početka ispočetka (dijalog iz sloja pauze). -->
-    <string name="player_start_over_title">Početi ispočetka?</string>
-    <string name="player_start_over_message">Kviz se vraća na prvo pitanje.</string>
 
     <!-- Plejer: dijalog za izlazak (Nazad ili Stop na daljinskom, ili Napusti na sloju pauze). -->
     <string name="player_leave_title">Napustiti kviz?</string>
@@ -135,15 +132,9 @@
 
     <!-- Dugmad plejera. -->
     <string name="action_start">Počni</string>
-    <string name="action_resume">Nastavi</string>
-    <string name="action_previous">Prethodno</string>
-    <string name="action_next">Sljedeće</string>
     <string name="action_start_over">Počni ispočetka</string>
-    <string name="action_leave">Napusti</string>
     <string name="action_pause_for_later">Pauziraj za kasnije</string>
     <string name="action_stay">Ostani</string>
     <string name="action_stop">Zaustavi</string>
     <string name="action_retry">Pokušaj ponovo</string>
-    <string name="action_play_again">Igraj ponovo</string>
-    <string name="action_main_menu">Glavni meni</string>
 </resources>

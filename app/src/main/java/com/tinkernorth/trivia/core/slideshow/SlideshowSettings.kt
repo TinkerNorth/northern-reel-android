@@ -3,6 +3,9 @@
 
 package com.tinkernorth.trivia.core.slideshow
 
+import com.tinkernorth.trivia.core.model.CINEMA_MIDNIGHT_THEME_ID
+import com.tinkernorth.trivia.core.model.CLASSIC_STARLIGHT_THEME_ID
+import com.tinkernorth.trivia.core.model.HALLOWEEN_THEME_ID
 import com.tinkernorth.trivia.core.model.TINKERNORTH_LIGHT_THEME_ID
 import com.tinkernorth.trivia.core.model.TINKERNORTH_THEME_ID
 import kotlin.math.pow
@@ -18,9 +21,9 @@ enum class MusicLevel(
 }
 
 /**
- * The slide theme the host picked in Settings: the pack's own, or one of the app's two, which then
- * wins over whatever the pack asks for. [storageValue] is what a session's snapshot records as its
- * theme choice: a schema, so add values, never rename one.
+ * The slide theme the host picked in Settings: the pack's own, or one of the app's built-in themes,
+ * which then wins over whatever the pack asks for. [storageValue] is what a session's snapshot records
+ * as its theme choice: a schema, so add values, never rename one.
  */
 enum class SlideThemeChoice(
     val storageValue: String,
@@ -30,6 +33,9 @@ enum class SlideThemeChoice(
     PackDefault("pack", null),
     TinkerNorthDark("tinkernorth", TINKERNORTH_THEME_ID),
     TinkerNorthLight("tinkernorth-light", TINKERNORTH_LIGHT_THEME_ID),
+    CinemaMidnight("cinema-midnight", CINEMA_MIDNIGHT_THEME_ID),
+    ClassicStarlight("classic-starlight", CLASSIC_STARLIGHT_THEME_ID),
+    Halloween("halloween", HALLOWEEN_THEME_ID),
 }
 
 /** The seconds per slide Settings offers besides each pack's own. */

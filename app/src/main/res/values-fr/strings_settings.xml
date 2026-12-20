@@ -27,7 +27,6 @@
 
     <!-- DIAPORAMA : chaque carte est un titre au-dessus d'une rangée de puces, dont une est toujours
          choisie. Les choix s'appliquent aussi à un quiz déjà en cours. -->
-    <string name="settings_section_slideshow">DIAPORAMA</string>
     <string name="settings_music">Musique</string>
     <string name="settings_music_off">Coupée</string>
     <string name="settings_music_low">Faible</string>
@@ -40,22 +39,11 @@
          en secondes. -->
     <string name="settings_seconds_choice">%1$d</string>
     <!-- Lu à voix haute pour une puce de Secondes par diapositive. -->
-    <plurals name="settings_seconds_choice_spoken">
-        <item quantity="one">%1$d seconde</item>
-        <item quantity="many">%1$d secondes</item>
-        <item quantity="other">%1$d secondes</item>
-    </plurals>
-    <string name="settings_end">À la fin d’un pack complet</string>
-    <string name="settings_end_show">Afficher l\'écran de fin</string>
-    <string name="settings_end_start_over">Recommencer</string>
     <string name="settings_slide_theme">Thème des diapositives</string>
     <!-- Les thèmes de diapositives propres à l'appli ; %1$s est TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_theme_dark">%1$s sombre</string>
-    <string name="settings_theme_light">%1$s clair</string>
 
     <!-- DIAGNOSTICS : les rapports de plantage vont à TinkerNorth jusqu'à ce que l'hôte les désactive ;
          la carte est un interrupteur. %1$s est TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_section_diagnostics">DIAGNOSTICS</string>
     <string name="settings_crash_reports">Partager les rapports de plantage</string>
     <string name="settings_crash_reports_body">Aidez %1$s à diagnostiquer les plantages. Firebase reçoit les rapports de plantage et les débuts de session avec un identifiant d’installation, même quand l’application fonctionne normalement.</string>
 

@@ -35,5 +35,4 @@
     <!-- Schaltflächen der Paketliste unter dem Grund, warum die Liste nichts zeigen kann (Erneut versuchen
          ist action_retry). -->
     <string name="action_use_default_server">Standardserver verwenden</string>
-    <string name="action_open_settings">Einstellungen öffnen</string>
 </resources>

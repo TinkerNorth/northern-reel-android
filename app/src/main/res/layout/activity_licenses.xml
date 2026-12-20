@@ -27,7 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingHorizontal="@dimen/spacing_6xl"
+            android:paddingHorizontal="@dimen/screen_content_padding_horizontal"
             android:paddingVertical="@dimen/spacing_md" />
     </FrameLayout>
 </LinearLayout>

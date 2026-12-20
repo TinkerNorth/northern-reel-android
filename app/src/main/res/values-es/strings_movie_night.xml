@@ -11,13 +11,6 @@
     <string name="pack_source_empty">Aún no hay paquetes en %1$s</string>
     <string name="pack_source_live">Paquetes en línea de %1$s</string>
     <string name="pack_source_loading">Buscando paquetes en %1$s…</string>
-    <string name="pack_changed">Este paquete ya no está disponible. Elige otro o vuelve a intentarlo.</string>
-    <string name="movie_time_title">¿A qué hora empieza la película?</string>
-    <string name="movie_time_start">Empezar la trivia</string>
-    <string name="movie_time_today">Juega hasta las %1$s de hoy.</string>
-    <string name="movie_time_tomorrow">Juega hasta las %1$s de mañana.</string>
     <string name="movie_time_passed">Esa hora ya pasó. Elige otra hora de inicio para la película.</string>
     <string name="menu_movie_at">La película empieza a las %1$s</string>
-    <string name="menu_choose_hint">Juega hasta que empiece la película.</string>
-    <string name="movie_time_date">Juega hasta las %1$s del %2$s.</string>
 </resources>

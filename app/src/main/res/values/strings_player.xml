@@ -100,7 +100,6 @@
     <string name="player_list_last">%1$s, and %2$s</string>
 
     <!-- Player: the pause overlay (overlay_pause.xml). -->
-    <string name="player_paused">PAUSED</string>
     <!-- Where the show stands: question %1$d of %2$d. -->
     <string name="player_position">Question %1$d of %2$d</string>
     <!-- Follows the question number while that question's answer slide shows. -->
@@ -117,8 +116,6 @@
     <string name="player_bundled_music_credit" translatable="false">“Sneaky Snitch” Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 4.0. Trimmed, normalised and looped for Trivia.</string>
 
     <!-- Player: asking before starting over (a dialog from the pause overlay). -->
-    <string name="player_start_over_title">Start over?</string>
-    <string name="player_start_over_message">The trivia goes back to the first question.</string>
 
     <!-- Player: the leave dialog (Back or Stop on the remote, or Leave on the pause overlay). -->
     <string name="player_leave_title">Leave trivia?</string>
@@ -131,15 +128,9 @@
 
     <!-- Player buttons. -->
     <string name="action_start">Start</string>
-    <string name="action_resume">Resume</string>
-    <string name="action_previous">Previous</string>
-    <string name="action_next">Next</string>
     <string name="action_start_over">Start over</string>
-    <string name="action_leave">Leave</string>
     <string name="action_pause_for_later">Pause for later</string>
     <string name="action_stay">Stay</string>
     <string name="action_stop">Stop</string>
     <string name="action_retry">Retry</string>
-    <string name="action_play_again">Play again</string>
-    <string name="action_main_menu">Main menu</string>
 </resources>

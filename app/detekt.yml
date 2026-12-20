@@ -1,9 +1,16 @@
 # Trivia: detekt configuration
 # Tuned for an Android TV trivia slideshow app.
 
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - Composable
+
 complexity:
   LongMethod:
     threshold: 100
+    ignoreAnnotated:
+      - Composable
   CyclomaticComplexMethod:
     threshold: 20
   LargeClass:

@@ -3,31 +3,31 @@
 
 package com.tinkernorth.trivia.ui.player
 
-import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
+import androidx.compose.runtime.mutableStateOf
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tinkernorth.trivia.R
 import com.tinkernorth.trivia.databinding.ActivityPlayerBinding
-import com.tinkernorth.trivia.ui.common.ContextStringLookup
+import com.tinkernorth.trivia.ui.awaitFocusedWindowLabel
+import com.tinkernorth.trivia.ui.awaitWindowLabels
 import com.tinkernorth.trivia.ui.common.UiText
 import com.tinkernorth.trivia.ui.leaveTouchMode
+import com.tinkernorth.trivia.ui.menu.MainActivity
+import com.tinkernorth.trivia.ui.theme.CinemaTheme
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The player's overlays and the focus: only the overlay on screen can hold it. When the app was closed in
- * the background and its player screen is made again, Android puts the focus back on the view that had
- * it, which can be a button of an overlay the show has since left, such as Cancel of a preparation that
- * ended with the app; that request must fail, or the focus would sit unseen under the pause overlay.
+ * The player's Compose Cinema HUD overlays and focus: only the active overlay is composed and can
+ * hold focus, and reopening an overlay restores focus to its primary button.
  */
 @RunWith(AndroidJUnit4::class)
 class PlayerOverlaysFocusTest {
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val context = ContextThemeWrapper(instrumentation.targetContext, R.style.Theme_Trivia_Overlay)
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Before
     fun startAsARemoteUser() {
@@ -35,32 +35,74 @@ class PlayerOverlaysFocusTest {
     }
 
     @Test
-    fun the_buttons_of_hidden_overlays_never_take_the_focus_from_the_one_on_screen() {
-        instrumentation.runOnMainSync {
-            val binding = ActivityPlayerBinding.inflate(LayoutInflater.from(context))
-            val overlays = PlayerOverlays(binding, ContextStringLookup(context))
+    fun only_the_active_overlay_is_composed_and_holds_focus() {
+        val hudState = mutableStateOf(PlayerUiState())
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            attachHud(scenario, hudState)
 
-            overlays.render(PlayerOverlay.Paused(packTitle = PACK, status = UiText.Verbatim(STATUS)))
+            scenario.onActivity {
+                hudState.value = PlayerUiState(overlay = PlayerOverlay.Paused(packTitle = PACK, status = UiText.Verbatim(STATUS)))
+            }
 
-            assertTrue("Resume has the focus", binding.overlayPause.btnResume.isFocused)
-            assertFalse("Cancel of a preparation", binding.overlayPrepare.btnCancelPreparation.requestFocus())
-            assertFalse("Start of the ready card", binding.overlayReady.btnStart.requestFocus())
-            assertFalse("Retry of a failure", binding.overlayFailure.btnRetry.requestFocus())
-            assertTrue("Resume keeps the focus", binding.overlayPause.btnResume.isFocused)
+            val resumeLabel = context.getString(R.string.cinema_pause_resume)
+            val labels = awaitWindowLabels("paused overlay") { resumeLabel in it }
+            assertFalse(context.getString(R.string.action_cancel) in labels)
+            assertFalse(context.getString(R.string.action_start) in labels)
+            assertFalse(context.getString(R.string.action_retry) in labels)
+            awaitFocusedWindowLabel("paused overlay resume", resumeLabel)
         }
     }
 
     @Test
-    fun an_overlay_that_comes_up_again_takes_the_focus_on_its_first_button() {
-        instrumentation.runOnMainSync {
-            val binding = ActivityPlayerBinding.inflate(LayoutInflater.from(context))
-            val overlays = PlayerOverlays(binding, ContextStringLookup(context))
+    fun an_overlay_that_comes_up_again_takes_the_focus_on_its_primary_button() {
+        val hudState = mutableStateOf(PlayerUiState())
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            attachHud(scenario, hudState)
+            val paused = PlayerUiState(overlay = PlayerOverlay.Paused(packTitle = PACK, status = UiText.Verbatim(STATUS)))
+            val resumeLabel = context.getString(R.string.cinema_pause_resume)
 
-            overlays.render(PlayerOverlay.Paused(packTitle = PACK, status = UiText.Verbatim(STATUS)))
-            overlays.render(PlayerOverlay.None)
-            overlays.render(PlayerOverlay.Paused(packTitle = PACK, status = UiText.Verbatim(STATUS)))
+            scenario.onActivity { hudState.value = paused }
+            awaitWindowLabels("first pause") { resumeLabel in it }
+            awaitFocusedWindowLabel("first pause resume", resumeLabel)
 
-            assertTrue("Resume has the focus", binding.overlayPause.btnResume.isFocused)
+            scenario.onActivity { hudState.value = PlayerUiState(overlay = PlayerOverlay.None) }
+            awaitWindowLabels("overlay cleared") { resumeLabel !in it }
+
+            scenario.onActivity { hudState.value = paused }
+            awaitWindowLabels("second pause") { resumeLabel in it }
+            awaitFocusedWindowLabel("second pause resume", resumeLabel)
+        }
+    }
+
+    private fun attachHud(
+        scenario: ActivityScenario<MainActivity>,
+        hudState: androidx.compose.runtime.MutableState<PlayerUiState>,
+    ) {
+        val noOpActions =
+            PlayerHudActions(
+                onCancelPreparation = {},
+                onRetry = {},
+                onStart = {},
+                onResume = {},
+                onPrevious = {},
+                onNext = {},
+                onStartTransitionNow = {},
+                onPauseForLater = {},
+                onStay = {},
+                onStopShow = {},
+            )
+        scenario.onActivity { activity ->
+            val binding = ActivityPlayerBinding.inflate(LayoutInflater.from(activity))
+            activity.setContentView(binding.root)
+            binding.cinemaHudOverlay.setContent {
+                CinemaTheme {
+                    PlayerCinemaHud(
+                        state = hudState.value,
+                        showCountdownBadge = false,
+                        actions = noOpActions,
+                    )
+                }
+            }
         }
     }
 

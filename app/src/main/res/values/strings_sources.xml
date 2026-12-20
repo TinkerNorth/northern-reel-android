@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Non-translatable brand names, endpoints and field placeholders -->
+    <string name="sources_name_jellyfin" translatable="false">Jellyfin</string>
+    <string name="sources_name_plex" translatable="false">Plex</string>
+    <string name="sources_name_emby" translatable="false">Emby</string>
+    <string name="sources_name_kodi" translatable="false">Kodi</string>
+    <string name="sources_name_stremio" translatable="false">Stremio</string>
+    <string name="sources_plex_link_caption" translatable="false">plex.tv/link</string>
+    <string name="sources_plex_url_hint" translatable="false">http://192.168.1.50:32400</string>
+    <string name="sources_plex_token_label" translatable="false">X-Plex-Token</string>
+    <string name="sources_kodi_local_url" translatable="false">http://127.0.0.1:8080</string>
+    <string name="sources_kodi_url_hint" translatable="false">http://192.168.1.50:8080</string>
+    <string name="sources_local_player_vlc" translatable="false">VLC</string>
+    <string name="sources_local_player_mpv" translatable="false">MPV</string>
+    <string name="sources_local_player_nova" translatable="false">Nova</string>
+    <string name="sources_local_player_just" translatable="false">Just Player</string>
+    <string name="sources_local_player_mx" translatable="false">MX Player</string>
+    <string name="sources_webdav_url_hint" translatable="false">http://192.168.1.50/movies</string>
+    <string name="sources_stremio_addon_hint" translatable="false">https://v3-cinemeta.strem.io/manifest.json</string>
+
+    <!-- Dish-style Connections screen -->
+    <string name="connections_title">Connections</string>
+    <string name="connections_subtitle">Connect a movie library or choose your trivia server.</string>
+    <string name="connections_section_connected">CONNECTED</string>
+    <string name="connections_section_add">ADD A CONNECTION</string>
+    <string name="connections_section_trivia">TRIVIA SERVER</string>
+    <string name="connections_set_active">Set active</string>
+    <string name="connections_manage">Manage</string>
+    <!-- Confirmation dialog title when removing a movie source; %1$s is the source name. -->
+    <string name="connections_disconnect_title">Disconnect %1$s?</string>
+    <string name="connections_disconnect_body">Saved credentials for this source will be removed from this TV.</string>
+    <!-- Displayed beneath Trivia server when using the default host; %1$s is the server address. -->
+    <string name="connections_trivia_default_note">%1$s (default)</string>
+    <!-- Subtitle for a connected movie source with a known library size: "Server name · 42 movies". -->
+    <plurals name="connections_source_movies_count">
+        <item quantity="one">%1$s · %2$d movie</item>
+        <item quantity="other">%1$s · %2$d movies</item>
+    </plurals>
+
+    <!-- Connections Hub & shared setup controls -->
+    <string name="sources_hub_eyebrow">CONNECTIONS</string>
+    <string name="sources_hub_subtitle">Connect a media server, local storage, or catalogue to browse and start a movie.</string>
+    <string name="sources_try_demo">Sample library</string>
+    <string name="sources_status_active">ACTIVE</string>
+    <string name="sources_status_connected">CONNECTED</string>
+    <string name="sources_status_setup">SET UP</string>
+    <string name="sources_name_local">Local, USB &amp; NAS</string>
+    <string name="sources_desc_jellyfin">Self-hosted server with Quick Connect and automatic playback.</string>
+    <string name="sources_desc_plex">Sign in with a 4-character TV code to browse and play from Plex.</string>
+    <string name="sources_desc_emby">Browse your Emby movie library and launch playback on this TV.</string>
+    <string name="sources_desc_kodi">Connect Kodi on this TV or on your local network.</string>
+    <string name="sources_desc_local">Device storage, USB drives, WebDAV shares, and built-in player.</string>
+    <string name="sources_desc_stremio">Browse Cinemeta or custom addons and open titles in Stremio.</string>
+    <string name="sources_manage_active_detail">Active movie library for movie night.</string>
+    <string name="sources_manage_connected_detail">Connected and ready for movie night.</string>
+    <string name="sources_reconnect">Reconnect</string>
+    <string name="sources_disconnect">Disconnect</string>
+    <string name="sources_local_net_needed">Allow local network access to discover and reach media servers on your Wi-Fi.</string>
+    <string name="sources_allow_local_net">Allow local network</string>
+    <string name="sources_found_eyebrow">FOUND ON NETWORK</string>
+    <string name="sources_scan_again">Scan again</string>
+    <string name="sources_username_label">Username</string>
+    <string name="sources_password_label">Password</string>
+    <string name="sources_username_optional">Username (optional)</string>
+    <string name="sources_password_optional">Password (optional)</string>
+    <string name="sources_connecting">Connecting…</string>
+
+    <!-- Plex -->
+    <string name="sources_plex_eyebrow">PLEX</string>
+    <string name="sources_plex_title">Connect your Plex server</string>
+    <string name="sources_plex_subtitle">Sign in with a 4-character TV code or enter a local server address and token.</string>
+    <string name="sources_plex_tab_pin">TV code · Recommended</string>
+    <string name="sources_plex_tab_manual">Local server and token</string>
+    <string name="sources_plex_pin_eyebrow">PLEX TV CODE</string>
+    <string name="sources_plex_pin_instructions">Open plex.tv/link on your phone or browser and enter this 4-character code.</string>
+    <string name="sources_plex_pin_waiting">Waiting for Plex authorisation…</string>
+    <string name="sources_plex_pin_new_code">New code</string>
+    <string name="sources_plex_servers_eyebrow">CHOOSE YOUR PLEX SERVER</string>
+    <string name="sources_plex_servers_hint">Select a server to browse its movie libraries. Local servers are listed first.</string>
+    <string name="sources_plex_servers_empty">No Plex Media Servers were found on this account. Try connecting manually.</string>
+    <string name="sources_plex_badge_local">LOCAL</string>
+    <string name="sources_plex_badge_remote">REMOTE</string>
+    <string name="sources_plex_scanning">Looking for Plex servers on your network…</string>
+    <string name="sources_plex_none_found">No Plex servers answered on this network yet.</string>
+    <string name="sources_plex_manual_eyebrow">LOCAL SERVER AND TOKEN</string>
+    <string name="sources_plex_connect_button">Connect Plex</string>
+    <string name="sources_plex_error_invalid_url">Enter a valid Plex server address, such as 192.168.1.50:32400.</string>
+    <string name="sources_plex_error_unreachable">Couldn\'t reach that Plex server. Check the address and network.</string>
+    <string name="sources_plex_error_unauthorized">Plex authorisation was rejected. Check your account or token.</string>
+    <string name="sources_plex_error_pin_expired">That TV code expired. Generate a new code to continue.</string>
+    <string name="sources_plex_error_no_movies">No movie libraries were found on this Plex server.</string>
+    <string name="sources_plex_error_timeout">The Plex server took too long to respond.</string>
+
+    <!-- Emby -->
+    <string name="sources_emby_eyebrow">EMBY SERVER</string>
+    <string name="sources_emby_title">Connect your Emby server</string>
+    <string name="sources_emby_subtitle">Choose a server on your network or enter its address to sign in.</string>
+    <string name="sources_emby_scanning">Looking for Emby servers on your network…</string>
+    <string name="sources_emby_none_found">No Emby servers answered on this network yet.</string>
+    <string name="sources_emby_manual_eyebrow">SERVER ADDRESS</string>
+    <string name="sources_emby_address_hint">http://192.168.1.50:8096 or emby.home</string>
+    <string name="sources_emby_continue">Continue</string>
+    <string name="sources_emby_auth_title">Sign in to %1$s</string>
+    <string name="sources_emby_change_server">Back to servers</string>
+    <string name="sources_emby_tab_password">Username</string>
+    <string name="sources_emby_tab_api_key">API key</string>
+    <string name="sources_emby_api_key_label">Emby API key</string>
+    <string name="sources_emby_sign_in">Sign in</string>
+    <string name="sources_emby_signing_in">Signing in…</string>
+    <string name="sources_emby_error_invalid_url">Enter a valid server address, such as 192.168.1.50:8096.</string>
+    <string name="sources_emby_error_unreachable">Couldn\'t reach that Emby server. Check the address and network.</string>
+    <string name="sources_emby_error_unauthorized">Sign-in was rejected. Check your credentials and try again.</string>
+    <string name="sources_emby_error_timeout">The Emby server took too long to respond.</string>
+
+    <!-- Kodi -->
+    <string name="sources_kodi_eyebrow">KODI</string>
+    <string name="sources_kodi_title">Connect Kodi</string>
+    <string name="sources_kodi_subtitle">Browse your Kodi movie library and start playback over your local network.</string>
+    <string name="sources_kodi_local_eyebrow">KODI ON THIS TV</string>
+    <string name="sources_kodi_local_tip">In Kodi, enable Settings → Services → Control → Allow remote control via HTTP.</string>
+    <string name="sources_kodi_connect_local">Connect Kodi on this TV</string>
+    <string name="sources_kodi_remote_eyebrow">NETWORK KODI OR HTPC</string>
+    <string name="sources_kodi_address_label">Kodi address</string>
+    <string name="sources_kodi_connect_remote">Connect network Kodi</string>
+    <string name="sources_kodi_error_invalid_url">Enter a valid Kodi address, such as 192.168.1.50:8080.</string>
+    <string name="sources_kodi_error_unreachable">Couldn\'t reach Kodi. Make sure Kodi is running with HTTP remote control enabled.</string>
+    <string name="sources_kodi_error_unauthorized">Kodi rejected those credentials. Enter your Kodi web username and password.</string>
+    <string name="sources_kodi_error_timeout">Kodi took too long to respond.</string>
+
+    <!-- Local, USB and WebDAV NAS -->
+    <string name="sources_local_eyebrow">LOCAL, USB &amp; NAS</string>
+    <string name="sources_local_title">Local storage, USB &amp; NAS</string>
+    <string name="sources_local_subtitle">Scan movies on this TV and USB drives, or connect a WebDAV NAS folder.</string>
+    <string name="sources_local_device_eyebrow">TV STORAGE &amp; USB DRIVES</string>
+    <string name="sources_local_device_hint">Scan internal storage and mounted USB drives for movie files.</string>
+    <string name="sources_local_scan_cta">Scan TV &amp; USB movies</string>
+    <string name="sources_local_permission_denied">Storage permission is needed to scan movies on this TV and USB drives.</string>
+    <string name="sources_local_player_eyebrow">PLAYBACK PLAYER</string>
+    <string name="sources_local_player_built_in">Built-in 4K player</string>
+    <string name="sources_local_player_chooser">System chooser</string>
+    <string name="sources_local_player_installed">%1$s · Installed</string>
+    <string name="sources_webdav_eyebrow">WEBDAV NAS FOLDER</string>
+    <string name="sources_webdav_url_label">WebDAV folder URL</string>
+    <string name="sources_webdav_connect_cta">Connect folder</string>
+    <string name="sources_webdav_error_invalid_url">Enter a valid WebDAV folder URL, such as http://192.168.1.50/movies.</string>
+    <string name="sources_webdav_error_unreachable">Couldn\'t reach that WebDAV folder. Check the URL and network.</string>
+    <string name="sources_webdav_error_unauthorized">WebDAV sign-in failed. Check the username and password.</string>
+    <string name="sources_webdav_error_not_found">That WebDAV folder wasn\'t found on the server.</string>
+    <string name="sources_webdav_error_timeout">The WebDAV server took too long to respond.</string>
+
+    <!-- Stremio -->
+    <string name="sources_stremio_eyebrow">STREMIO</string>
+    <string name="sources_stremio_title">Connect Stremio</string>
+    <string name="sources_stremio_subtitle">Browse Cinemeta or custom addons and open movies in Stremio.</string>
+    <string name="sources_stremio_cinemeta_eyebrow">CINEMETA CATALOGUE</string>
+    <string name="sources_stremio_installed_badge">STREMIO INSTALLED</string>
+    <string name="sources_stremio_missing_badge">STREMIO NOT INSTALLED</string>
+    <string name="sources_stremio_cinemeta_hint_installed">Browse popular and top-rated movies right away and open them in Stremio.</string>
+    <string name="sources_stremio_cinemeta_hint_missing">Browse the Cinemeta catalogue now. Install Stremio on this TV to open movies automatically.</string>
+    <string name="sources_stremio_connect_cinemeta">Connect Cinemeta catalogue</string>
+    <string name="sources_stremio_custom_eyebrow">CUSTOM ADDON MANIFEST</string>
+    <string name="sources_stremio_custom_hint">Paste any Stremio addon manifest URL that provides a movie catalogue.</string>
+    <string name="sources_stremio_addon_label">Addon manifest URL</string>
+    <string name="sources_stremio_connect_addon">Connect addon</string>
+    <string name="sources_stremio_error_invalid_url">Enter a valid addon URL ending in manifest.json.</string>
+    <string name="sources_stremio_error_unreachable">Couldn\'t reach that Stremio addon. Check the URL and network.</string>
+    <string name="sources_stremio_error_no_movies">This Stremio addon doesn\'t advertise any movie catalogues.</string>
+    <string name="sources_stremio_error_timeout">The Stremio addon took too long to respond.</string>
+</resources>

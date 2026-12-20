@@ -36,5 +36,4 @@
     <!-- Botões da lista de pacotes, embaixo do motivo pelo qual a lista não pode aparecer (Tentar de novo
          é action_retry). -->
     <string name="action_use_default_server">Usar o servidor padrão</string>
-    <string name="action_open_settings">Abrir as configurações</string>
 </resources>

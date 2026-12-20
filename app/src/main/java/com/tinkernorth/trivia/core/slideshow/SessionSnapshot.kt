@@ -25,6 +25,23 @@ enum class SessionStatus {
     Finished,
 }
 
+/** Featured movie metadata attached to a Movie Night session for overlays and Pre-Movie Transition. */
+@Serializable
+data class FeaturedMovieInfo(
+    val id: String,
+    val title: String,
+    val year: Int? = null,
+    val runtimeLabel: String? = null,
+    val officialRating: String? = null,
+    val backdropUrl: String? = null,
+    val posterUrl: String? = null,
+    val isDemo: Boolean = false,
+    val sourceKind: String = "jellyfin",
+    val externalPlaybackUri: String? = null,
+    val serverIdentifier: String? = null,
+    val imdbId: String? = null,
+)
+
 /** What a session is, fixed when it is prepared: everything its snapshot keeps besides the position. */
 data class SessionMetadata(
     val sessionId: String,
@@ -37,6 +54,7 @@ data class SessionMetadata(
     // The slide theme choice the session was prepared with.
     val themeChoice: String,
     val movieStartsAtMs: Long? = null,
+    val featuredMovie: FeaturedMovieInfo? = null,
 )
 
 /**
@@ -61,6 +79,7 @@ data class SessionSnapshot(
     val movieStartsAtMs: Long? = null,
     val questionCycle: Int = 0,
     val slideLimitMs: Long? = null,
+    val featuredMovie: FeaturedMovieInfo? = null,
 )
 
 /**
@@ -88,6 +107,7 @@ fun snapshotFrom(state: SlideshowState): SessionSnapshot? {
         movieStartsAtMs = session.movieStartsAtMs,
         questionCycle = (state.slides as? MovieSlides)?.cycle ?: 0,
         slideLimitMs = state.slideLimitMs,
+        featuredMovie = session.featuredMovie,
     )
 }
 
@@ -101,6 +121,7 @@ fun metadataOf(snapshot: SessionSnapshot): SessionMetadata =
         createdAtMs = snapshot.createdAtMs,
         themeChoice = snapshot.themeChoice,
         movieStartsAtMs = snapshot.movieStartsAtMs,
+        featuredMovie = snapshot.featuredMovie,
     )
 
 /** Whether [id] can name a session's folder: 1 to 64 ASCII letters, digits, '-' or '_', so never a path. */

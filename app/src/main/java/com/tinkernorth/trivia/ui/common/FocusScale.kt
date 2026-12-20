@@ -43,4 +43,4 @@ fun View.scaleOnFocus() {
     }
 }
 
-private const val FOCUSED_SCALE = 1.05f
+private const val FOCUSED_SCALE = 1.03f

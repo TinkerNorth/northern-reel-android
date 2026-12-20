@@ -1,0 +1,37 @@
+{
+    "id": "cinema-midnight",
+    "name": "Cinema Midnight",
+    "colors": {
+        "background": "#141926",
+        "backgroundGradientEnd": "#1E2538",
+        "surface": "#1B2233",
+        "surfaceStroke": "#2F3A56",
+        "onBackground": "#ECEFF4",
+        "onSurface": "#ECEFF4",
+        "muted": "#9FAAC4",
+        "accent": "#7BB8CC",
+        "onAccent": "#141926",
+        "correct": "#7BBF9E",
+        "onCorrect": "#141926",
+        "incorrect": "#D47A82",
+        "onIncorrect": "#141926",
+        "options": ["#D4867A", "#6D9BC3", "#78B5A8", "#DFC27D"],
+        "timerQuestion": "#DFC27D",
+        "timerAnswer": "#7BBF9E",
+        "timerTrack": "#252E45",
+        "silhouette": "#141926",
+        "silhouetteBackdrop": "#DFC27D",
+        "rounds": {
+            "standard": "#7BB8CC",
+            "odd_one_out": "#B194C9",
+            "where_in_the_world": "#7AAFC7",
+            "who_said_it": "#8FA2CE",
+            "true_false": "#D99B72",
+            "finish_the_line": "#CFD7E6",
+            "mixed_up_title": "#769EC9",
+            "emoji": "#DFC27D",
+            "mystery_star": "#D47A82"
+        }
+    },
+    "glowAlpha": 0.18
+}

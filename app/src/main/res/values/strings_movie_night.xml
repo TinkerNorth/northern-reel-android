@@ -11,13 +11,6 @@
     <string name="pack_source_empty">%1$s has no packs yet</string>
     <string name="pack_source_live">Online packs from %1$s</string>
     <string name="pack_source_loading">Checking for packs on %1$s…</string>
-    <string name="pack_changed">This pack is no longer available. Choose another pack or retry.</string>
-    <string name="movie_time_title">When does your movie start?</string>
-    <string name="movie_time_start">Start trivia</string>
-    <string name="movie_time_today">Play until %1$s today.</string>
-    <string name="movie_time_tomorrow">Play until %1$s tomorrow.</string>
     <string name="movie_time_passed">That time has passed. Choose a new movie start time.</string>
     <string name="menu_movie_at">Movie at %1$s</string>
-    <string name="menu_choose_hint">Play until your movie starts.</string>
-    <string name="movie_time_date">Play until %1$s on %2$s.</string>
 </resources>

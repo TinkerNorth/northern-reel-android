@@ -8,7 +8,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.SystemClock
 import android.view.LayoutInflater
+import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.lifecycleScope
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,9 +28,9 @@ import com.tinkernorth.trivia.databinding.ViewSlideBackgroundBinding
 import com.tinkernorth.trivia.databinding.ViewSlideChromeBinding
 import com.tinkernorth.trivia.source.media.BitmapLoader
 import com.tinkernorth.trivia.source.media.TypefaceLoader
-import com.tinkernorth.trivia.ui.common.ContextStringLookup
 import com.tinkernorth.trivia.ui.common.UiText
 import com.tinkernorth.trivia.ui.menu.MainActivity
+import com.tinkernorth.trivia.ui.theme.CinemaTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.fail
@@ -44,8 +46,10 @@ class SlideAccessibilityTest {
     private val automation = instrumentation.uiAutomation
     private val originalFlags = automation.serviceInfo.flags
     private lateinit var screen: ActivityScenario<MainActivity>
+    private lateinit var binding: ActivityPlayerBinding
     private lateinit var renderer: SlideRenderer
-    private lateinit var overlays: PlayerOverlays
+    private var slideAccessibility: Int = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+    private val hudState = mutableStateOf(PlayerUiState())
 
     @Before
     fun openPlayerWindow() {
@@ -57,8 +61,9 @@ class SlideAccessibilityTest {
         screen = ActivityScenario.launch(MainActivity::class.java)
         screen.onActivity { activity ->
             val inflater = LayoutInflater.from(artboardContextOf(activity, R.style.Theme_Trivia_Overlay))
-            val binding = ActivityPlayerBinding.inflate(inflater)
+            binding = ActivityPlayerBinding.inflate(inflater)
             activity.setContentView(binding.root)
+            slideAccessibility = binding.slideCanvas.importantForAccessibility
             val layers = ViewSlideArtboardBinding.inflate(inflater, binding.slideArtboard)
             val scope = activity.lifecycleScope
             val media = SlideMedia(scope, Dispatchers.IO, BitmapLoader(activity, scope, Dispatchers.IO), TypefaceLoader())
@@ -70,8 +75,16 @@ class SlideAccessibilityTest {
                     ViewSlideChromeBinding.bind(binding.slideArtboard),
                     media,
                 ) { 0L }
-            overlays = PlayerOverlays(binding, ContextStringLookup(activity))
-            overlays.render(PlayerOverlay.None)
+            binding.cinemaHudOverlay.setContent {
+                CinemaTheme {
+                    PlayerCinemaHud(
+                        state = hudState.value,
+                        showCountdownBadge = false,
+                        actions = NO_OP_HUD_ACTIONS,
+                    )
+                }
+            }
+            setOverlay(PlayerOverlay.None)
         }
     }
 
@@ -128,16 +141,22 @@ class SlideAccessibilityTest {
     @Test
     fun pause_exposes_its_controls_and_resume_restores_the_covered_slide() {
         val content = SlideContent.TrueFalseQuestion("The Moon orbits Earth.")
-        val resume = string(R.string.action_resume)
-        val next = string(R.string.action_next)
+        val resume = string(R.string.cinema_pause_resume)
+        val next = string(R.string.cinema_pause_next)
         show(SlideKind.Question, RoundKey.TrueFalse, content)
         awaitLabels(content.statement, absent = setOf(resume))
 
-        screen.onActivity { overlays.render(PlayerOverlay.Paused("Space", UiText.Verbatim("Question 1"))) }
+        screen.onActivity { setOverlay(PlayerOverlay.Paused("Space", UiText.Verbatim("Question 1"))) }
         awaitLabels(resume, next, absent = setOf(content.statement))
 
-        screen.onActivity { overlays.render(PlayerOverlay.None) }
+        screen.onActivity { setOverlay(PlayerOverlay.None) }
         awaitLabels(content.statement, absent = setOf(resume, next))
+    }
+
+    private fun setOverlay(overlay: PlayerOverlay) {
+        hudState.value = hudState.value.copy(overlay = overlay)
+        binding.slideCanvas.importantForAccessibility =
+            if (overlay != PlayerOverlay.None) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else slideAccessibility
     }
 
     private fun show(
@@ -179,5 +198,21 @@ class SlideAccessibilityTest {
         for (index in 0 until node.childCount) {
             node.getChild(index)?.let { collectLabels(it, destination) }
         }
+    }
+
+    private companion object {
+        val NO_OP_HUD_ACTIONS =
+            PlayerHudActions(
+                onCancelPreparation = {},
+                onRetry = {},
+                onStart = {},
+                onResume = {},
+                onPrevious = {},
+                onNext = {},
+                onStartTransitionNow = {},
+                onPauseForLater = {},
+                onStay = {},
+                onStopShow = {},
+            )
     }
 }

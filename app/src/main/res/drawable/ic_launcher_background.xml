@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by scripts/render_brand_assets.py: change the script and run it again.
-     The adaptive icon's background: the nord0 primitive rather than a semantic colour,
-     because the icon is artwork with its own palette (docs/design-system.md). -->
+     The adaptive icon's background: pinned to navy_900 (#060818), matching Dish
+     and Satellite's deep-space backdrop across day and night launchers. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/nord0" />
+    <solid android:color="@color/navy_900" />
 </shape>

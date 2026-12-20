@@ -3,10 +3,7 @@
     <!-- Menú principal (activity_main.xml). Reanudar, Reiniciar y Detener la trivia solo aparecen
          mientras hay una trivia guardada para después. Reiniciar está junto a Reanudar, así que es
          corto. -->
-    <string name="menu_resume">Reanudar</string>
     <string name="menu_start_over">Reiniciar</string>
-    <string name="menu_start_new">Elegir trivia</string>
-    <string name="menu_stop">Detener la trivia</string>
     <string name="menu_settings">Ajustes</string>
     <string name="menu_support">Apoyar</string>
 

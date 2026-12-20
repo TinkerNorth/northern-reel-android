@@ -109,7 +109,6 @@
     <string name="player_list_last">%1$s et %2$s</string>
 
     <!-- Lecteur : le panneau de pause (overlay_pause.xml). -->
-    <string name="player_paused">EN PAUSE</string>
     <!-- Où en est le quiz : question %1$d sur %2$d. -->
     <string name="player_position">Question %1$d sur %2$d</string>
     <!-- Suit le numéro de la question tant que la diapositive de réponse de cette question est
@@ -125,8 +124,6 @@
     <string name="player_music_credit">Musique\u00A0: %1$s</string>
 
     <!-- Lecteur : la question avant de recommencer (une boîte de dialogue du panneau de pause). -->
-    <string name="player_start_over_title">Recommencer\u00A0?</string>
-    <string name="player_start_over_message">Le quiz revient à la première question.</string>
 
     <!-- Lecteur : la boîte de dialogue pour quitter (Retour ou Stop sur la télécommande, ou Quitter dans
          le panneau de pause). -->
@@ -140,15 +137,9 @@
 
     <!-- Boutons du lecteur. -->
     <string name="action_start">Commencer</string>
-    <string name="action_resume">Reprendre</string>
-    <string name="action_previous">Précédent</string>
-    <string name="action_next">Suivant</string>
     <string name="action_start_over">Recommencer</string>
-    <string name="action_leave">Quitter</string>
     <string name="action_pause_for_later">Reprendre plus tard</string>
     <string name="action_stay">Rester</string>
     <string name="action_stop">Arrêter</string>
     <string name="action_retry">Réessayer</string>
-    <string name="action_play_again">Rejouer</string>
-    <string name="action_main_menu">Menu principal</string>
 </resources>

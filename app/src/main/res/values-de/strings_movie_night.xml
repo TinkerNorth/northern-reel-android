@@ -11,13 +11,6 @@
     <string name="pack_source_empty">Auf %1$s sind noch keine Pakete verfügbar</string>
     <string name="pack_source_live">Online-Pakete von %1$s</string>
     <string name="pack_source_loading">Pakete auf %1$s werden gesucht…</string>
-    <string name="pack_changed">Dieses Paket ist nicht mehr verfügbar. Wähle ein anderes oder versuche es erneut.</string>
-    <string name="movie_time_title">Wann beginnt dein Film?</string>
-    <string name="movie_time_start">Quiz starten</string>
-    <string name="movie_time_today">Bis heute um %1$s spielen.</string>
-    <string name="movie_time_tomorrow">Bis morgen um %1$s spielen.</string>
     <string name="movie_time_passed">Diese Uhrzeit ist vorbei. Wähle eine neue Startzeit für den Film.</string>
     <string name="menu_movie_at">Filmbeginn um %1$s</string>
-    <string name="menu_choose_hint">Spiele, bis dein Film beginnt.</string>
-    <string name="movie_time_date">Bis %1$s am %2$s spielen.</string>
 </resources>

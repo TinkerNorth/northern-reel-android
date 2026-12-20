@@ -7,6 +7,9 @@ import com.tinkernorth.trivia.R
 import com.tinkernorth.trivia.architecture.testing.appModuleDir
 import com.tinkernorth.trivia.core.content.APP_JSON
 import com.tinkernorth.trivia.core.content.parseThemeDocument
+import com.tinkernorth.trivia.core.model.CINEMA_MIDNIGHT_THEME_ID
+import com.tinkernorth.trivia.core.model.CLASSIC_STARLIGHT_THEME_ID
+import com.tinkernorth.trivia.core.model.HALLOWEEN_THEME_ID
 import com.tinkernorth.trivia.core.model.ParseReport
 import com.tinkernorth.trivia.core.model.RoundKey
 import com.tinkernorth.trivia.core.model.SlideColors
@@ -28,6 +31,9 @@ class BundledThemesTest {
         when (resource) {
             R.raw.theme_tinkernorth -> File(rawDir, "theme_tinkernorth.json").inputStream()
             R.raw.theme_tinkernorth_light -> File(rawDir, "theme_tinkernorth_light.json").inputStream()
+            R.raw.theme_cinema_midnight -> File(rawDir, "theme_cinema_midnight.json").inputStream()
+            R.raw.theme_classic_starlight -> File(rawDir, "theme_classic_starlight.json").inputStream()
+            R.raw.theme_halloween -> File(rawDir, "theme_halloween.json").inputStream()
             else -> error("no raw resource $resource")
         }
 
@@ -68,6 +74,21 @@ class BundledThemesTest {
         assertEquals(ParseReport(), parseRaw("theme_tinkernorth.json").report)
         assertEquals(ParseReport(), parseRaw("theme_tinkernorth_light.json").report)
         assertEquals(LIGHT, parseRaw("theme_tinkernorth_light.json").model)
+    }
+
+    @Test
+    fun `cinema midnight, classic starlight and halloween themes map cleanly and parse with zero repairs`() {
+        assertEquals(R.raw.theme_cinema_midnight, bundledThemeResource(CINEMA_MIDNIGHT_THEME_ID))
+        assertEquals(R.raw.theme_classic_starlight, bundledThemeResource(CLASSIC_STARLIGHT_THEME_ID))
+        assertEquals(R.raw.theme_halloween, bundledThemeResource(HALLOWEEN_THEME_ID))
+
+        assertEquals(ParseReport(), parseRaw("theme_cinema_midnight.json").report)
+        assertEquals(ParseReport(), parseRaw("theme_classic_starlight.json").report)
+        assertEquals(ParseReport(), parseRaw("theme_halloween.json").report)
+
+        assertEquals("Cinema Midnight", readBundledTheme(CINEMA_MIDNIGHT_THEME_ID, APP_JSON, ::openRaw)?.name)
+        assertEquals("Classic Starlight", readBundledTheme(CLASSIC_STARLIGHT_THEME_ID, APP_JSON, ::openRaw)?.name)
+        assertEquals("Halloween Night", readBundledTheme(HALLOWEEN_THEME_ID, APP_JSON, ::openRaw)?.name)
     }
 
     @Test

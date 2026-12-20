@@ -2,10 +2,7 @@
 <resources>
     <!-- Main menu (activity_main.xml). Resume, Start over and Stop trivia show only while a
          trivia is kept for later. -->
-    <string name="menu_resume">Resume</string>
     <string name="menu_start_over">Start over</string>
-    <string name="menu_start_new">Choose trivia</string>
-    <string name="menu_stop">Stop trivia</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_support">Support</string>
 

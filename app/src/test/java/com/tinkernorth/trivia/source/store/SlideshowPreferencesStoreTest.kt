@@ -7,6 +7,7 @@ import com.tinkernorth.trivia.core.slideshow.EndBehaviour
 import com.tinkernorth.trivia.core.slideshow.MusicLevel
 import com.tinkernorth.trivia.core.slideshow.SECONDS_PER_SLIDE_CHOICES
 import com.tinkernorth.trivia.core.slideshow.SlideThemeChoice
+import com.tinkernorth.trivia.core.sources.LocalPlayerTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -62,7 +63,10 @@ class SlideshowPreferencesStoreTest {
     fun `each level, ending and theme has its own stored value`() {
         assertEquals(listOf("off", "low", "medium", "high"), MusicLevel.entries.map { it.toStorageValue() })
         assertEquals(listOf("show_end", "start_over"), EndBehaviour.entries.map { it.toStorageValue() })
-        assertEquals(listOf("pack", "tinkernorth", "tinkernorth-light"), SlideThemeChoice.entries.map { it.storageValue })
+        assertEquals(
+            listOf("pack", "tinkernorth", "tinkernorth-light", "cinema-midnight", "classic-starlight", "halloween"),
+            SlideThemeChoice.entries.map { it.storageValue },
+        )
         for (level in MusicLevel.entries) assertEquals(level, musicLevelFromStorage(level.toStorageValue()))
         for (ending in EndBehaviour.entries) assertEquals(ending, endBehaviourFromStorage(ending.toStorageValue()))
         for (theme in SlideThemeChoice.entries) assertEquals(theme, slideThemeFromStorage(theme.storageValue))
@@ -98,7 +102,7 @@ class SlideshowPreferencesStoreTest {
                 SlideshowPreferencesStore.KEY_MUSIC_LEVEL to "loud",
                 SlideshowPreferencesStore.KEY_SECONDS_PER_SLIDE to 25,
                 SlideshowPreferencesStore.KEY_END_BEHAVIOUR to "rewind",
-                SlideshowPreferencesStore.KEY_SLIDE_THEME to "halloween",
+                SlideshowPreferencesStore.KEY_SLIDE_THEME to "retro-neon",
             )
         val (context, _) = mapBackedPrefs(unknown)
 
@@ -113,9 +117,65 @@ class SlideshowPreferencesStoreTest {
                 SlideshowPreferencesStore.KEY_SECONDS_PER_SLIDE to "45",
                 SlideshowPreferencesStore.KEY_END_BEHAVIOUR to true,
                 SlideshowPreferencesStore.KEY_SLIDE_THEME to 1L,
+                SlideshowPreferencesStore.KEY_SHOW_COUNTDOWN_BADGE to "yes",
+                SlideshowPreferencesStore.KEY_TRANSITION_ENABLED to 0,
+                SlideshowPreferencesStore.KEY_VOICE_ANNOUNCEMENT_ENABLED to "no",
+                SlideshowPreferencesStore.KEY_CHIMES_ENABLED to 1L,
+                SlideshowPreferencesStore.KEY_PREFER_HIGHEST_RESOLUTION to "4k",
+                SlideshowPreferencesStore.KEY_WIDE_COLOR_GAMUT_ENABLED to 2,
+                SlideshowPreferencesStore.KEY_JELLYFIN_REMOTE_AUTO_PLAY to "auto",
             )
         val (context, _) = mapBackedPrefs(damaged)
 
         assertEquals(SlideshowPreferences(), SlideshowPreferencesStore(context).state.value)
+    }
+
+    @Test
+    fun `movie night and 4k display preferences persist and restore across restarts`() {
+        val (context, _) = mapBackedPrefs()
+        val store = SlideshowPreferencesStore(context)
+
+        store.setShowCountdownBadge(false)
+        store.setTransitionEnabled(false)
+        store.setVoiceAnnouncementEnabled(false)
+        store.setChimesEnabled(false)
+        store.setPreferHighestResolution(false)
+        store.setWideColorGamutEnabled(false)
+        store.setJellyfinRemoteAutoPlay(false)
+
+        val expected =
+            SlideshowPreferences(
+                showCountdownBadge = false,
+                transitionEnabled = false,
+                voiceAnnouncementEnabled = false,
+                chimesEnabled = false,
+                preferHighestResolution = false,
+                wideColorGamutEnabled = false,
+                jellyfinRemoteAutoPlay = false,
+            )
+        assertEquals(expected, store.state.value)
+        assertEquals(expected, SlideshowPreferencesStore(context).state.value)
+    }
+
+    @Test
+    fun `local player target persists under slideshow_local_player_target and defaults safely on unknown or damaged values`() {
+        val (context, backing) = mapBackedPrefs()
+        val store = SlideshowPreferencesStore(context)
+
+        assertEquals(LocalPlayerTarget.BUILT_IN, store.state.value.localPlayerTarget)
+        for (target in LocalPlayerTarget.entries) {
+            store.setLocalPlayerTarget(target)
+            assertEquals(target, store.state.value.localPlayerTarget)
+            assertEquals(target.storageKey, backing[SlideshowPreferencesStore.KEY_LOCAL_PLAYER_TARGET])
+            assertEquals(target, SlideshowPreferencesStore(context).state.value.localPlayerTarget)
+        }
+
+        val (unknownContext, _) =
+            mapBackedPrefs(mutableMapOf(SlideshowPreferencesStore.KEY_LOCAL_PLAYER_TARGET to "future_player"))
+        assertEquals(LocalPlayerTarget.BUILT_IN, SlideshowPreferencesStore(unknownContext).state.value.localPlayerTarget)
+
+        val (damagedContext, _) =
+            mapBackedPrefs(mutableMapOf(SlideshowPreferencesStore.KEY_LOCAL_PLAYER_TARGET to 123))
+        assertEquals(LocalPlayerTarget.BUILT_IN, SlideshowPreferencesStore(damagedContext).state.value.localPlayerTarget)
     }
 }

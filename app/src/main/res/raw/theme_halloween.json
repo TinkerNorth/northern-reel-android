@@ -1,0 +1,37 @@
+{
+    "id": "halloween",
+    "name": "Halloween Night",
+    "colors": {
+        "background": "#1D1529",
+        "backgroundGradientEnd": "#2B203D",
+        "surface": "#261C36",
+        "surfaceStroke": "#42325C",
+        "onBackground": "#F2EEF7",
+        "onSurface": "#F2EEF7",
+        "muted": "#B5A6C9",
+        "accent": "#DE9666",
+        "onAccent": "#1D1529",
+        "correct": "#82BA9B",
+        "onCorrect": "#1D1529",
+        "incorrect": "#D4747D",
+        "onIncorrect": "#1D1529",
+        "options": ["#DE9666", "#A785C9", "#82BA9B", "#DFC278"],
+        "timerQuestion": "#DE9666",
+        "timerAnswer": "#82BA9B",
+        "timerTrack": "#322547",
+        "silhouette": "#1D1529",
+        "silhouetteBackdrop": "#DE9666",
+        "rounds": {
+            "standard": "#DE9666",
+            "odd_one_out": "#B48FD4",
+            "where_in_the_world": "#82BA9B",
+            "who_said_it": "#7FAEC9",
+            "true_false": "#D6818F",
+            "finish_the_line": "#DDD1EB",
+            "mixed_up_title": "#A3BA78",
+            "emoji": "#DFC278",
+            "mystery_star": "#D4747D"
+        }
+    },
+    "glowAlpha": 0.18
+}

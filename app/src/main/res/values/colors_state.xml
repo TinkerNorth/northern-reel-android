@@ -5,13 +5,16 @@
     that would not belong in colors.xml (none so far).
 
     Selectors in res/color/:
-      - card_trivia_stroke.xml:     the card hairline; the focus colour while focused.
-      - chip_trivia_background.xml: chip fill; the accent when checked, a lift when focused.
-      - chip_trivia_text.xml:       chip label, legible on each fill above.
-      - chip_trivia_stroke.xml:     chip outline; focus colour, then accent, then outline.
+      - button_trivia_background.xml: primary button fill; calm cyan at rest, signal cyan focused,
+                                      disabled fill when disabled.
+      - button_trivia_text.xml:       primary button label; deep navy ink, disabled slate when disabled.
+      - card_trivia_stroke.xml:       the 1dp card hairline; the focus colour while focused.
+      - chip_trivia_background.xml:   chip fill; calm cyan when checked (signal cyan focused),
+                                      surface lift when focused unchecked.
+      - chip_trivia_text.xml:         chip label, legible on each fill above.
+      - chip_trivia_stroke.xml:       chip outline; checked fill, focus cyan, or calm 18% outline.
 
     Every selector carries a state_focused item: on a TV, focus is the state the viewer is
-    looking for. Disabled-state items join when a layout first disables the widget.
-    When adding a selector, create it in res/color/ and list it above.
+    looking for. When adding a selector, create it in res/color/ and list it above.
 -->
 <resources />

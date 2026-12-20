@@ -110,7 +110,6 @@
     <string name="player_list_last">%1$s y %2$s</string>
 
     <!-- Reproductor: la capa de pausa (overlay_pause.xml). -->
-    <string name="player_paused">EN PAUSA</string>
     <!-- Dónde va el show: pregunta %1$d de %2$d. -->
     <string name="player_position">Pregunta %1$d de %2$d</string>
     <!-- Sigue al número de la pregunta mientras se ve la diapositiva de respuesta de esa pregunta. -->
@@ -125,8 +124,6 @@
     <string name="player_music_credit">Música: %1$s</string>
 
     <!-- Reproductor: la pregunta antes de empezar de nuevo (un diálogo desde la capa de pausa). -->
-    <string name="player_start_over_title">¿Empezar de nuevo?</string>
-    <string name="player_start_over_message">La trivia vuelve a la primera pregunta.</string>
 
     <!-- Reproductor: el diálogo de salida (Atrás o Detener en el control remoto, o Salir en la capa de
          pausa). -->
@@ -140,15 +137,9 @@
 
     <!-- Botones del reproductor. -->
     <string name="action_start">Empezar</string>
-    <string name="action_resume">Reanudar</string>
-    <string name="action_previous">Anterior</string>
-    <string name="action_next">Siguiente</string>
     <string name="action_start_over">Empezar de nuevo</string>
-    <string name="action_leave">Salir</string>
     <string name="action_pause_for_later">Pausar para después</string>
     <string name="action_stay">Quedarme</string>
     <string name="action_stop">Detener</string>
     <string name="action_retry">Reintentar</string>
-    <string name="action_play_again">Jugar otra vez</string>
-    <string name="action_main_menu">Menú principal</string>
 </resources>

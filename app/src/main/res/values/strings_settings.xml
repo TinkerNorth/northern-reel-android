@@ -25,7 +25,6 @@
 
     <!-- SLIDESHOW: each card is a title over a row of chips, one of which is always chosen. The
          choices reach a trivia that is already playing. -->
-    <string name="settings_section_slideshow">SLIDESHOW</string>
     <string name="settings_music">Music</string>
     <string name="settings_music_off">Off</string>
     <string name="settings_music_low">Low</string>
@@ -37,21 +36,11 @@
     <!-- A Seconds per slide chip: the number of seconds, which the card's title names as seconds. -->
     <string name="settings_seconds_choice">%1$d</string>
     <!-- Read out for a Seconds per slide chip. -->
-    <plurals name="settings_seconds_choice_spoken">
-        <item quantity="one">%1$d second</item>
-        <item quantity="other">%1$d seconds</item>
-    </plurals>
-    <string name="settings_end">At the end of a full pack</string>
-    <string name="settings_end_show">Show the end screen</string>
-    <string name="settings_end_start_over">Start over</string>
     <string name="settings_slide_theme">Slide theme</string>
     <!-- The app's own slide themes; %1$s is TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_theme_dark">%1$s dark</string>
-    <string name="settings_theme_light">%1$s light</string>
 
     <!-- DIAGNOSTICS: crash reports go to TinkerNorth until the host turns them off; the card is a
          switch. %1$s is TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_section_diagnostics">DIAGNOSTICS</string>
     <string name="settings_crash_reports">Share crash reports</string>
     <string name="settings_crash_reports_body">Help %1$s diagnose crashes. Firebase receives crash reports and session starts with an installation ID, even when the app runs normally.</string>
 

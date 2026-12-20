@@ -14,6 +14,7 @@
          ============================================================ -->
     <dimen name="screen_safe_margin_horizontal">@dimen/size_48</dimen>
     <dimen name="screen_safe_margin_vertical">@dimen/size_27</dimen>
+    <dimen name="screen_content_padding_horizontal">0dp</dimen>
 
     <!-- ============================================================
          BUTTON: room for 20sp labels, and a bigger target to land on.
@@ -26,30 +27,6 @@
          ============================================================ -->
     <dimen name="chip_min_height">@dimen/size_48</dimen>
     <dimen name="chip_padding_horizontal">@dimen/size_20</dimen>
-
-    <!-- ============================================================
-         MAIN MENU: five cards and a two-line Resume card fit the
-         screen's height with a tighter gap.
-         ============================================================ -->
-    <dimen name="menu_card_gap">@dimen/size_12</dimen>
-
-    <!-- ============================================================
-         PACK LIST: a cover a viewer can make out from the sofa, still
-         16:9.
-         ============================================================ -->
-    <dimen name="pack_cover_width">@dimen/size_192</dimen>
-    <dimen name="pack_cover_height">@dimen/size_108</dimen>
-
-    <!-- ============================================================
-         PLAYER OVERLAYS: inside the overscan-safe margins, and wide enough
-         for the pause card's five buttons on one row. The card keeps its
-         phone padding: the pause card is tall, and the TV's height is the
-         phone's width.
-         ============================================================ -->
-    <dimen name="overlay_margin_horizontal">@dimen/size_48</dimen>
-    <dimen name="overlay_margin_vertical">@dimen/size_27</dimen>
-    <dimen name="overlay_card_max_width">@dimen/size_816</dimen>
-    <dimen name="overlay_gap">@dimen/size_20</dimen>
 
     <!-- ============================================================
          TEXT SIZES

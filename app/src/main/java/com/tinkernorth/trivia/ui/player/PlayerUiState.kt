@@ -5,6 +5,7 @@ package com.tinkernorth.trivia.ui.player
 
 import com.tinkernorth.trivia.R
 import com.tinkernorth.trivia.core.model.TINKERNORTH_SLIDE_THEME
+import com.tinkernorth.trivia.core.slideshow.FeaturedMovieInfo
 import com.tinkernorth.trivia.core.slideshow.SlideKind
 import com.tinkernorth.trivia.core.slideshow.SlideshowState
 import com.tinkernorth.trivia.core.slideshow.questionCount
@@ -31,6 +32,8 @@ data class PlayerUiState(
     val overlay: PlayerOverlay = PlayerOverlay.None,
     val leave: LeaveRequest? = null,
     val keepScreenOn: Boolean = false,
+    val movieStartsAtMs: Long? = null,
+    val featuredMovie: FeaturedMovieInfo? = null,
 )
 
 /**
@@ -97,6 +100,8 @@ fun playerUiStateOf(
         overlay = overlayOf(model, progress, nowMs, leavingPlayingShow = leave?.fromPlaying == true),
         leave = leave,
         keepScreenOn = model.phase in SCREEN_ON_PHASES,
+        movieStartsAtMs = session?.metadata?.movieStartsAtMs,
+        featuredMovie = model.featuredMovie ?: session?.metadata?.featuredMovie,
     )
 }
 

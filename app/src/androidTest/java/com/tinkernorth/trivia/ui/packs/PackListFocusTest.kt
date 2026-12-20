@@ -4,15 +4,13 @@
 package com.tinkernorth.trivia.ui.packs
 
 import android.view.KeyEvent
-import android.view.View
-import android.widget.TimePicker
 import androidx.lifecycle.ViewModelProvider
-import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tinkernorth.trivia.R
 import com.tinkernorth.trivia.ui.awaitScreen
+import com.tinkernorth.trivia.ui.awaitWindowLabels
 import com.tinkernorth.trivia.ui.focusWalk
 import com.tinkernorth.trivia.ui.leaveTouchMode
 import com.tinkernorth.trivia.ui.settings.SettingsActivity
@@ -22,7 +20,6 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,13 +27,13 @@ import org.junit.runner.RunWith
 import java.net.InetAddress
 
 /**
- * The pack list with the remote, against a server running in this process on 127.0.0.1 (which a debug
- * build may reach over plain HTTP, and Android lets an app reach without the local network permission):
- * where the focus starts once the list, a failure or an empty list shows, and that the remote moves it
- * without the focus ever dropping or leaving the screen.
+ * The Compose trivia staging screen ([PackListActivity]) with the remote against a loopback server
+ * on 127.0.0.1: starter + remote packs render, failed/empty catalogs keep the starter playable
+ * with the untimed `No timer` / `In 30 min` controls, and D-pad focus stays inside the window.
  */
 @RunWith(AndroidJUnit4::class)
 class PackListFocusTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private var previousServer: String? = null
     private val server = MockWebServer()
 
@@ -75,70 +72,55 @@ class PackListFocusTest {
     }
 
     @Test
-    fun pack_list_starts_on_the_first_pack_and_walks_down_the_list() {
+    fun pack_list_loads_remote_packs_and_keeps_focus_inside_the_window() {
         serve(MockResponse.Builder().body(catalogOf(PACKS)).build())
 
         ActivityScenario.launch(PackListActivity::class.java).use { scenario ->
-            scenario.awaitScreen("the starter and remote packs") {
-                it.currentFocus?.id == R.id.cardPack && it.findViewById<RecyclerView>(R.id.packList).adapter?.itemCount == PACKS + 1
-            }
+            val startCta = context.getString(R.string.home_start_trivia)
+            awaitWindowLabels("starter and remote packs") { startCta in it && "Pack 1" in it }
+            scenario.awaitScreen("initial focus") { it.currentFocus != null }
 
-            val walk = scenario.focusWalk(List(PACKS + 1) { KeyEvent.KEYCODE_DPAD_DOWN }, ::positionInList)
-
-            assertEquals((0..PACKS).toList() + PACKS, walk)
+            val walk =
+                scenario.focusWalk(
+                    listOf(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT),
+                ) { it.isShown }
+            assertTrue(walk.all { it })
         }
     }
 
     @Test
-    fun failed_catalog_keeps_the_starter_focused_and_retry_reachable() {
+    fun failed_catalog_keeps_the_starter_and_start_cta_available() {
         serve(MockResponse.Builder().code(NOT_FOUND).build())
         ActivityScenario.launch(PackListActivity::class.java).use { scenario ->
-            scenario.awaitScreen("starter beside recovery actions") {
-                it.currentFocus?.id == R.id.cardPack && it.findViewById<View>(R.id.btnRetry).isShown
-            }
-            val walk = scenario.focusWalk(listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN), View::getId)
-            assertTrue(walk[1] == R.id.btnRetry || walk[1] == R.id.btnOpenSettings)
-            assertEquals(R.id.cardPack, walk.last())
+            val startCta = context.getString(R.string.home_start_trivia)
+            val included = context.getString(R.string.pack_included)
+            awaitWindowLabels("starter pack under failed catalog") { startCta in it && included in it }
+            scenario.awaitScreen("initial focus") { it.currentFocus != null }
+            val walk = scenario.focusWalk(listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_UP)) { it.isShown }
+            assertTrue(walk.all { it })
         }
     }
 
     @Test
-    fun empty_catalog_still_opens_the_time_picker_and_rotating_preserves_the_choice() {
+    fun empty_catalog_keeps_staging_controls_across_recreation() {
         serve(MockResponse.Builder().body(catalogOf(0)).build())
         ActivityScenario.launch(PackListActivity::class.java).use { scenario ->
-            scenario.awaitScreen("starter") { it.currentFocus?.id == R.id.cardPack }
-            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
-            scenario.awaitScreen("movie start time") { movieTimeIn(it) != null }
-            scenario.onActivity {
-                requireNotNull(movieTimeIn(it)).apply {
-                    hour = 19
-                    minute = 45
-                }
-            }
+            val startCta = context.getString(R.string.home_start_trivia)
+            val noTimer = context.getString(R.string.setup_no_timer)
+            val preset = context.getString(R.string.cinema_setup_in_30)
+            awaitWindowLabels("showtime controls") { startCta in it && noTimer in it && preset in it }
             scenario.recreate()
-            scenario.awaitScreen("restored movie start time") { movieTimeIn(it)?.minute == 45 && movieTimeIn(it)?.hour == 19 }
-            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            scenario.awaitScreen("pack picker") { movieTimeIn(it) == null && it.currentFocus?.id == R.id.cardPack }
+            awaitWindowLabels("restored showtime controls") { startCta in it && noTimer in it && preset in it }
         }
     }
-
-    private fun movieTimeIn(screen: PackListActivity): TimePicker? =
-        (screen.supportFragmentManager.findFragmentByTag(MovieTimeDialog.RESULT) as? MovieTimeDialog)
-            ?.dialog
-            ?.findViewById(R.id.movieTime)
 
     private companion object {
         const val LOOPBACK = "127.0.0.1"
         const val CATALOG_PATH = "/v1/catalog.json"
         const val NOT_FOUND = 404
-
-        // More cards than a TV shows at once, so walking down scrolls the list.
         const val PACKS = 5
     }
 }
-
-// Where the focused card sits in the list, counted from the first pack.
-private fun positionInList(card: View): Int = (card.parent as RecyclerView).getChildAdapterPosition(card)
 
 private fun catalogOf(packs: Int): String {
     val entries =

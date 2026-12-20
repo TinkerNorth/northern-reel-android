@@ -3,10 +3,13 @@
 
 package com.tinkernorth.trivia.ui.common
 
+import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.Composable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -15,9 +18,14 @@ import androidx.core.view.updatePadding
 import androidx.viewbinding.ViewBinding
 import kotlin.math.max
 
-// Full-screen screens (the slideshow) own the whole window: no scaffold, and the system bars stay
-// hidden, coming back only for a moment when a touch user swipes in from an edge.
+// Full-screen immersive screens (the 4K slideshow and pre-movie cinema transition) own the whole
+// window in wide-colour / HDR mode with hidden system bars.
 abstract class BaseImmersiveActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        TvDisplayManager.configureWindow(this)
+    }
+
     protected fun <B : ViewBinding> setImmersiveContent(inflate: (LayoutInflater) -> B): B {
         val content = inflate(layoutInflater)
         setContentView(content.root)
@@ -26,6 +34,13 @@ abstract class BaseImmersiveActivity : AppCompatActivity() {
         hideSystemBars()
         applyTriviaActivityTransitions()
         return content
+    }
+
+    protected fun setImmersiveComposeContent(content: @Composable () -> Unit) {
+        enableEdgeToEdge()
+        setContent(content = content)
+        hideSystemBars()
+        applyTriviaActivityTransitions()
     }
 
     // A dialog or another window taking focus can bring the bars back, so they are hidden again
@@ -43,8 +58,6 @@ abstract class BaseImmersiveActivity : AppCompatActivity() {
     }
 }
 
-// The left and right insets are mirrored so a cutout on one edge does not shift the content
-// off-centre.
 private fun padClearOfCutout(
     view: View,
     windowInsets: WindowInsetsCompat,

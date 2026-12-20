@@ -1,83 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    PRIMITIVE COLOUR TOKENS: the raw palette. Every hex value the app paints its chrome with
-    appears here exactly once. Layouts, drawables and Kotlin never reference these: they use
-    the semantic names in colors.xml. The launcher icon's drawables are the one exception,
-    because an icon is artwork with its own palette.
-
-    TinkerNorth's palette is Nord (Arctic Ice Studio, https://www.nordtheme.com, MIT
-    License), copied hex for hex as nord0 to nord15 under Nord's own numbering and group
-    names. The tn_* entries are the values tinkernorth.com adds around Nord, named by the
-    website role they come from.
-
-    Entries marked tools:ignore="UnusedResources" are part of the brand palette but nothing
-    in the chrome paints with them yet: the answer-badge and round-chip colours belong to
-    the slide themes, which slides read from theme JSON at run time, the *_light values
-    belong to the light slide theme, and tn_logo is the logo artwork's own colour. They are
-    declared so this file holds the whole palette in one place. The first chrome consumer of
-    an entry drops its ignore.
+    PRIMITIVE COLOUR TOKENS: the raw Dish / Satellite / TinkerNorth dark palette. Every hex value
+    the app paints its chrome with appears here exactly once. Layouts, drawables and Kotlin never
+    reference these: they use the semantic names in colors.xml. The launcher icon drawables are
+    the one exception because an icon is artwork with its own palette.
 -->
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- ===== Nord: Polar Night =====
-         The dark ramp: page background (nord0), surfaces (nord1), raised surfaces and
-         hairlines (nord2) and the highest container tone (nord3). -->
-    <color name="nord0">#FF2E3440</color>
-    <color name="nord1">#FF3B4252</color>
-    <color name="nord2">#FF434C5E</color>
-    <color name="nord3">#FF4C566A</color>
+<resources>
+    <!-- ===== Ground and surface ramp (Dish / Satellite Midnight Navy) ===== -->
+    <color name="navy_900">#FF060818</color>
+    <color name="navy_850">#FF080C1E</color>
+    <color name="navy_800">#FF0C1027</color>
+    <color name="navy_750">#FF0F1530</color>
+    <color name="navy_700">#FF131A3A</color>
+    <color name="navy_650">#FF1B244B</color>
 
-    <!-- ===== Nord: Snow Storm =====
-         Text on the dark ramp (nord4 for body text, nord6 for the strongest text) and the
-         light surface behind Material's inverse slots (nord5). -->
-    <color name="nord4">#FFD8DEE9</color>
-    <color name="nord5">#FFE5E9F0</color>
-    <color name="nord6">#FFECEFF4</color>
+    <!-- ===== Content tones ===== -->
+    <color name="paper_50">#FFE6ECFF</color>
+    <color name="paper_50_a12">#1FE6ECFF</color>
+    <color name="slate_300">#FF93A0C8</color>
+    <color name="slate_550">#FF6C7799</color>
 
-    <!-- ===== Nord: Frost =====
-         nord8 is the brand accent (links, headings, the wordmark, the focus ring), nord9 the
-         website's secondary accent. nord7 is the C answer badge and a round-chip colour on
-         slides. -->
-    <color name="nord7" tools:ignore="UnusedResources">#FF8FBCBB</color>
-    <color name="nord8">#FF88C0D0</color>
-    <color name="nord9">#FF81A1C1</color>
-    <color name="nord10">#FF5E81AC</color>
+    <!-- ===== Signal cyan family ===== -->
+    <color name="signal_cyan_400">#FF8FCFE3</color>
+    <color name="signal_cyan_500">#FF4FE3FF</color>
+    <color name="signal_cyan_700">#FF2C93AD</color>
+    <color name="signal_cyan_900">#FF0C3D48</color>
+    <color name="signal_cyan_100">#0F4FE3FF</color>
+    <color name="signal_cyan_200">#1F4FE3FF</color>
+    <color name="signal_cyan_250">#244FE3FF</color>
+    <color name="signal_cyan_300">#2E4FE3FF</color>
+    <color name="teal_600">#FF0D748E</color>
 
-    <!-- ===== Nord: Aurora =====
-         nord11 is the error and support red, nord13 the spotlight yellow. nord12 (orange),
-         nord14 (green) and nord15 (purple) paint answer badges, round chips and the
-         correct-answer accents on slides; the chrome's success role (colorSuccess) is
-         nord14 too, ahead of its first screen. -->
-    <color name="nord11">#FFBF616A</color>
-    <color name="nord12" tools:ignore="UnusedResources">#FFD08770</color>
-    <color name="nord13">#FFEBCB8B</color>
-    <color name="nord14">#FFA3BE8C</color>
-    <color name="nord15" tools:ignore="UnusedResources">#FFB48EAD</color>
+    <!-- ===== Status tones ===== -->
+    <color name="green_500">#FF22C55E</color>
+    <color name="green_500_a16">#2922C55E</color>
+    <color name="amber_500">#FFF59E0B</color>
+    <color name="amber_500_a16">#29F59E0B</color>
+    <color name="amber_900">#FF3D2606</color>
+    <color name="red_400">#FFFF6B5C</color>
+    <color name="red_400_a16">#29FF6B5C</color>
+    <color name="red_900">#FF491614</color>
 
-    <!-- ===== Alpha siblings =====
-         nord0_a80: the page colour at 80%, the scrim that dims a paused slide. -->
-    <color name="nord0_a80">#CC2E3440</color>
-
-    <!-- ===== TinkerNorth extras =====
-         tn_text_secondary_dark: muted text on the dark ramp, between nord3 and nord4.
-         tn_accent_light: the accent on light surfaces (a darkened nord10), which is what
-           Material's inverse-primary slot asks for.
-         tn_red_fill: the solid support button fill, also the error container.
-         tn_red_text_dark / tn_red_text_light: red text that still reads at body size on the
-           dark ramp / on the light slide theme (nord11 is only safe as a fill or large text).
-         tn_logo: the TinkerNorth logo artwork's own frost blue.
-         tn_green_text_light: green text on the light slide theme (nord14 darkened to 4.5:1
-           on nord6). -->
-    <color name="tn_text_secondary_dark">#FFAAB4C4</color>
-    <color name="tn_accent_light">#FF3F6491</color>
-    <color name="tn_red_fill">#FFAD4E57</color>
+    <!-- ===== TinkerNorth support red and master mark ===== -->
+    <color name="tn_red_support">#FFBF616A</color>
+    <!-- Tuned 3 steps darker than #AD4E57 so paper_50 (#E6ECFF) reaches WCAG 2.1 AA (4.63:1). -->
+    <color name="tn_red_fill">#FFAA4B54</color>
     <color name="tn_red_text_dark">#FFE89BA3</color>
-    <color name="tn_red_text_light" tools:ignore="UnusedResources">#FF9C434B</color>
-    <color name="tn_logo" tools:ignore="UnusedResources">#FF82CADF</color>
-    <color name="tn_green_text_light" tools:ignore="UnusedResources">#FF597542</color>
+    <color name="tn_logo">#FF8FCFE3</color>
+    <color name="tn_logo_highlight">#FFCCE9F2</color>
 
-    <!-- ===== Outside the palette =====
-         Pure black and white, for QR codes only: the one place contrast matters more than the
-         brand, because a phone's camera reads the code across a room. -->
+    <!-- ===== Scrims ===== -->
+    <color name="navy_900_a72">#B8060818</color>
+    <color name="navy_900_a80">#CC060818</color>
+
+    <!-- ===== Outside the palette (QR codes only) ===== -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

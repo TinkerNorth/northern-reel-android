@@ -6,6 +6,7 @@ package com.tinkernorth.trivia.source.session
 import android.content.Context
 import com.tinkernorth.trivia.core.model.SlideTheme
 import com.tinkernorth.trivia.core.session.LoadedSession
+import com.tinkernorth.trivia.core.slideshow.FeaturedMovieInfo
 import com.tinkernorth.trivia.core.slideshow.SlideshowState
 import com.tinkernorth.trivia.di.AllowCleartext
 import com.tinkernorth.trivia.di.IoDispatcher
@@ -50,6 +51,7 @@ data class SessionUiModel(
     // The slide on screen, by index into the slideshow's slides; null before the first and at the end.
     val currentSlide: Int? = null,
     val failure: PreparationFailure? = null,
+    val featuredMovie: FeaturedMovieInfo? = null,
 )
 
 /**

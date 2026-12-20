@@ -18,24 +18,26 @@
     <dimen name="spacing_6xl">@dimen/size_24</dimen>
 
     <!-- ============================================================
-         STROKES + CORNER RADII: the brand's two radii, as on
-         tinkernorth.com (8px small elements, 16px cards and panels).
-         Pills (buttons, chips) are a 50% corner in the shape ramp, not a
-         size.
+         STROKES + CORNER RADII: Dish / Satellite hairline and graduated
+         radii (8dp small controls, 12dp cards and panels).
          ============================================================ -->
     <dimen name="border_thin">@dimen/size_1</dimen>
-    <dimen name="border_card">@dimen/size_2</dimen>
+    <dimen name="border_card">@dimen/size_1</dimen>
     <dimen name="corner_sm">@dimen/size_8</dimen>
-    <dimen name="corner_card">@dimen/size_16</dimen>
+    <dimen name="corner_card">@dimen/size_12</dimen>
 
     <!-- ============================================================
          SCREEN SAFE MARGINS: applied by screen_scaffold.xml around every
          standard screen, inside the system-bar insets. Zero on phones and
          tablets, where the insets already keep content off the edge;
          values-television sets the TV's overscan-safe margins.
+         screen_content_padding_horizontal adds horizontal breathing room
+         on phones and tablets and drops to 0dp on TV so scrolling lists
+         align flush to the 48dp TV overscan grid with zero double padding.
          ============================================================ -->
     <dimen name="screen_safe_margin_horizontal">0dp</dimen>
     <dimen name="screen_safe_margin_vertical">0dp</dimen>
+    <dimen name="screen_content_padding_horizontal">@dimen/size_24</dimen>
 
     <!-- ============================================================
          FOCUS RING: the brand ring Theme.Trivia hands to Material's
@@ -53,41 +55,6 @@
     <dimen name="card_padding_vertical">@dimen/size_20</dimen>
 
     <!-- ============================================================
-         MAIN MENU (activity_main.xml): on phones and tablets the card
-         column stops widening here, so a tablet's wide canvas does not
-         stretch short titles across the screen; on a phone the column is
-         narrower than this and simply fills the width. On a TV the cards
-         take the screen's right two thirds, padded so a focused card can
-         grow without being clipped by the scrolling column.
-         ============================================================ -->
-    <dimen name="menu_column_max_width">@dimen/size_480</dimen>
-    <dimen name="menu_card_gap">@dimen/size_16</dimen>
-    <dimen name="menu_column_padding_horizontal">@dimen/size_24</dimen>
-    <dimen name="menu_column_padding_vertical">@dimen/size_8</dimen>
-
-    <!-- ============================================================
-         PACK LIST (activity_pack_list.xml): the message that takes the
-         list's place stops widening here, so its lines stay short enough
-         to read at a glance.
-         ============================================================ -->
-    <dimen name="pack_message_max_width">@dimen/size_560</dimen>
-    <!-- A pack's cover on its card, 16:9 like the covers servers send. -->
-    <dimen name="pack_cover_width">@dimen/size_128</dimen>
-    <dimen name="pack_cover_height">@dimen/size_72</dimen>
-
-    <!-- ============================================================
-         SETTINGS (activity_settings.xml): the room above each section's
-         header after the first, between a header and its cards and
-         between the cards, and between the chips of a choice row (across
-         and, when the row wraps, down).
-         ============================================================ -->
-    <dimen name="settings_section_gap">@dimen/size_24</dimen>
-    <dimen name="settings_card_gap">@dimen/size_12</dimen>
-    <dimen name="settings_chip_gap">@dimen/size_12</dimen>
-    <!-- The scroll view's fading edges, also how far from them it keeps the focused row. -->
-    <dimen name="settings_scroll_fade">@dimen/size_32</dimen>
-
-    <!-- ============================================================
          LICENCES (activity_licenses.xml): the room above a section's
          eyebrow, and under the eyebrow and each credit.
          ============================================================ -->
@@ -97,30 +64,20 @@
     <!-- ============================================================
          SUPPORT (activity_donate.xml in each build, donate_hero.xml,
          donate_why.xml): the badge over the headline and the heart on
-         it, the smaller badge beside a supporter's plan, the dot in front
-         of each reason, the room between the screen's parts and between
-         its cards, and on a TV between its two columns. The support
-         reminder takes the smaller badge and its heart.
+         it, the dot in front of each reason, the room between the
+         screen's parts and between its cards, and on a TV between its
+         two columns.
          ============================================================ -->
     <dimen name="donate_hero_badge_size">@dimen/size_72</dimen>
     <dimen name="donate_hero_heart_size">@dimen/size_40</dimen>
-    <dimen name="donate_badge_size">@dimen/size_40</dimen>
-    <dimen name="donate_heart_size">@dimen/size_24</dimen>
     <dimen name="donate_why_dot_size">@dimen/size_8</dimen>
     <dimen name="donate_section_gap">@dimen/size_24</dimen>
     <dimen name="donate_card_gap">@dimen/size_12</dimen>
     <dimen name="donate_column_gap">@dimen/size_24</dimen>
 
     <!-- ============================================================
-         UPDATE NOTICE (view_update_pill.xml): the accent badge and the
-         arrow on it.
-         ============================================================ -->
-    <dimen name="update_badge_size">@dimen/size_40</dimen>
-    <dimen name="update_icon_size">@dimen/size_24</dimen>
-
-    <!-- ============================================================
-         DIALOG CONTENT: a dialog's own view (the server dialog's address
-         field) lines up with the title Material draws above it.
+         DIALOG CONTENT: a dialog's own view lines up with the title
+         Material draws above it.
          ============================================================ -->
     <dimen name="dialog_content_padding_horizontal">@dimen/size_24</dimen>
 
@@ -235,20 +192,6 @@
     <dimen name="slide_star_reveal_height">@dimen/size_56</dimen>
     <dimen name="slide_clue_height">@dimen/size_84</dimen>
     <dimen name="slide_clue_badge_size">@dimen/size_48</dimen>
-
-    <!-- ============================================================
-         PLAYER OVERLAYS: the cards over the artboard (getting ready, ready,
-         paused, failed, the end). App chrome rather than slide, so they
-         take the chrome's type scale and grow on a TV instead of shrinking
-         with the slide on a phone.
-         ============================================================ -->
-    <dimen name="overlay_margin_horizontal">@dimen/size_24</dimen>
-    <dimen name="overlay_margin_vertical">@dimen/size_24</dimen>
-    <dimen name="overlay_card_max_width">@dimen/size_560</dimen>
-    <dimen name="overlay_card_padding">@dimen/size_24</dimen>
-    <dimen name="overlay_gap">@dimen/size_16</dimen>
-    <dimen name="overlay_button_gap">@dimen/size_12</dimen>
-    <dimen name="overlay_progress_thickness">@dimen/size_8</dimen>
 
     <!-- ============================================================
          TEXT SIZES: role-named, mapped to the sp scale. text_appearance.xml is the one

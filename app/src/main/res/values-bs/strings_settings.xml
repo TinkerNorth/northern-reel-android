@@ -24,7 +24,6 @@
 
     <!-- SLAJDOVI: svaka kartica je naslov iznad reda čipova, od kojih je uvijek jedan odabran. Izbori
          djeluju i na kviz koji je već u toku. -->
-    <string name="settings_section_slideshow">SLAJDOVI</string>
     <string name="settings_music">Muzika</string>
     <string name="settings_music_off">Isključeno</string>
     <string name="settings_music_low">Tiho</string>
@@ -36,22 +35,11 @@
     <!-- Čip za Sekundi po slajdu: broj sekundi, koje naslov kartice imenuje kao sekunde. -->
     <string name="settings_seconds_choice">%1$d</string>
     <!-- Izgovara se za čip Sekundi po slajdu. -->
-    <plurals name="settings_seconds_choice_spoken">
-        <item quantity="one">%1$d sekunda</item>
-        <item quantity="few">%1$d sekunde</item>
-        <item quantity="other">%1$d sekundi</item>
-    </plurals>
-    <string name="settings_end">Na kraju cijelog paketa</string>
-    <string name="settings_end_show">Prikaži završni ekran</string>
-    <string name="settings_end_start_over">Počni ispočetka</string>
     <string name="settings_slide_theme">Tema slajdova</string>
     <!-- Vlastite teme slajdova u aplikaciji; %1$s je TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_theme_dark">%1$s tamna</string>
-    <string name="settings_theme_light">%1$s svijetla</string>
 
     <!-- DIJAGNOSTIKA: izvještaji o padovima idu TinkerNorthu dok ih domaćin ne isključi; kartica je
          prekidač. %1$s je TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_section_diagnostics">DIJAGNOSTIKA</string>
     <string name="settings_crash_reports">Podijeli izvještaje o padovima</string>
     <string name="settings_crash_reports_body">Pomozite timu %1$s da otkrije uzroke rušenja. Firebase prima izvještaje o rušenju i zapise o početku sesija s identifikatorom instalacije, čak i kad aplikacija radi normalno.</string>
 

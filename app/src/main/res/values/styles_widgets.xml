@@ -19,9 +19,9 @@
     <!-- ============================================================
          CARDS
          Every MaterialCardView (materialCardViewStyle on Theme.Trivia).
-         Outlined and flat like the website's cards: the card surface, a
-         2dp hairline in the raised-surface tone, no elevation. Corners
-         come from the shape ramp (shapeAppearanceCornerMedium, 16dp). A
+         Outlined and flat like Dish cards: navy_800 surface, a 1dp
+         cyan hairline (colorSurfaceStroke), no elevation. Corners come
+         from the shape ramp (shapeAppearanceCornerMedium, 12dp). A
          clickable card also gets Material's ripple and the focus ring.
          ============================================================ -->
     <style name="Widget.Trivia.Card" parent="Widget.Material3.CardView.Outlined">
@@ -44,24 +44,17 @@
     <!-- A card the viewer picks with the remote (a menu entry, a pack, a Settings row): the padded
          card. The layout marks it clickable and focusable; being clickable is what gives a
          MaterialCardView its ripple and focus ring, and the screen calls scaleOnFocus() on it for
-         the 1.05x lift. -->
+         the 1.03x lift. -->
     <style name="Widget.Trivia.Card.Focusable" parent="Widget.Trivia.Card.Padded" />
-
-    <!-- The support reminder's card (view_donate_pill.xml): the padded card outlined in the support
-         red, as tinkernorth.com draws its support pill. It takes no focus itself, so its stroke
-         needs no focused state: its two buttons do. -->
-    <style name="Widget.Trivia.Card.Support" parent="Widget.Trivia.Card.Padded">
-        <item name="strokeColor">@color/colorSupport</item>
-    </style>
 
     <!-- ============================================================
          CHIP
          Every Chip (chipStyle on Theme.Trivia): the option chip, one of
          a row of mutually exclusive choices. A filter chip without its
-         check mark. Checked fills with the accent; unchecked is a pill on
-         the card surface with an outline, and focus lifts that fill one
-         step so a focused chip stands apart from its row under the ring.
-         Every colour comes from a res/color/chip_trivia_* selector.
+         check mark, styled with the 8dp Dish control radius. Checked
+         fills with calm cyan (lifting to signal cyan on focus); unchecked
+         is a card-surface control with an outline, lifting one step while
+         focused. Every colour comes from res/color/chip_trivia_*.
          ============================================================ -->
     <style name="Widget.Trivia.Chip" parent="Widget.Material3.Chip.Filter">
         <item name="android:textAppearance">@style/TextAppearance.Trivia.Chip</item>
@@ -69,7 +62,7 @@
         <item name="chipBackgroundColor">@color/chip_trivia_background</item>
         <item name="chipStrokeColor">@color/chip_trivia_stroke</item>
         <item name="chipStrokeWidth">@dimen/border_thin</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.Trivia.Corner.Pill</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Trivia.Corner.Small</item>
         <item name="chipMinHeight">@dimen/chip_min_height</item>
         <item name="chipStartPadding">@dimen/chip_padding_horizontal</item>
         <item name="chipEndPadding">@dimen/chip_padding_horizontal</item>
@@ -92,20 +85,14 @@
         <item name="errorIconDrawable">@null</item>
     </style>
 
-    <!-- The field for a web address: typed in Body.Mono, like the address where Settings shows it,
-         so every character can be checked. -->
-    <style name="Widget.Trivia.TextInputEditText.Address" parent="Widget.Material3.TextInputEditText.OutlinedBox">
-        <item name="android:textAppearance">@style/TextAppearance.Trivia.Body.Mono</item>
-    </style>
-
     <!-- ============================================================
          TOOLBAR
          Every Toolbar and MaterialToolbar (toolbarStyle on Theme.Trivia):
          the page background, the screen title in the Headline role and a
          back arrow with a spoken label. Screens call
-         setupTriviaToolbar(toolbar) (ActivityExtensions.kt), which sends
-         the arrow through the back dispatcher and, on a TV, takes it out
-         of the focus order.
+         setupTriviaToolbar(toolbar) (ActivityExtensions.kt), which wires
+         the arrow on phones/tablets and hides it on television so XML TV
+         headers match Compose headers seamlessly.
          ============================================================ -->
     <style name="Widget.Trivia.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="android:background">@color/colorBackground</item>

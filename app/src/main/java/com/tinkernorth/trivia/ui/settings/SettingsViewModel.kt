@@ -6,10 +6,13 @@ package com.tinkernorth.trivia.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tinkernorth.trivia.core.net.ServerAddress
+import com.tinkernorth.trivia.core.sources.MediaSourceKind
+import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.source.catalog.CatalogProblem
 import com.tinkernorth.trivia.source.catalog.CatalogSource
 import com.tinkernorth.trivia.source.catalog.CatalogState
 import com.tinkernorth.trivia.source.catalog.isSettled
+import com.tinkernorth.trivia.source.sources.MediaSourceHub
 import com.tinkernorth.trivia.source.store.ServerState
 import com.tinkernorth.trivia.source.store.ServerStore
 import com.tinkernorth.trivia.source.system.needsLocalNetworkPermission
@@ -71,64 +74,91 @@ fun connectionCheckOf(state: CatalogState): ConnectionCheck? {
  * The rest of Settings binds its stores directly.
  */
 @HiltViewModel
-class SettingsViewModel
+class SettingsViewModel private constructor(
+    private val servers: ServerStore,
+    private val catalog: CatalogSource,
+    hubProvider: () -> MediaSourceHub?,
+) : ViewModel() {
     @Inject
     constructor(
-        private val servers: ServerStore,
-        private val catalog: CatalogSource,
-    ) : ViewModel() {
-        private val check = MutableStateFlow<ConnectionCheck>(ConnectionCheck.Idle)
-        private var checking: Job? = null
+        servers: ServerStore,
+        catalog: CatalogSource,
+        mediaSourceHub: MediaSourceHub,
+    ) : this(servers, catalog, { mediaSourceHub })
 
-        val uiState: StateFlow<SettingsUiState> =
-            combine(servers.state, check, ::SettingsUiState)
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState(servers.state.value, check.value))
+    internal constructor(
+        servers: ServerStore,
+        catalog: CatalogSource,
+    ) : this(servers, catalog, { null })
 
-        init {
-            // Subscribed before the constructor returns, so a switch made straight after it is not missed;
-            // the first value is the server already in use.
-            viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                servers.state
-                    .map { it.catalogUrl }
-                    .distinctUntilChanged()
-                    .drop(1)
-                    .collect { forgetCheck() }
-            }
-        }
+    private val mediaSourceHub: MediaSourceHub? = hubProvider()
 
-        /** The server in use now, which the server dialog opens with. */
-        val server: ServerState get() = servers.state.value
+    private val check = MutableStateFlow<ConnectionCheck>(ConnectionCheck.Idle)
+    private var checking: Job? = null
 
-        /**
-         * True when the server is elsewhere on the local network, which Android 17 and later let the app
-         * reach only once the host allows it.
-         */
-        val serverNeedsLocalNetworkPermission: Boolean get() = needsLocalNetworkPermission(servers.state.value.catalogUrl)
+    val uiState: StateFlow<SettingsUiState> =
+        combine(servers.state, check, ::SettingsUiState)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState(servers.state.value, check.value))
 
-        /** Asks the server for its catalog and reports what it answered. */
-        fun checkConnection() {
-            checking?.cancel()
-            check.value = ConnectionCheck.Checking
-            catalog.refresh()
-            checking =
-                viewModelScope.launch {
-                    check.value = catalog.state.mapNotNull(::connectionCheckOf).first()
-                }
-        }
+    val activeSourceKind: StateFlow<MediaSourceKind?> =
+        mediaSourceHub?.activeSourceKind ?: MutableStateFlow(null)
 
-        /** Makes [input] the server when it is a usable address; see ServerStore.setAddress. */
-        fun changeServer(input: String): ServerAddress = servers.setAddress(input)
+    val connectedSources: StateFlow<List<SourceSummary>> =
+        mediaSourceHub?.connectedRealSources ?: MutableStateFlow(emptyList())
 
-        fun useDefaultServer() = servers.resetToDefault()
+    val sourceSummaries: StateFlow<List<SourceSummary>> =
+        mediaSourceHub?.sourceSummaries ?: MutableStateFlow(emptyList())
 
-        private fun forgetCheck() {
-            checking?.cancel()
-            checking = null
-            check.value = ConnectionCheck.Idle
-        }
-
-        private companion object {
-            // Long enough to outlast a screen being made again, short enough to stop soon after it goes.
-            const val STOP_TIMEOUT_MS = 5_000L
+    init {
+        // Subscribed before the constructor returns, so a switch made straight after it is not missed;
+        // the first value is the server already in use.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            servers.state
+                .map { it.catalogUrl }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { forgetCheck() }
         }
     }
+
+    /** Disconnects the currently active media source in [MediaSourceHub]. */
+    fun disconnectActiveSource() {
+        mediaSourceHub?.disconnect()
+    }
+
+    /** The server in use now, which the server dialog opens with. */
+    val server: ServerState get() = servers.state.value
+
+    /**
+     * True when the server is elsewhere on the local network, which Android 17 and later let the app
+     * reach only once the host allows it.
+     */
+    val serverNeedsLocalNetworkPermission: Boolean get() = needsLocalNetworkPermission(servers.state.value.catalogUrl)
+
+    /** Asks the server for its catalog and reports what it answered. */
+    fun checkConnection() {
+        checking?.cancel()
+        check.value = ConnectionCheck.Checking
+        catalog.refresh()
+        checking =
+            viewModelScope.launch {
+                check.value = catalog.state.mapNotNull(::connectionCheckOf).first()
+            }
+    }
+
+    /** Makes [input] the server when it is a usable address; see ServerStore.setAddress. */
+    fun changeServer(input: String): ServerAddress = servers.setAddress(input)
+
+    fun useDefaultServer() = servers.resetToDefault()
+
+    private fun forgetCheck() {
+        checking?.cancel()
+        checking = null
+        check.value = ConnectionCheck.Idle
+    }
+
+    private companion object {
+        // Long enough to outlast a screen being made again, short enough to stop soon after it goes.
+        const val STOP_TIMEOUT_MS = 5_000L
+    }
+}

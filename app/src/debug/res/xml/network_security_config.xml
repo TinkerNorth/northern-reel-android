@@ -1,20 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Debug builds only: this file replaces src/main/res/xml/network_security_config.xml in
-    every debug variant. It allows plain HTTP to this device's own loopback address and to
-    nothing else, which is where a development server on the computer appears after
-    `adb reverse tcp:8787 tcp:8787`. Every other host still needs TLS against the system
-    certificate store, exactly as in a release build.
+    Debug builds allow home-LAN Jellyfin servers reachable by private LAN IP and loopback trivia
+    servers. TriviaHttpClient enforces HTTPS-only in release builds (and loopback-only HTTP in
+    debug builds) in Kotlin; JellyfinClient restricts plain HTTP strictly to local/LAN addresses.
 -->
-<network-security-config>
-    <base-config cleartextTrafficPermitted="false">
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
-
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">localhost</domain>
-        <domain includeSubdomains="false">127.0.0.1</domain>
-    </domain-config>
 </network-security-config>

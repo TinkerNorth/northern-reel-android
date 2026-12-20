@@ -2,10 +2,7 @@
 <resources>
     <!-- Menu principal (activity_main.xml). Reprendre, Relancer et Arrêter le quiz n'apparaissent que tant
          qu'un quiz est gardé pour plus tard. Relancer est à côté de Reprendre, donc il reste court. -->
-    <string name="menu_resume">Reprendre</string>
     <string name="menu_start_over">Relancer</string>
-    <string name="menu_start_new">Choisir un quiz</string>
-    <string name="menu_stop">Arrêter le quiz</string>
     <string name="menu_settings">Paramètres</string>
     <string name="menu_support">Soutenir</string>
 

@@ -8,46 +8,82 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.viewModels
-import androidx.appcompat.app.AlertDialog
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.isVisible
-import com.tinkernorth.trivia.databinding.ActivityMainBinding
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tinkernorth.trivia.R
+import com.tinkernorth.trivia.core.sources.MediaSourceKind
+import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceMovie
+import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
+import com.tinkernorth.trivia.source.store.SlideshowPreferencesStore
 import com.tinkernorth.trivia.ui.common.BaseScreenActivity
-import com.tinkernorth.trivia.ui.common.ContextStringLookup
+import com.tinkernorth.trivia.ui.common.HandoffMovieRef
+import com.tinkernorth.trivia.ui.common.TransitionPreviewArgs
 import com.tinkernorth.trivia.ui.common.TriviaNavigator
-import com.tinkernorth.trivia.ui.common.observeWhileStarted
-import com.tinkernorth.trivia.ui.common.resolve
-import com.tinkernorth.trivia.ui.common.scaleOnFocus
-import com.tinkernorth.trivia.ui.donate.DonatePill
-import com.tinkernorth.trivia.ui.update.UpdatePill
-import com.tinkernorth.trivia.ui.update.openUpdate
+import com.tinkernorth.trivia.ui.common.TvDisplayManager
+import com.tinkernorth.trivia.ui.common.animationsDisabled
+import com.tinkernorth.trivia.ui.common.isTelevision
+import com.tinkernorth.trivia.ui.common.toHandoffMovieRef
+import com.tinkernorth.trivia.ui.kit.TvBringIntoViewSpec
+import com.tinkernorth.trivia.ui.kit.TvQrDialog
+import com.tinkernorth.trivia.ui.theme.CinemaTheme
+import com.tinkernorth.trivia.ui.update.UpdatePillCopy
+import com.tinkernorth.trivia.ui.welcome.WelcomeScreen
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+private sealed interface MainDestination {
+    data object Welcome : MainDestination
+
+    data object Home : MainDestination
+
+    data class ShowSetup(
+        val movie: SourceMovie?,
+        val initialPackKey: String? = null,
+    ) : MainDestination
+}
+
+private data class MovieLaunchError(
+    val movieTitle: String,
+    val message: String,
+)
 
 /**
- * The main menu, the app's launcher screen: Resume (with Start over beside it) and Stop trivia while a
- * trivia is kept for later, then Start new trivia, Settings and Support. Back leaves the app as from
- * any launcher screen. The support reminder row, and over it the update notice while a newer release is
- * on offer, stand at the foot of the brand column on a TV and under the cards on a phone; neither takes the
- * first focus, and Not now or Skip this version hands the focus back to the cards.
- *
- * The focus starts on Resume when there is a trivia to resume and on Start new trivia otherwise; when
- * Stop takes Resume away, the focus moves to Start new trivia rather than to wherever the system puts it.
- * Leaving the player for the menu makes the menu again (TriviaNavigator.toMainMenu), so the first focus
- * is always the one a menu opening fresh gets.
+ * Single-window 4K Android TV host for the Trivia-first Home experience: transitions calmly
+ * between first-run Welcome, Trivia-first / Movie Night Home, and 2-column Show Setup while
+ * forwarding Connections management to [TriviaNavigator.toConnections].
  */
 @AndroidEntryPoint
 class MainActivity : BaseScreenActivity() {
+    @Inject lateinit var artworkLoader: RemoteArtworkLoader
+
+    @Inject lateinit var slideshowPreferences: SlideshowPreferencesStore
+
     private val viewModel: MainMenuViewModel by viewModels()
     private val nav by lazy { TriviaNavigator(this) }
-    private lateinit var binding: ActivityMainBinding
-    private lateinit var donatePill: DonatePill
-    private lateinit var updatePill: UpdatePill
-
-    // Whether the last render showed a kept trivia; null before the first render.
-    private var showedResume: Boolean? = null
-    private var confirmation: AlertDialog? = null
+    private var destinationState by mutableStateOf<MainDestination>(MainDestination.Home)
 
     private val clockChanges =
         object : BroadcastReceiver() {
@@ -57,23 +93,46 @@ class MainActivity : BaseScreenActivity() {
             ) = viewModel.onClockChanged()
         }
 
+    @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Must run before super.onCreate so core-splashscreen can swap Theme.App.Starting
-        // (declared in the manifest) for Theme.Trivia (postSplashScreenTheme) before any view
-        // inflates against the wrong attrs.
+        // Must run before super.onCreate so core-splashscreen swaps Theme.App.Starting cleanly.
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        binding = setScaffoldContent(ActivityMainBinding::inflate)
-        bindCards()
-        donatePill = DonatePill(binding.donatePill, onSupport = nav::toDonate, onNotNow = ::putOffSupportReminder)
-        updatePill = UpdatePill(binding.updatePill, onDownload = { openUpdate(it) }, onSkip = ::skipUpdate)
-        observeWhileStarted(viewModel.uiState, ::render)
+        applyDisplayPreferences()
+        if (savedInstanceState == null) {
+            destinationState = initialDestination(intent)
+        }
+
+        setTvComposeContent {
+            CinemaTheme {
+                CompositionLocalProvider(LocalBringIntoViewSpec provides TvBringIntoViewSpec) {
+                    MainHomeRoot(
+                        destination = destinationState,
+                        onNavigate = { destinationState = it },
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        destinationState = initialDestination(intent)
     }
 
     override fun onStart() {
         super.onStart()
-        ContextCompat.registerReceiver(this, clockChanges, IntentFilter(Intent.ACTION_TIME_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        applyDisplayPreferences()
+        ContextCompat.registerReceiver(
+            this,
+            clockChanges,
+            IntentFilter(Intent.ACTION_TIME_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         viewModel.onClockChanged()
+        viewModel.ensurePacksLoaded()
+        viewModel.ensureMoviesLoaded()
     }
 
     override fun onStop() {
@@ -81,85 +140,287 @@ class MainActivity : BaseScreenActivity() {
         super.onStop()
     }
 
-    override fun onDestroy() {
-        confirmation?.dismiss()
-        super.onDestroy()
+    private fun applyDisplayPreferences() {
+        val prefs = slideshowPreferences.state.value
+        TvDisplayManager.configureWindow(
+            activity = this,
+            preferHighestResolution = prefs.preferHighestResolution,
+            wideColorGamut = prefs.wideColorGamutEnabled,
+        )
     }
 
-    private fun bindCards() {
-        val cards = binding
-        listOf(cards.cardResume, cards.cardStartOver, cards.cardStartNew, cards.cardStop, cards.cardSettings, cards.cardSupport)
-            .forEach { it.scaleOnFocus() }
-        cards.cardResume.setOnClickListener { resume() }
-        cards.cardStartOver.setOnClickListener { confirmStartOver() }
-        cards.cardStartNew.setOnClickListener { nav.toPackList() }
-        cards.cardStop.setOnClickListener { confirmStop() }
-        cards.cardSettings.setOnClickListener { nav.toSettings() }
-        cards.cardSupport.setOnClickListener { nav.toDonate() }
-    }
-
-    private fun render(state: MainMenuUiState) {
-        val resume = state.resume
-        val focusOnKept = binding.rowResume.hasFocus() || binding.cardStop.hasFocus()
-        binding.rowResume.isVisible = resume != null
-        binding.cardStop.isVisible = resume != null
-        binding.cardStartOver.isVisible = resume?.canStartOver == true
-        val strings = ContextStringLookup(this)
-        binding.resumeDetails.tvResumePack.text = resume?.packTitle
-        binding.resumeDetails.tvResumeStatus.text = resume?.status?.resolve(strings)
-        binding.resumeDetails.tvResumePosition.text = resume?.position?.resolve(strings)
-        binding.resumeDetails.tvResumePosition.isVisible = resume?.position != null
-        donatePill.render(state.supportReminder)
-        updatePill.render(state.update)
-        val before = showedResume
-        showedResume = resume != null
-        when {
-            // focusedByDefault places the static default from API 26 only, and Resume comes and goes.
-            before == null || currentFocus == null -> focusFirstCard()
-            before && resume == null && focusOnKept -> binding.cardStartNew.requestFocus()
+    private fun initialDestination(launchIntent: Intent?): MainDestination {
+        val raw =
+            launchIntent?.getStringExtra(EXTRA_INITIAL_SCREEN)
+                ?: launchIntent?.getStringExtra(ALT_EXTRA_INITIAL_SCREEN)
+        return when (raw?.lowercase()) {
+            SCREEN_WELCOME -> MainDestination.Welcome
+            SCREEN_HOME, SCREEN_LOBBY, SCREEN_DEMO_LOBBY -> MainDestination.Home
+            SCREEN_SETUP, SCREEN_SETUP_TRIVIA -> MainDestination.ShowSetup(movie = null)
+            SCREEN_SOURCES_HUB -> forwardToConnections(initialSource = null)
+            SCREEN_JELLYFIN -> forwardToConnections(initialSource = MediaSourceKind.JELLYFIN)
+            SCREEN_PLEX_CONNECT -> forwardToConnections(initialSource = MediaSourceKind.PLEX)
+            SCREEN_EMBY_CONNECT -> forwardToConnections(initialSource = MediaSourceKind.EMBY)
+            SCREEN_KODI_CONNECT -> forwardToConnections(initialSource = MediaSourceKind.KODI)
+            SCREEN_LOCAL_CONNECT -> forwardToConnections(initialSource = MediaSourceKind.LOCAL_MEDIA)
+            SCREEN_STREMIO_CONNECT -> forwardToConnections(initialSource = MediaSourceKind.STREMIO)
+            else -> defaultColdStartDestination()
         }
     }
 
-    private fun focusFirstCard() {
-        val first = if (showedResume == true) binding.cardResume else binding.cardStartNew
-        first.requestFocus()
+    private fun forwardToConnections(initialSource: MediaSourceKind?): MainDestination {
+        nav.toConnections(initialSource = initialSource, finishOnConnect = false)
+        return MainDestination.Home
     }
 
-    // The focus leaves the reminder before it slides away, for the card a menu opening fresh focuses.
-    private fun putOffSupportReminder() {
-        focusFirstCard()
-        viewModel.putOffSupportReminder()
-    }
-
-    // The focus leaves the notice before it slides away, as it does the reminder's.
-    private fun skipUpdate() {
-        focusFirstCard()
-        viewModel.skipUpdate()
-    }
-
-    private fun resume() {
-        viewModel.resume()
-        nav.toPlayer()
-    }
-
-    private fun confirmStartOver() {
-        val packTitle =
-            viewModel.uiState.value.resume
-                ?.packTitle ?: return
-        confirmation =
-            showStartOverDialog(packTitle) {
-                viewModel.startOver()
-                nav.toPlayer()
+    private fun defaultColdStartDestination(): MainDestination {
+        val onboarding = viewModel.onboardingState.value
+        val hasConnectedSource = viewModel.connectedSources.value.isNotEmpty()
+        val hasResume = viewModel.uiState.value.resume != null
+        return if (!onboarding.welcomeCompleted && !hasConnectedSource && !hasResume) {
+            MainDestination.Welcome
+        } else {
+            if (!onboarding.welcomeCompleted) {
+                viewModel.completeWelcome()
             }
+            MainDestination.Home
+        }
     }
 
-    // Start new trivia takes the focus before Stop trivia and Resume leave the screen, so the focus
-    // never drops to nothing on the way.
-    private fun confirmStop() {
-        confirmation =
-            showStopDialog {
-                binding.cardStartNew.requestFocus()
-                viewModel.stop()
+    @Composable
+    private fun MainHomeRoot(
+        destination: MainDestination,
+        onNavigate: (MainDestination) -> Unit,
+    ) {
+        val mainMenuState by viewModel.uiState.collectAsStateWithLifecycle()
+        val onboardingState by viewModel.onboardingState.collectAsStateWithLifecycle()
+        val activeSourceKind by viewModel.activeSourceKind.collectAsStateWithLifecycle()
+        val connectedSources by viewModel.connectedSources.collectAsStateWithLifecycle()
+        val moviesState by viewModel.sourceMoviesState.collectAsStateWithLifecycle()
+        val activeFilter by viewModel.activeFilter.collectAsStateWithLifecycle()
+        val availablePacks by viewModel.availablePacks.collectAsStateWithLifecycle()
+        val slideshowPrefs by viewModel.slideshowPrefs.collectAsStateWithLifecycle()
+
+        val activeSource =
+            remember(activeSourceKind, connectedSources) {
+                connectedSources.firstOrNull { it.kind == activeSourceKind }
+                    ?: connectedSources.firstOrNull()
             }
+
+        var updateDialogCopy by remember { mutableStateOf<UpdatePillCopy?>(null) }
+        var launchError by remember { mutableStateOf<MovieLaunchError?>(null) }
+        val scope = rememberCoroutineScope()
+        val context = LocalContext.current
+        val reduceMotion = remember(context) { context.animationsDisabled() }
+
+        fun playMovieNow(movie: SourceMovie) {
+            scope.launch {
+                when (val result = viewModel.launchMovieNow(this@MainActivity, movie)) {
+                    is SourceLaunchResult.Launched,
+                    is SourceLaunchResult.DemoPreview,
+                    -> Unit
+                    is SourceLaunchResult.AppNotInstalled -> {
+                        launchError =
+                            MovieLaunchError(
+                                movieTitle = movie.name,
+                                message = getString(R.string.cinema_handoff_missing_body, result.expectedAppName),
+                            )
+                    }
+                    is SourceLaunchResult.Failed -> {
+                        val reason =
+                            result.reason.takeIf { it.isNotBlank() }
+                                ?: getString(R.string.cinema_handoff_failed_body, movie.name)
+                        launchError =
+                            MovieLaunchError(
+                                movieTitle = movie.name,
+                                message = reason,
+                            )
+                    }
+                }
+            }
+        }
+
+        BackHandler(enabled = destination !is MainDestination.Home) {
+            if (destination is MainDestination.Welcome) {
+                viewModel.completeWelcome()
+            }
+            onNavigate(MainDestination.Home)
+        }
+
+        AnimatedContent(
+            targetState = destination,
+            transitionSpec = {
+                val ms = if (reduceMotion) 0 else NAV_FADE_MS
+                fadeIn(tween(ms)) togetherWith fadeOut(tween(ms))
+            },
+            label = "mainHomeDestination",
+            modifier = Modifier.fillMaxSize(),
+        ) { target ->
+            when (target) {
+                MainDestination.Welcome ->
+                    WelcomeScreen(
+                        isGuideMode = false,
+                        onGetStarted = {
+                            viewModel.completeWelcome()
+                            onNavigate(MainDestination.Home)
+                        },
+                        onConnectSource = {
+                            viewModel.completeWelcome()
+                            onNavigate(MainDestination.Home)
+                            nav.toConnections(finishOnConnect = true)
+                        },
+                    )
+                MainDestination.Home ->
+                    MovieNightLobbyScreen(
+                        model =
+                            LobbyUiModel(
+                                mainMenu = mainMenuState,
+                                onboarding = onboardingState,
+                                connectedSources = connectedSources,
+                                activeSource = activeSource,
+                                movies = moviesState,
+                                activeFilter = activeFilter,
+                                availablePacks = availablePacks,
+                            ),
+                        artworkLoader = artworkLoader,
+                        actions =
+                            LobbyActions(
+                                onOpenConnections = { nav.toConnections(finishOnConnect = true) },
+                                onOpenSetup = { movie, packKey ->
+                                    onNavigate(MainDestination.ShowSetup(movie = movie, initialPackKey = packKey))
+                                },
+                                onOpenSettings = { nav.toSettings() },
+                                onOpenSupport = { nav.toDonate() },
+                                session =
+                                    LobbySessionActions(
+                                        onResume = {
+                                            viewModel.resume()
+                                            nav.toPlayer()
+                                        },
+                                        onStartOver = {
+                                            viewModel.startOver()
+                                            nav.toPlayer()
+                                        },
+                                        onStopShow = { viewModel.stop() },
+                                    ),
+                                library =
+                                    LobbyLibraryActions(
+                                        onSelectSource = { viewModel.selectSource(it) },
+                                        onPlayNow = ::playMovieNow,
+                                        onSelectFilter = { viewModel.loadSourceMovies(it) },
+                                        onRetryMovies = { viewModel.loadSourceMovies() },
+                                    ),
+                                notices =
+                                    LobbyNoticeActions(
+                                        onDismissConnectionsNotice = { viewModel.dismissConnectionsNotice() },
+                                        onDismissSupport = { viewModel.putOffSupportReminder() },
+                                        onOpenUpdate = { copy -> updateDialogCopy = copy },
+                                        onDismissUpdate = { viewModel.skipUpdate() },
+                                    ),
+                            ),
+                    )
+                is MainDestination.ShowSetup ->
+                    ShowSetupScreen(
+                        movie = target.movie,
+                        initialPackKey = target.initialPackKey,
+                        packsState = availablePacks,
+                        slideshowPrefs = slideshowPrefs,
+                        activeShowTitle = mainMenuState.resume?.packTitle,
+                        artworkLoader = artworkLoader,
+                        actions =
+                            ShowSetupActions(
+                                onRefreshPacks = { viewModel.refreshPacks() },
+                                onSelectTheme = { viewModel.setSlideTheme(it) },
+                                onSetTransitionEnabled = { viewModel.setTransitionEnabled(it) },
+                                onChangeMovie = { onNavigate(MainDestination.Home) },
+                                onStartMovieNight = { entries, showtimeMs, themeChoice ->
+                                    viewModel.startMovieNight(target.movie, entries, showtimeMs, themeChoice)
+                                    nav.toPlayer()
+                                },
+                                onPlayNow = ::playMovieNow,
+                                onPreviewTransition = { previewMovie -> launchTransitionPreview(previewMovie) },
+                            ),
+                    )
+            }
+        }
+
+        updateDialogCopy?.let { copy ->
+            val qrUrl =
+                if (context.isTelevision()) {
+                    stringResource(R.string.url_latest_release)
+                } else {
+                    copy.downloadUrl.ifBlank { stringResource(R.string.url_latest_release) }
+                }
+            TvQrDialog(
+                title = HomeChrome.resolvePillLine(copy.headline),
+                url = qrUrl,
+                onDismiss = { updateDialogCopy = null },
+                eyebrow = stringResource(R.string.settings_section_updates),
+                body = HomeChrome.resolvePillLine(copy.ask),
+                secondaryActionLabel =
+                    if (copy.dismissible) stringResource(R.string.update_pill_dismiss) else null,
+                onSecondaryAction =
+                    if (copy.dismissible) {
+                        {
+                            updateDialogCopy = null
+                            viewModel.skipUpdate()
+                        }
+                    } else {
+                        null
+                    },
+            )
+        }
+
+        launchError?.let { error ->
+            MovieLaunchErrorDialog(
+                movieTitle = error.movieTitle,
+                message = error.message,
+                onOpenConnections = {
+                    launchError = null
+                    nav.toConnections(finishOnConnect = true)
+                },
+                onDismiss = { launchError = null },
+            )
+        }
+    }
+
+    private fun launchTransitionPreview(movie: SourceMovie?) {
+        val subtitle =
+            movie
+                ?.let {
+                    listOfNotNull(
+                        it.year?.toString(),
+                        it.officialRating?.takeIf(String::isNotBlank),
+                        it.formattedRuntime(),
+                    ).joinToString(separator = " · ")
+                }?.takeIf { it.isNotEmpty() }
+        nav.toTransitionPreview(
+            TransitionPreviewArgs(
+                movie = movie?.toHandoffMovieRef() ?: HandoffMovieRef(),
+                movieSubtitle = subtitle,
+                posterUrl = movie?.primaryImageUrl,
+            ),
+        )
+    }
+
+    companion object {
+        const val EXTRA_INITIAL_SCREEN = "extra_initial_screen"
+        private const val ALT_EXTRA_INITIAL_SCREEN = "initial_screen"
+
+        const val SCREEN_WELCOME = "welcome"
+        const val SCREEN_HOME = "home"
+        const val SCREEN_LOBBY = "lobby"
+        const val SCREEN_DEMO_LOBBY = "demo_lobby"
+        const val SCREEN_JELLYFIN = "jellyfin"
+        const val SCREEN_SOURCES_HUB = "sources_hub"
+        const val SCREEN_PLEX_CONNECT = "plex_connect"
+        const val SCREEN_EMBY_CONNECT = "emby_connect"
+        const val SCREEN_KODI_CONNECT = "kodi_connect"
+        const val SCREEN_LOCAL_CONNECT = "local_connect"
+        const val SCREEN_STREMIO_CONNECT = "stremio_connect"
+        const val SCREEN_SETUP = "setup"
+        const val SCREEN_SETUP_TRIVIA = "setup_trivia"
+
+        private const val NAV_FADE_MS = 220
     }
 }

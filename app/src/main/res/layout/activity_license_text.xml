@@ -23,7 +23,7 @@
         android:descendantFocusability="blocksDescendants"
         android:fadeScrollbars="false"
         android:focusable="true"
-        android:paddingHorizontal="@dimen/spacing_6xl"
+        android:paddingHorizontal="@dimen/screen_content_padding_horizontal"
         android:paddingVertical="@dimen/spacing_md"
         android:scrollbars="vertical" />
 </LinearLayout>

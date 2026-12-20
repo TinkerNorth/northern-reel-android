@@ -111,11 +111,9 @@
 
         <!-- ── 4. Shape ramp ──
              Material widgets read ?attr/shapeAppearanceCorner* for their corners: dialogs,
-             menus, text fields, cards, sheets. The brand has two radii, 8dp for small
-             surfaces and 16dp for containers (cards and dialogs), as on tinkernorth.com, and
-             every slot, the expressive ones included, lands on one of them. Buttons and chips
-             are pills through their own styles, so nothing is rounder than a card except a
-             pill. -->
+             menus, text fields, cards, sheets. Controls and chips take 8dp (Corner.Small),
+             and cards/dialogs/panels take 12dp (Corner.Card), matching Dish and the Compose
+             TV component kit. -->
         <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.Trivia.Corner.Small</item>
         <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Trivia.Corner.Small</item>
         <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Trivia.Corner.Card</item>
@@ -145,17 +143,18 @@
     <!-- ============================================================
          BUTTONS: Widget.Trivia.Button is the app-wide default
          (materialButtonStyle) and Outlined is materialButtonOutlinedStyle.
-         Pill-shaped and sentence case: strings supply their own capitals.
-         The colours are left to Material's selectors, which read the
-         pinned colorPrimary, colorOnPrimary and colorOutline and keep
-         their pressed and disabled states: filled is tinkernorth.com's
-         primary button (accent fill, page-coloured text), outlined its
-         outline button (accent text).
+         8dp Dish control radius and sentence case: strings supply their own
+         capitals. Primary uses calm colorPrimaryDark (#2C93AD, lifting to
+         colorPrimary on focus) with deep navy ink; Outlined is transparent
+         with a 1dp colorOutline hairline and paper-white ink.
          ============================================================ -->
     <style name="Widget.Trivia.Button" parent="Widget.Material3.Button">
         <item name="android:textAppearance">@style/TextAppearance.Trivia.Button</item>
         <item name="android:textAllCaps">false</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.Trivia.Corner.Pill</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Trivia.Corner.Small</item>
+        <item name="backgroundTint">@color/button_trivia_background</item>
+        <item name="android:textColor">@color/button_trivia_text</item>
+        <item name="iconTint">@color/button_trivia_text</item>
         <item name="android:minHeight">@dimen/button_min_height</item>
         <item name="android:paddingStart">@dimen/button_padding_horizontal</item>
         <item name="android:paddingEnd">@dimen/button_padding_horizontal</item>
@@ -166,7 +165,11 @@
     <style name="Widget.Trivia.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:textAppearance">@style/TextAppearance.Trivia.Button</item>
         <item name="android:textAllCaps">false</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.Trivia.Corner.Pill</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Trivia.Corner.Small</item>
+        <item name="strokeColor">@color/colorOutline</item>
+        <item name="strokeWidth">@dimen/border_thin</item>
+        <item name="android:textColor">@color/colorOnSurface</item>
+        <item name="iconTint">@color/colorOnSurface</item>
         <item name="android:minHeight">@dimen/button_min_height</item>
         <item name="android:paddingStart">@dimen/button_padding_horizontal</item>
         <item name="android:paddingEnd">@dimen/button_padding_horizontal</item>
@@ -174,16 +177,8 @@
         <item name="android:insetBottom">0dp</item>
     </style>
 
-    <!-- The support button: TinkerNorth's solid support red with light text (4.55:1), as on
-         tinkernorth.com's support buttons. The support reminder's Support. -->
-    <style name="Widget.Trivia.Button.Support">
-        <item name="backgroundTint">@color/colorSupportFill</item>
-        <item name="android:textColor">@color/colorOnSupport</item>
-        <item name="iconTint">@color/colorOnSupport</item>
-    </style>
-
     <!-- Dialog button bar. Material's stock dialog spacing lives in the transparent padding of
-         its text buttons; these pills paint their full bounds, so without margins adjacent
+         its text buttons; these controls paint their full bounds, so without margins adjacent
          buttons would touch, side by side and, when a bar is too narrow for its labels (three
          buttons on a TV), stacked. -->
     <style name="Widget.Trivia.Button.Dialog" parent="Widget.Trivia.Button">
@@ -197,8 +192,8 @@
     </style>
 
     <!-- ============================================================
-         SHAPE RAMP: backs the ?attr/shapeAppearanceCorner* slots above;
-         Pill is what buttons and chips take directly. Parented at
+         SHAPE RAMP: backs the ?attr/shapeAppearanceCorner* slots above,
+         plus buttons and chips (Corner.Small, 8dp). Parented at
          Material's corner styles to keep the rounded corner family.
          ============================================================ -->
     <style name="ShapeAppearance.Trivia.Corner.Small" parent="ShapeAppearance.Material3.Corner.Small">
@@ -209,20 +204,14 @@
         <item name="cornerSize">@dimen/corner_card</item>
     </style>
 
-    <style name="ShapeAppearance.Trivia.Corner.Pill" parent="ShapeAppearance.Material3.Corner.Full">
-        <item name="cornerSize">50%</item>
-    </style>
-
     <!-- ============================================================
          MATERIAL ALERT DIALOG OVERLAY: registered on Theme.Trivia as
          materialAlertDialogTheme, so every MaterialAlertDialogBuilder
          dialog picks it up. Its text takes the dialog type tokens, which
          values-television sizes up so a dialog reads from the sofa: the
-         title in Roboto Mono like every title, the body in Inter at full
-         body contrast (dialogs sit on the card surface, where every text
-         colour reads at AA). The positive button is filled and the
-         negative and neutral ones outlined, so a three-button bar reads
-         as three peers rather than one default and two links.
+         title in Inter Bold like Compose headlines, the body in Inter at
+         full body contrast. The positive button is filled and the negative
+         and neutral ones outlined.
 
          The title and body styles set their attributes directly: Material
          applies them as view styles over its own text appearance.
@@ -230,9 +219,8 @@
     <style name="TextAppearance.Trivia.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:textSize">@dimen/text_dialog_title</item>
         <item name="android:textColor">@color/colorOnSurfaceStrong</item>
-        <item name="android:fontFamily">@font/roboto_mono_semibold</item>
-        <item name="android:textStyle">normal</item>
-        <item name="android:letterSpacing">0.01</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
     <style name="TextAppearance.Trivia.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">

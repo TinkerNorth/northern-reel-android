@@ -26,6 +26,28 @@
         android:name="com.tinkernorth.trivia.ui.menu.MainActivity"
         android:label="@string/app_name" />
 
+    <!-- ═══ WELCOME ════════════════════════════════════════════════════ -->
+    <activity
+        android:id="@+id/welcomeActivity"
+        android:name="com.tinkernorth.trivia.ui.welcome.WelcomeActivity"
+        android:label="@string/welcome_title" />
+
+    <!-- ═══ CONNECTIONS ════════════════════════════════════════════════ -->
+    <activity
+        android:id="@+id/connectionsActivity"
+        android:name="com.tinkernorth.trivia.ui.sources.ConnectionsActivity"
+        android:label="@string/connections_title">
+        <argument
+            android:name="extra_initial_source"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="extra_finish_on_connect"
+            android:defaultValue="false"
+            app:argType="boolean" />
+    </activity>
+
     <!-- ═══ PACK LIST ══════════════════════════════════════════════════ -->
     <activity
         android:id="@+id/packListActivity"

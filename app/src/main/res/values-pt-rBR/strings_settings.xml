@@ -26,7 +26,6 @@
 
     <!-- SLIDES: cada cartão é um título sobre uma fileira de chips, com um sempre escolhido. As escolhas
          valem também para um quiz que já está rodando. -->
-    <string name="settings_section_slideshow">SLIDES</string>
     <string name="settings_music">Música</string>
     <string name="settings_music_off">Desligada</string>
     <string name="settings_music_low">Baixa</string>
@@ -38,22 +37,11 @@
     <!-- Um chip de Segundos por slide: o número de segundos, que o título do cartão já chama de segundos. -->
     <string name="settings_seconds_choice">%1$d</string>
     <!-- Lido em voz alta para um chip de Segundos por slide. -->
-    <plurals name="settings_seconds_choice_spoken">
-        <item quantity="one">%1$d segundo</item>
-        <item quantity="many">%1$d segundos</item>
-        <item quantity="other">%1$d segundos</item>
-    </plurals>
-    <string name="settings_end">Ao terminar um pacote completo</string>
-    <string name="settings_end_show">Mostrar a tela final</string>
-    <string name="settings_end_start_over">Recomeçar</string>
     <string name="settings_slide_theme">Tema dos slides</string>
     <!-- Os temas de slide do próprio app; %1$s é TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_theme_dark">%1$s escuro</string>
-    <string name="settings_theme_light">%1$s claro</string>
 
     <!-- DIAGNÓSTICO: os relatórios de falhas vão para a TinkerNorth até que o anfitrião os desligue; o
          cartão é um interruptor. %1$s é TinkerNorth (brand_tinkernorth). -->
-    <string name="settings_section_diagnostics">DIAGNÓSTICO</string>
     <string name="settings_crash_reports">Compartilhar relatórios de falhas</string>
     <string name="settings_crash_reports_body">Ajude a %1$s a diagnosticar falhas. O Firebase recebe relatórios de falhas e registros de início de sessão com um identificador de instalação, mesmo quando o app funciona normalmente.</string>
 

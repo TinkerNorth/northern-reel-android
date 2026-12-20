@@ -26,9 +26,8 @@
       applies every attribute including lineSpacingMultiplier; android:textAppearance
       silently drops line spacing. LayoutResourceRulesTest enforces both halves.
 
-    Letter-spacing canon: 0.08 on Label (mono eyebrows, set in capitals in the string), 0.01
-    on the Roboto Mono titles (the website's slight heading tracking), the platform default
-    of 0 everywhere else.
+    Letter-spacing canon: 0.12 on Label (mono eyebrows, set in capitals in the string, matching
+    Dish / Satellite), 0.01 on Display, the platform default of 0 everywhere else.
 
     Every style has parent="" so its attribute list is fully enumerated here: no surprise
     inheritance from Material or AppCompat text-appearance defaults.
@@ -49,15 +48,14 @@
     </style>
 
     <!-- ============================================================
-         HEADLINE: screen titles. Roboto Mono SemiBold in the accent, the
-         website's h1 to h3 treatment.
+         HEADLINE: screen titles. Inter Bold in onSurfaceStrong, matching
+         Compose TvHeaderBar headlines with zero visual seam.
          ============================================================ -->
     <style name="TextAppearance.Trivia.Headline" parent="">
         <item name="android:textSize">@dimen/text_headline</item>
-        <item name="android:textColor">@color/colorPrimary</item>
-        <item name="android:fontFamily">@font/roboto_mono_semibold</item>
-        <item name="android:textStyle">normal</item>
-        <item name="android:letterSpacing">0.01</item>
+        <item name="android:textColor">@color/colorOnSurfaceStrong</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:lineSpacingMultiplier">1.15</item>
     </style>
 
@@ -122,13 +120,14 @@
     <!-- ============================================================
          LABEL: eyebrows, section headers and the wordmark lockup. Strings
          supply their own capitals, so translations decide their own case.
+         Tracked at 0.12em (Dish / Satellite eyebrow canon).
          ============================================================ -->
     <style name="TextAppearance.Trivia.Label" parent="">
         <item name="android:textSize">@dimen/text_label</item>
         <item name="android:textColor">@color/colorMuted</item>
         <item name="android:fontFamily">@font/roboto_mono_semibold</item>
         <item name="android:textStyle">normal</item>
-        <item name="android:letterSpacing">0.08</item>
+        <item name="android:letterSpacing">0.12</item>
     </style>
 
     <!-- LABEL.SUPPORT: the Support screen's eyebrow, in the support red that reads at this size
@@ -138,7 +137,7 @@
         <item name="android:textColor">@color/colorSupportText</item>
         <item name="android:fontFamily">@font/roboto_mono_semibold</item>
         <item name="android:textStyle">normal</item>
-        <item name="android:letterSpacing">0.08</item>
+        <item name="android:letterSpacing">0.12</item>
     </style>
 
     <!-- ============================================================

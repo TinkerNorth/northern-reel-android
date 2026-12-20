@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Guia de boas-vindas -->
+    <string name="welcome_title">Boas-vindas ao Trivia</string>
+    <string name="welcome_item_trivia_title">Quiz de noite de cinema na sua TV</string>
+    <string name="welcome_item_trivia_body">Jogue rodadas de quiz cronometradas enquanto todos se acomodam, até a hora do filme.</string>
+    <string name="welcome_item_offline_title">Pronto para jogar offline</string>
+    <string name="welcome_item_offline_body">Comece na hora com o pacote incluído Movie night mix ou conecte um servidor de quiz.</string>
+    <string name="welcome_item_movies_title">Início automático opcional do filme</string>
+    <string name="welcome_item_movies_body">Conecte Jellyfin, Plex, Emby, Kodi, Stremio ou arquivos locais quando quiser em Conexões para iniciar o filme quando o quiz terminar.</string>
+    <string name="welcome_cta_start">Começar</string>
+    <string name="welcome_cta_connect">Conectar fonte de filmes</string>
+    <string name="welcome_cta_done">Concluído</string>
+
+    <!-- Tela inicial focada em quiz e aviso discreto de Conexões -->
+    <string name="home_trivia_title">Quiz de noite de cinema</string>
+    <string name="home_trivia_subtitle">Jogue offline com o pacote incluído ou escolha pacotes do seu servidor de quiz.</string>
+    <string name="home_start_trivia">Iniciar quiz</string>
+    <string name="home_eyebrow_packs">PACOTES DE QUIZ</string>
+    <string name="home_notice_connections_title">Conectar uma biblioteca de filmes</string>
+    <string name="home_notice_connections_body">Vincule Jellyfin, Plex, Emby, Kodi, Stremio ou arquivos locais para iniciar o filme automaticamente quando o quiz terminar.</string>
+    <string name="home_notice_connections_cta">Conexões</string>
+    <string name="home_nav_connections">Conexões</string>
+    <string name="home_plan_movie_night">Planejar noite de cinema</string>
+    <string name="home_play_now">Reproduzir agora</string>
+    <string name="home_switch_source_title">Trocar biblioteca de filmes</string>
+    <string name="home_manage_connections">Gerenciar conexões…</string>
+    <string name="home_launch_error_title">Não foi possível iniciar o filme</string>
+
+    <!-- Preparar sessão -->
+    <string name="setup_eyebrow_movie">PLANEJAR NOITE DE CINEMA</string>
+    <string name="setup_eyebrow_trivia">QUIZ</string>
+    <string name="setup_title_trivia">Sessão de quiz</string>
+    <string name="setup_start_movie_night">Iniciar noite de cinema</string>
+    <string name="setup_start_movie_now">Iniciar filme agora</string>
+    <string name="setup_preview_preshow">Testar pré-sessão</string>
+    <string name="setup_duration_eyebrow">DURAÇÃO</string>
+    <string name="setup_showtime_eyebrow">HORÁRIO DE INÍCIO</string>
+    <string name="setup_no_timer">Sem cronômetro</string>
+    <string name="setup_untimed_summary">Jogar pacote completo</string>
+    <string name="setup_preshow_theme_eyebrow">PRÉ-SESSÃO E TEMA</string>
+    <string name="setup_preshow_toggle_on">Anúncio de pré-sessão · Ativado</string>
+    <string name="setup_preshow_toggle_off">Anúncio de pré-sessão · Desativado</string>
+    <string name="setup_am">AM</string>
+    <string name="setup_pm">PM</string>
+
+    <!-- Transição calma antes do filme -->
+    <string name="preshow_eyebrow">NOITE DE CINEMA</string>
+    <string name="preshow_preview_badge">PRÉVIA</string>
+    <string name="preshow_phones_title">Silenciem seus celulares</string>
+    <string name="preshow_phones_body">Reduzam o brilho das telas e acomodem-se.</string>
+    <string name="preshow_phones_spoken">O filme já vai começar. Por favor, silenciem seus celulares.</string>
+    <string name="preshow_feature_eyebrow">A SEGUIR</string>
+    <string name="preshow_feature_spoken">A seguir: %1$s.</string>
+    <string name="preshow_feature_generic_title">Seu filme</string>
+    <string name="preshow_opening_in">Abrindo em %1$s</string>
+    <string name="preshow_preview_note">Somente prévia. Nenhum player será aberto.</string>
+    <string name="preshow_action_next">Próximo</string>
+    <string name="preshow_action_start_now">Iniciar agora</string>
+    <string name="preshow_action_done">Concluído</string>
+    <string name="preshow_starting_in">Começa em %1$d s</string>
+
+    <!-- Player local 4K -->
+    <string name="local_player_now_playing">REPRODUZINDO AGORA</string>
+    <string name="local_player_play">Reproduzir</string>
+    <string name="local_player_pause">Pausar</string>
+    <string name="local_player_seek_back">Voltar 15 segundos</string>
+    <string name="local_player_seek_forward">Avançar 15 segundos</string>
+    <string name="local_player_error_title">Não foi possível reproduzir este vídeo</string>
+    <string name="local_player_error_generic">Verifique se o arquivo ou o compartilhamento de rede ainda está acessível.</string>
+    <string name="local_player_retry">Tentar novamente</string>
+
+    <!-- Tela final e entrega do filme -->
+    <string name="end_eyebrow_playing">REPRODUZINDO AGORA</string>
+    <string name="end_eyebrow_ready">FILME PRONTO</string>
+    <string name="end_eyebrow_missing">APP NÃO INSTALADO</string>
+    <string name="end_eyebrow_failed">FALHA AO ABRIR</string>
+    <string name="end_eyebrow_complete">QUIZ CONCLUÍDO</string>
+    <string name="end_badge_opened">ABERTO</string>
+    <string name="end_badge_missing">NÃO INSTALADO</string>
+    <string name="end_badge_failed">FALHOU</string>
+    <string name="end_title_failed">Não foi possível abrir %1$s</string>
+    <string name="end_body_canceled">Transição cancelada. Inicie o filme quando estiver pronto.</string>
+    <string name="end_cta_builtin_player">Reproduzir no player integrado</string>
+    <string name="end_cta_open_again">Abrir em %1$s novamente</string>
+    <string name="end_cta_back_home">Voltar ao Trivia</string>
+
+    <!-- Configurações unificadas -->
+    <string name="settings_cat_connections">Conexões</string>
+    <string name="settings_cat_preshow">Pré-sessão</string>
+    <string name="settings_cat_setup_help">Configuração e ajuda</string>
+    <string name="settings_manage_connections">Gerenciar conexões de filmes</string>
+    <string name="settings_no_movie_library">Nenhuma biblioteca de filmes conectada</string>
+    <string name="settings_welcome_guide_title">Guia de boas-vindas</string>
+    <string name="settings_welcome_guide_body">Reveja como funcionam o quiz de noite de cinema e as fontes opcionais de filmes.</string>
+    <string name="settings_preview_preshow">Testar transição de pré-sessão</string>
+    <string name="settings_preview_preshow_body">Execute uma prévia do anúncio de pré-sessão e do volume dos sinos.</string>
+
+    <!-- Início e biblioteca -->
+    <string name="cinema_lobby_title">Noite de cinema</string>
+    <string name="cinema_lobby_subtitle">Escolha um filme, jogue quiz até o horário marcado e depois inicie a reprodução.</string>
+    <string name="cinema_trivia_only">Somente quiz</string>
+    <string name="cinema_resume_eyebrow">SESSÃO EM ANDAMENTO</string>
+    <string name="cinema_resume_action">Retomar quiz</string>
+    <string name="cinema_end_show_action">Encerrar sessão</string>
+    <string name="cinema_demo_badge">BIBLIOTECA DE EXEMPLO</string>
+
+    <string name="cinema_filter_all">Todos os filmes</string>
+    <string name="cinema_filter_recent">Recentes</string>
+    <string name="cinema_filter_unwatched">Não assistidos</string>
+    <string name="cinema_filter_favorites">Favoritos</string>
+    <string name="cinema_movies_loading">Carregando sua biblioteca de filmes…</string>
+    <string name="cinema_movies_empty">Nenhum filme corresponde a este filtro.</string>
+    <string name="cinema_movies_error">Não foi possível carregar filmes desta fonte.</string>
+    <string name="cinema_movies_retry">Tentar novamente</string>
+    <plurals name="cinema_movies_count">
+        <item quantity="one">%1$d filme</item>
+        <item quantity="many">%1$d filmes</item>
+        <item quantity="other">%1$d filmes</item>
+    </plurals>
+
+    <string name="cinema_jf_eyebrow">SERVIDOR JELLYFIN</string>
+    <string name="cinema_jf_title">Conecte seu servidor Jellyfin</string>
+    <string name="cinema_jf_subtitle">Escolha um servidor na rede ou digite o endereço para entrar.</string>
+    <string name="cinema_jf_scanning">Procurando servidores Jellyfin na rede…</string>
+    <string name="cinema_jf_found_eyebrow">ENCONTRADOS NA REDE</string>
+    <string name="cinema_jf_none_found">Nenhum servidor Jellyfin respondeu nesta rede ainda.</string>
+    <string name="cinema_jf_scan_again">Buscar novamente</string>
+    <string name="cinema_jf_manual_eyebrow">ENDEREÇO DO SERVIDOR</string>
+    <string name="cinema_jf_address_hint">http://192.168.1.50:8096 ou jellyfin.home</string>
+    <string name="cinema_jf_connect_server">Continuar</string>
+    <string name="cinema_jf_local_net_needed">Permita acesso à rede local para encontrar seu servidor Jellyfin.</string>
+    <string name="cinema_jf_allow_local_net">Permitir rede local</string>
+    <string name="cinema_jf_auth_title">Entrar em %1$s</string>
+    <string name="cinema_jf_tab_quick_connect">Quick Connect</string>
+    <string name="cinema_jf_tab_password">Usuário</string>
+    <string name="cinema_jf_tab_api_key">Chave API</string>
+    <string name="cinema_jf_qc_eyebrow">CÓDIGO QUICK CONNECT</string>
+    <string name="cinema_jf_qc_instructions">Abra o Jellyfin no celular ou navegador, vá em Quick Connect e digite este código.</string>
+    <string name="cinema_jf_qc_waiting">Aguardando aprovação…</string>
+    <string name="cinema_jf_qc_disabled">O Quick Connect está desativado neste servidor. Entre com usuário ou chave API.</string>
+    <string name="cinema_jf_qc_new_code">Novo código</string>
+    <string name="cinema_jf_username_label">Usuário</string>
+    <string name="cinema_jf_password_label">Senha</string>
+    <string name="cinema_jf_api_key_label">Chave API do Jellyfin</string>
+    <string name="cinema_jf_sign_in">Entrar</string>
+    <string name="cinema_jf_signing_in">Entrando…</string>
+    <string name="cinema_jf_change_server">Voltar aos servidores</string>
+    <string name="cinema_jf_error_invalid_url">Digite um endereço válido, como 192.168.1.50:8096.</string>
+    <string name="cinema_jf_error_unreachable">Não foi possível alcançar esse servidor Jellyfin. Verifique endereço e rede.</string>
+    <string name="cinema_jf_error_unauthorized">Acesso recusado. Verifique suas credenciais.</string>
+    <string name="cinema_jf_error_timeout">O servidor Jellyfin demorou muito para responder.</string>
+
+    <string name="cinema_setup_change_movie">Trocar filme</string>
+    <string name="cinema_setup_in_15">Em 15 min</string>
+    <string name="cinema_setup_in_30">Em 30 min</string>
+    <string name="cinema_setup_in_45">Em 45 min</string>
+    <string name="cinema_setup_in_60">Em 1 hora</string>
+    <string name="cinema_setup_hour_label">Hora</string>
+    <string name="cinema_setup_minute_label">Minuto</string>
+    <string name="cinema_setup_summary_today">Começa hoje às %1$s · %2$d min de quiz (~%3$d perguntas)</string>
+    <string name="cinema_setup_summary_tomorrow">Começa amanhã às %1$s · %2$d min de quiz (~%3$d perguntas)</string>
+    <string name="cinema_setup_packs_selected">%1$d pacotes selecionados · %2$d perguntas</string>
+    <string name="cinema_setup_packs_single">1 pacote selecionado · %1$d perguntas</string>
+    <string name="cinema_theme_cinema_midnight">Cinema meia-noite</string>
+    <string name="cinema_theme_classic_starlight">Noite estrelada</string>
+    <string name="cinema_theme_halloween">Noite de Halloween</string>
+    <string name="cinema_theme_pack">Padrão do pacote</string>
+
+    <string name="cinema_hud_up_next">A SEGUIR · %1$s</string>
+    <string name="cinema_hud_starts_in">Começa em %1$s</string>
+    <string name="cinema_hud_feature_soon">O filme já vai começar · %1$s</string>
+    <string name="cinema_pause_skip_to_movie">Iniciar pré-sessão agora</string>
+    <string name="cinema_pause_eyebrow">QUIZ PAUSADO</string>
+    <string name="cinema_pause_resume">Retomar quiz</string>
+    <string name="cinema_pause_previous">Anterior</string>
+    <string name="cinema_pause_next">Próxima</string>
+    <string name="cinema_pause_keep">Pausar para depois</string>
+    <string name="cinema_pause_stop">Encerrar sessão</string>
+
+    <string name="cinema_handoff_launched_title">%1$s</string>
+    <string name="cinema_handoff_launched_body">Enviado para %1$s nesta TV. Selecione abaixo se precisar abrir novamente.</string>
+    <string name="cinema_handoff_demo_body">Prévia concluída. Conecte uma biblioteca de filmes em Conexões para abrir filmes automaticamente.</string>
+    <string name="cinema_handoff_missing_body">%1$s não está instalado nesta TV. Instale-o para abrir filmes automaticamente.</string>
+    <string name="cinema_handoff_failed_body">Não foi possível abrir %1$s nesta TV. Selecione abaixo para tentar novamente.</string>
+    <string name="cinema_handoff_launch_again">Abrir em %1$s</string>
+    <string name="cinema_handoff_play_trivia_again">Jogar quiz novamente</string>
+
+    <string name="cinema_settings_cat_trivia">Servidor de quiz</string>
+    <string name="cinema_settings_cat_playback">Reprodução</string>
+    <string name="cinema_settings_cat_display">Tela e 4K</string>
+    <string name="cinema_settings_cat_updates">Atualizações</string>
+    <string name="cinema_settings_cat_about">Sobre</string>
+    <string name="cinema_settings_autoplay_title">Reprodução automática nesta TV</string>
+    <string name="cinema_settings_autoplay_body">Inicia a reprodução automaticamente nesta TV após abrir Jellyfin, Emby, Plex ou Kodi.</string>
+    <string name="cinema_settings_local_player_title">Reprodutor de vídeo local</string>
+    <string name="cinema_settings_local_player_body">Escolha qual reprodutor abre filmes do armazenamento local, unidades USB e pastas WebDAV.</string>
+    <string name="cinema_settings_hud_title">Indicador de horário no canto</string>
+    <string name="cinema_settings_hud_body">Mostra discretamente o título do filme e a contagem no canto superior durante o quiz.</string>
+    <string name="cinema_settings_transition_title">Anúncio de pré-sessão</string>
+    <string name="cinema_settings_transition_body">Mostra o lembrete de celulares e o cartão de título antes de iniciar o filme.</string>
+    <string name="cinema_settings_chimes_title">Sinos de pré-sessão</string>
+    <string name="cinema_settings_chimes_body">Toca sinos suaves durante a transição antes do filme.</string>
+    <string name="cinema_settings_voice_title">Anúncio falado</string>
+    <string name="cinema_settings_voice_body">Fala o lembrete de celulares e o título do filme usando a voz da TV.</string>
+    <string name="cinema_settings_display_4k_title">Preferir maior resolução</string>
+    <string name="cinema_settings_display_4k_body">Solicita o modo 4K UHD nativo mais alto compatível com a sua TV.</string>
+    <string name="cinema_settings_display_wcg_title">Ampla gama de cores e HDR</string>
+    <string name="cinema_settings_display_wcg_body">Exibe capas e slides em Display P3 e HDR quando a sua TV oferecer suporte.</string>
+    <string name="cinema_settings_display_current">Tela ativa</string>
+</resources>

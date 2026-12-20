@@ -32,7 +32,7 @@ class SessionSnapshotTest {
 
     @Test
     fun `the stored names of every field and status stay as they are`() {
-        assertEquals(STORED_FIELDS + setOf("movieStartsAtMs", "questionCycle", "slideLimitMs"), storedObject().keys)
+        assertEquals(STORED_FIELDS + setOf("movieStartsAtMs", "questionCycle", "slideLimitMs", "featuredMovie"), storedObject().keys)
         val words =
             SessionStatus.entries.map { status ->
                 storedObject(snapshot.copy(status = status)).getValue("status").jsonPrimitive.content
@@ -42,10 +42,81 @@ class SessionSnapshotTest {
 
     @Test
     fun `already installed builds keep their authored sessions across the upgrade`() {
-        val legacy = JsonObject(storedObject() - "movieStartsAtMs" - "questionCycle" - "slideLimitMs").toString()
+        val legacy = JsonObject(storedObject() - "movieStartsAtMs" - "questionCycle" - "slideLimitMs" - "featuredMovie").toString()
         assertEquals(snapshot, decodeSessionSnapshot(legacy, APP_JSON))
         val timed = snapshot.copy(movieStartsAtMs = 1_800_000_000_000L, questionCycle = 3)
         assertEquals(timed, decodeSessionSnapshot(encodeSessionSnapshot(timed, APP_JSON), APP_JSON))
+    }
+
+    @Test
+    fun `featured movie metadata round-trips through snapshots and session metadata`() {
+        val movie =
+            FeaturedMovieInfo(
+                id = "demo:chrono-drift",
+                title = "Chrono Drift",
+                year = 1985,
+                runtimeLabel = "1h 56m",
+                officialRating = "PG",
+                backdropUrl = "asset:///demo_movies/chrono_drift_backdrop.webp",
+                posterUrl = "asset:///demo_movies/chrono_drift_poster.webp",
+                isDemo = true,
+            )
+        val withMovie = snapshot.copy(movieStartsAtMs = 1_800_000_000_000L, featuredMovie = movie)
+        val decoded = decodeSessionSnapshot(encodeSessionSnapshot(withMovie, APP_JSON), APP_JSON)
+        assertEquals(withMovie, decoded)
+        val metadata = metadataOf(checkNotNull(decoded))
+        assertEquals(movie, metadata.featuredMovie)
+        val state = SlideshowState(SlideshowPhase.Playing, SLIDES, index = 0, elapsedBeforeMs = 0, session = metadata)
+        assertEquals(movie, snapshotFrom(state)?.featuredMovie)
+    }
+
+    @Test
+    fun `multi-source featured movie metadata round-trips and legacy featured movie json decodes with jellyfin defaults`() {
+        val multiSourceMovie =
+            FeaturedMovieInfo(
+                id = "4242",
+                title = "Arrival",
+                year = 2016,
+                runtimeLabel = "1h 56m",
+                officialRating = "PG-13",
+                backdropUrl = "https://plex.local/library/metadata/4242/art",
+                posterUrl = "https://plex.local/library/metadata/4242/thumb",
+                isDemo = false,
+                sourceKind = "plex",
+                externalPlaybackUri = "plex://play/?metadataKey=%2Flibrary%2Fmetadata%2F4242&server=mach-1",
+                serverIdentifier = "mach-1",
+                imdbId = "tt2543164",
+            )
+        val withMulti = snapshot.copy(featuredMovie = multiSourceMovie)
+        val decodedMulti = decodeSessionSnapshot(encodeSessionSnapshot(withMulti, APP_JSON), APP_JSON)
+        assertEquals(withMulti, decodedMulti)
+        assertEquals(multiSourceMovie, metadataOf(checkNotNull(decodedMulti)).featuredMovie)
+
+        // Legacy featuredMovie JSON without sourceKind/externalPlaybackUri/serverIdentifier/imdbId still decodes.
+        val legacyFeatured =
+            JsonObject(
+                mapOf(
+                    "id" to JsonPrimitive("jf-1"),
+                    "title" to JsonPrimitive("Legacy Movie"),
+                    "year" to JsonPrimitive(1999),
+                    "isDemo" to JsonPrimitive(false),
+                ),
+            )
+        val legacySnapshotJson = JsonObject(storedObject() + ("featuredMovie" to legacyFeatured)).toString()
+        val decodedLegacy = checkNotNull(decodeSessionSnapshot(legacySnapshotJson, APP_JSON))
+        assertEquals(
+            FeaturedMovieInfo(
+                id = "jf-1",
+                title = "Legacy Movie",
+                year = 1999,
+                isDemo = false,
+                sourceKind = "jellyfin",
+                externalPlaybackUri = null,
+                serverIdentifier = null,
+                imdbId = null,
+            ),
+            decodedLegacy.featuredMovie,
+        )
     }
 
     @Test

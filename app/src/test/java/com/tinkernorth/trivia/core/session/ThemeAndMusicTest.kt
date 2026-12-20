@@ -36,13 +36,16 @@ class ThemeAndMusicTest {
 
     @Test
     fun `an id that is neither defined nor built in is passed over`() {
-        assertEquals("space", packThemeId(pack(theme = "halloween"), entry(theme = "missing"), defined))
-        assertEquals("tinkernorth", packThemeId(pack(theme = "halloween"), entry(), catalog(defaultTheme = "gone")))
+        assertEquals("space", packThemeId(pack(theme = "retro-arcade"), entry(theme = "missing"), defined))
+        assertEquals("tinkernorth", packThemeId(pack(theme = "retro-arcade"), entry(), catalog(defaultTheme = "gone")))
     }
 
     @Test
     fun `a built-in id counts without a definition`() {
         assertEquals("tinkernorth-light", packThemeId(pack(theme = "tinkernorth-light"), entry(theme = "pumpkin"), defined))
+        assertEquals("cinema-midnight", packThemeId(pack(theme = "cinema-midnight"), entry(theme = "pumpkin"), defined))
+        assertEquals("classic-starlight", packThemeId(pack(theme = "classic-starlight"), entry(theme = "pumpkin"), defined))
+        assertEquals("halloween", packThemeId(pack(theme = "halloween"), entry(theme = "pumpkin"), defined))
     }
 
     @Test

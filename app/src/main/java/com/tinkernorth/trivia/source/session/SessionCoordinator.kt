@@ -16,11 +16,13 @@ import com.tinkernorth.trivia.core.session.effectiveTheme
 import com.tinkernorth.trivia.core.session.encodeSessionAssets
 import com.tinkernorth.trivia.core.session.keptSessionOf
 import com.tinkernorth.trivia.core.session.pictureFilesOf
+import com.tinkernorth.trivia.core.slideshow.FeaturedMovieInfo
 import com.tinkernorth.trivia.core.slideshow.MovieSlides
 import com.tinkernorth.trivia.core.slideshow.MusicLevel
 import com.tinkernorth.trivia.core.slideshow.SessionSnapshot
 import com.tinkernorth.trivia.core.slideshow.SessionStatus
 import com.tinkernorth.trivia.core.slideshow.Slide
+import com.tinkernorth.trivia.core.slideshow.SlideThemeChoice
 import com.tinkernorth.trivia.core.slideshow.SlideshowEffect
 import com.tinkernorth.trivia.core.slideshow.SlideshowEvent
 import com.tinkernorth.trivia.core.slideshow.SlideshowPhase
@@ -32,6 +34,7 @@ import com.tinkernorth.trivia.core.slideshow.musicVolume
 import com.tinkernorth.trivia.core.slideshow.questionDurationsOf
 import com.tinkernorth.trivia.core.slideshow.reduce
 import com.tinkernorth.trivia.core.slideshow.timelineFor
+import com.tinkernorth.trivia.source.catalog.BundledPack
 import com.tinkernorth.trivia.source.media.BitmapLoader
 import com.tinkernorth.trivia.source.music.MusicGateway
 import com.tinkernorth.trivia.source.store.SessionStore
@@ -75,6 +78,7 @@ class SessionCoordinator internal constructor(
     private val preferences: StateFlow<SlideshowPreferences>,
     private val scope: CoroutineScope,
     private val environment: SessionEnvironment,
+    private val prepareMulti: (suspend (MovieNightPreparationRequest) -> PreparationResult)? = null,
 ) {
     @Inject
     constructor(
@@ -86,7 +90,17 @@ class SessionCoordinator internal constructor(
         preferences: SlideshowPreferencesStore,
         scope: CoroutineScope,
         environment: SessionEnvironment,
-    ) : this(store, files, preparation::prepare, music, bitmaps::prefetch, preferences.state, scope, environment)
+    ) : this(
+        store,
+        files,
+        preparation::prepare,
+        music,
+        bitmaps::prefetch,
+        preferences.state,
+        scope,
+        environment,
+        preparation::prepareMovieNight,
+    )
 
     private val lock = Any()
     private val uiState = MutableStateFlow(SessionUiModel())
@@ -105,7 +119,7 @@ class SessionCoordinator internal constructor(
     private var afterRestore: ((Long) -> SlideshowEvent)? = null
     private var preparation: Job? = null
     private var mediaPreparation: Job? = null
-    private var lastRequest: PreparationRequest? = null
+    private var lastRequest: PendingRequest? = null
     private var failure: PreparationFailure? = null
 
     // The app's own themes, read once off the main thread; until then a session shows its pack's theme.
@@ -125,7 +139,67 @@ class SessionCoordinator internal constructor(
         movieStartsAtMs: Long? = null,
     ) {
         val settings = preferences.value
-        startPreparing(PreparationRequest(entry, catalog, settings.slideTheme, settings.secondsPerSlide, movieStartsAtMs))
+        val request = PreparationRequest(entry, catalog, settings.slideTheme, settings.secondsPerSlide, movieStartsAtMs)
+        startPreparing(PendingRequest.Single(request))
+    }
+
+    /**
+     * Prepares one or more trivia packs as a Movie Night session, running until [movieStartsAtMs]
+     * when provided or playing through the full pack untimed when [movieStartsAtMs] is null, and
+     * attaching optional [featuredMovie] metadata to the live session and persisted snapshot.
+     */
+    fun startMovieNight(
+        entries: List<PackEntry>,
+        catalog: Catalog?,
+        movieStartsAtMs: Long? = null,
+        featuredMovie: FeaturedMovieInfo? = null,
+    ) {
+        val settings = preferences.value
+        val selected = entries.ifEmpty { listOf(BundledPack.entry) }
+        val effectiveCatalog =
+            catalog ?: if (selected.size == 1 && selected.single().url == BundledPack.entry.url) {
+                BundledPack.catalog
+            } else {
+                Catalog(selected, emptyMap(), emptyMap(), defaultTheme = null, defaultAudio = null)
+            }
+        val pending =
+            if (selected.size == 1) {
+                PendingRequest.Single(
+                    request =
+                        PreparationRequest(
+                            entry = selected.single(),
+                            catalog = effectiveCatalog,
+                            themeChoice = settings.slideTheme,
+                            secondsPerSlide = settings.secondsPerSlide,
+                            movieStartsAtMs = movieStartsAtMs,
+                        ),
+                    featuredMovie = featuredMovie,
+                )
+            } else {
+                PendingRequest.Multi(
+                    MovieNightPreparationRequest(
+                        entries = selected,
+                        catalog = effectiveCatalog,
+                        themeChoice = settings.slideTheme,
+                        secondsPerSlide = settings.secondsPerSlide,
+                        movieStartsAtMs = movieStartsAtMs,
+                        featuredMovie = featuredMovie,
+                    ),
+                )
+            }
+        startPreparing(pending)
+    }
+
+    /** Jumps immediately from active trivia (ready, playing, or paused) to [SessionPhase.Finished] for Pre-Movie Transition. */
+    fun skipToMovieTime() {
+        synchronized(lock) {
+            if (loaded == null || machine.phase !in SKIPPABLE_PHASES) return
+            val fadeMusic = machine.phase == SlideshowPhase.Playing
+            deadline?.cancel()
+            playWhenVisible = null
+            applyLocked(finish(machine), fadeMusicStop = fadeMusic)
+            publishLocked()
+        }
     }
 
     fun retry() {
@@ -249,23 +323,30 @@ class SessionCoordinator internal constructor(
         val movieTime = machine.session?.movieStartsAtMs ?: return false
         if (machine.phase == SlideshowPhase.Finished) return true
         if (movieTime > environment.wallNowMs()) return false
-        applyLocked(finish(machine))
+        val fadeMusic = machine.phase == SlideshowPhase.Playing
+        applyLocked(finish(machine), fadeMusicStop = fadeMusic)
         return true
     }
 
-    private fun applyLocked(reduction: SlideshowReduction) {
+    private fun applyLocked(
+        reduction: SlideshowReduction,
+        fadeMusicStop: Boolean = false,
+    ) {
         machine = reduction.next
-        reduction.effects.forEach(::runLocked)
+        reduction.effects.forEach { effect -> runLocked(effect, fadeMusicStop) }
     }
 
-    private fun runLocked(effect: SlideshowEffect) {
+    private fun runLocked(
+        effect: SlideshowEffect,
+        fadeMusicStop: Boolean = false,
+    ) {
         when (effect) {
             is SlideshowEffect.ShowSlide -> shownSlide = effect.index
             is SlideshowEffect.Persist -> store.write(effect.snapshot)
             SlideshowEffect.MusicPlay -> music.play()
             SlideshowEffect.MusicPause -> music.pause()
             SlideshowEffect.MusicRestart -> music.restart()
-            SlideshowEffect.MusicStop -> music.stop()
+            SlideshowEffect.MusicStop -> if (fadeMusicStop) music.fadeOutAndStop() else music.stop()
             is SlideshowEffect.Prefetch -> prefetchLocked(effect.fromIndex)
             is SlideshowEffect.ScheduleTick -> scheduleTickLocked(effect.atMs)
             SlideshowEffect.CancelTick -> cancelTickLocked()
@@ -345,28 +426,38 @@ class SessionCoordinator internal constructor(
 
     // ── Preparing and adopting ──────────────────────────────────────────────
 
-    private fun startPreparing(request: PreparationRequest) {
+    private fun startPreparing(pending: PendingRequest) {
         synchronized(lock) {
             preparation?.cancel()
             mediaPreparation?.cancel()
-            lastRequest = request
-            playWhenVisible = request.movieStartsAtMs?.let { SlideshowEvent::Start }
+            lastRequest = pending
+            playWhenVisible = pending.movieStartsAtMs?.let { SlideshowEvent::Start }
             failure = null
             // A playing session waits, paused, until the new one is ready or the host gives up on it.
             dispatchLocked(SlideshowEvent.Pause(environment.nowMs()))
-            preparation = scope.launch { prepareAndAdopt(request) }
+            preparation = scope.launch { prepareAndAdopt(pending) }
             reconcileMovieTimeLocked()
             publishLocked()
         }
     }
 
-    private suspend fun prepareAndAdopt(request: PreparationRequest) {
+    private suspend fun prepareAndAdopt(pending: PendingRequest) {
         val job = currentCoroutineContext().job
-        when (val result = prepare(request)) {
+        val result =
+            when (pending) {
+                is PendingRequest.Single -> prepare(pending.request)
+                is PendingRequest.Multi ->
+                    prepareMulti?.invoke(pending.request) ?: PreparationResult.Failed(PreparationFailure.UnexpectedResponse)
+            }
+        when (result) {
             is PreparationResult.Prepared -> {
                 val prepared = result.session
                 val session = prepared.session
-                val metadata = session.metadata.copy(movieStartsAtMs = request.movieStartsAtMs)
+                val metadata =
+                    session.metadata.copy(
+                        movieStartsAtMs = pending.movieStartsAtMs,
+                        featuredMovie = pending.featuredMovie ?: session.metadata.featuredMovie,
+                    )
                 adopt(prepared.copy(session = session.copy(metadata = metadata)), job)
             }
             is PreparationResult.Failed ->
@@ -519,7 +610,8 @@ class SessionCoordinator internal constructor(
     }
 
     private fun readBuiltInThemes() {
-        val themes = BUILT_IN_THEME_IDS.mapNotNull { id -> environment.builtInTheme(id)?.let { id to it } }.toMap()
+        val ids = BUILT_IN_THEME_IDS + SlideThemeChoice.entries.mapNotNull(SlideThemeChoice::themeId)
+        val themes = ids.mapNotNull { id -> environment.builtInTheme(id)?.let { id to it } }.toMap()
         synchronized(lock) {
             builtInThemes = themes
             publishLocked()
@@ -599,6 +691,12 @@ class SessionCoordinator internal constructor(
 
     private fun publishLocked() {
         val session = loaded
+        val featured =
+            if (preparation != null) {
+                lastRequest?.featuredMovie ?: session?.metadata?.featuredMovie
+            } else {
+                session?.metadata?.featuredMovie
+            }
         uiState.value =
             SessionUiModel(
                 phase = phaseLocked(),
@@ -607,6 +705,7 @@ class SessionCoordinator internal constructor(
                 theme = session?.let(::themeOf),
                 currentSlide = shownSlide,
                 failure = failure,
+                featuredMovie = featured,
             )
     }
 
@@ -618,6 +717,27 @@ class SessionCoordinator internal constructor(
             else -> phaseOf(machine.phase)
         }
 }
+
+private sealed interface PendingRequest {
+    val movieStartsAtMs: Long?
+    val featuredMovie: FeaturedMovieInfo?
+
+    data class Single(
+        val request: PreparationRequest,
+        override val featuredMovie: FeaturedMovieInfo? = null,
+    ) : PendingRequest {
+        override val movieStartsAtMs: Long? get() = request.movieStartsAtMs
+    }
+
+    data class Multi(
+        val request: MovieNightPreparationRequest,
+    ) : PendingRequest {
+        override val movieStartsAtMs: Long? get() = request.movieStartsAtMs
+        override val featuredMovie: FeaturedMovieInfo? get() = request.featuredMovie
+    }
+}
+
+private val SKIPPABLE_PHASES = setOf(SlideshowPhase.Ready, SlideshowPhase.Playing, SlideshowPhase.Paused)
 
 private sealed interface Adoption
 

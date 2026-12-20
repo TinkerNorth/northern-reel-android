@@ -12,6 +12,7 @@ import java.io.File
  * the gateway remembers it, so the player the player screen makes when it starts (again) picks up from
  * there. Every command is safe from any thread.
  */
+@Suppress("TooManyFunctions")
 interface MusicGateway {
     /** The track to loop: the session's own downloaded [file], or the app's bundled track when null. */
     fun setTrack(file: File?)
@@ -28,6 +29,11 @@ interface MusicGateway {
 
     /** Stops, back at the top, so the next play starts there. */
     fun stop()
+
+    /** Smoothly fades out audio over [durationMs] before stopping back at the top. */
+    fun fadeOutAndStop(durationMs: Long = 2_500L) {
+        stop()
+    }
 
     /** [listener] hears when another app or the assistant takes the audio away; null stops it hearing. */
     fun setFocusLossListener(listener: (() -> Unit)?)

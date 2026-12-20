@@ -9,10 +9,13 @@ import com.tinkernorth.trivia.di.MonotonicClock
 import com.tinkernorth.trivia.source.session.PreparationCoordinator
 import com.tinkernorth.trivia.source.session.SessionCoordinator
 import com.tinkernorth.trivia.source.session.SessionPhase
+import com.tinkernorth.trivia.source.store.SlideshowPreferences
+import com.tinkernorth.trivia.source.store.SlideshowPreferencesStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -30,8 +33,14 @@ class PlayerViewModel
         private val coordinator: SessionCoordinator,
         private val preparation: PreparationCoordinator,
         private val clock: MonotonicClock,
+        private val preferencesStore: SlideshowPreferencesStore,
     ) : ViewModel() {
         private val leave = MutableStateFlow<LeaveRequest?>(null)
+        private val manualTransition = MutableStateFlow(false)
+
+        val preferences: StateFlow<SlideshowPreferences> = preferencesStore.state
+
+        val manualTransitionRequested: StateFlow<Boolean> = manualTransition.asStateFlow()
 
         init {
             // A kept session is read back before the first state below is made: otherwise that state
@@ -101,7 +110,15 @@ class PlayerViewModel
         /** Stop: the trivia ends, and its session goes. */
         fun stop() {
             leave.value = null
+            manualTransition.value = false
             coordinator.stop()
+        }
+
+        /** Jumps straight from active trivia into the Pre-Movie Cinema Transition. */
+        fun startTransitionNow() {
+            leave.value = null
+            manualTransition.value = true
+            coordinator.skipToMovieTime()
         }
 
         private companion object {

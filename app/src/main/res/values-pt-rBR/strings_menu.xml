@@ -2,10 +2,7 @@
 <resources>
     <!-- Menu principal (activity_main.xml). Continuar, Recomeçar e Encerrar o quiz só aparecem enquanto
          há um quiz guardado para depois. -->
-    <string name="menu_resume">Continuar</string>
     <string name="menu_start_over">Recomeçar</string>
-    <string name="menu_start_new">Escolher quiz</string>
-    <string name="menu_stop">Encerrar o quiz</string>
     <string name="menu_settings">Configurações</string>
     <string name="menu_support">Apoiar</string>
 

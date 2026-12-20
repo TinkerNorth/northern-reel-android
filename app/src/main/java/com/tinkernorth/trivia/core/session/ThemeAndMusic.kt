@@ -4,7 +4,10 @@
 package com.tinkernorth.trivia.core.session
 
 import com.tinkernorth.trivia.core.model.AudioTrack
+import com.tinkernorth.trivia.core.model.CINEMA_MIDNIGHT_THEME_ID
+import com.tinkernorth.trivia.core.model.CLASSIC_STARLIGHT_THEME_ID
 import com.tinkernorth.trivia.core.model.Catalog
+import com.tinkernorth.trivia.core.model.HALLOWEEN_THEME_ID
 import com.tinkernorth.trivia.core.model.Pack
 import com.tinkernorth.trivia.core.model.PackEntry
 import com.tinkernorth.trivia.core.model.SNEAKY_SNITCH_AUDIO_ID
@@ -19,7 +22,14 @@ import com.tinkernorth.trivia.core.slideshow.SlideThemeChoice
 // built-in ids, moving on when neither has it.
 
 /** The theme ids the app has without a catalog defining them. */
-val BUILT_IN_THEME_IDS: Set<String> = setOf(TINKERNORTH_THEME_ID, TINKERNORTH_LIGHT_THEME_ID)
+val BUILT_IN_THEME_IDS: Set<String> =
+    setOf(
+        TINKERNORTH_THEME_ID,
+        TINKERNORTH_LIGHT_THEME_ID,
+        CINEMA_MIDNIGHT_THEME_ID,
+        CLASSIC_STARLIGHT_THEME_ID,
+        HALLOWEEN_THEME_ID,
+    )
 
 /** The id of the theme [pack] plays in by its own choice, before the host's Settings: always one that exists. */
 fun packThemeId(

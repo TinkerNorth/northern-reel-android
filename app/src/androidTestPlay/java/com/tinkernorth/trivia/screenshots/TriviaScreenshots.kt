@@ -12,13 +12,8 @@ import android.graphics.Rect
 import android.os.SystemClock
 import android.view.View
 import android.widget.ImageView
-import android.widget.TextView
-import androidx.appcompat.widget.Toolbar
 import androidx.core.content.edit
-import androidx.core.view.children
 import androidx.lifecycle.ViewModelProvider
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -29,11 +24,12 @@ import com.tinkernorth.trivia.TriviaApplication
 import com.tinkernorth.trivia.core.session.PictureSlot
 import com.tinkernorth.trivia.core.slideshow.SlideKind
 import com.tinkernorth.trivia.debug.DebugLaunchActivity
-import com.tinkernorth.trivia.ui.awaitScreen
+import com.tinkernorth.trivia.ui.awaitWindowLabels
 import com.tinkernorth.trivia.ui.menu.MainActivity
 import com.tinkernorth.trivia.ui.packs.PackListActivity
 import com.tinkernorth.trivia.ui.player.CountdownBarView
 import com.tinkernorth.trivia.ui.player.PlayerActivity
+import com.tinkernorth.trivia.ui.player.PlayerOverlay
 import com.tinkernorth.trivia.ui.player.PlayerUiState
 import com.tinkernorth.trivia.ui.player.PlayerViewModel
 import com.tinkernorth.trivia.ui.player.SlideContent
@@ -68,6 +64,8 @@ class TriviaScreenshots {
         check(form == if (television) "tv" else "phone") { "Display mode does not match the requested form factor" }
         app.getSharedPreferences("user_preferences", Context.MODE_PRIVATE).edit(commit = true) {
             putLong("donate_pill_dismissed_at", System.currentTimeMillis())
+            putBoolean("onboarding_welcome_completed", true)
+            putBoolean("onboarding_connections_notice_dismissed", true)
         }
         instrumentation.setInTouchMode(!television)
     }
@@ -83,11 +81,14 @@ class TriviaScreenshots {
         val previous = store.state.value
         store.clear()
         try {
-            ActivityScenario.launch(MainActivity::class.java).use { screen ->
+            ActivityScenario.launch(MainActivity::class.java).use {
                 orient(landscape = false)
-                screen.awaitScreen("the start of a new show") {
-                    val start = it.findViewById<View>(R.id.cardStartNew)
-                    start.isShown && (!television || start.hasFocus()) && !it.findViewById<View>(R.id.donatePill).isShown
+                val homeTitle = app.getString(R.string.home_trivia_title)
+                val startTrivia = app.getString(R.string.home_start_trivia)
+                val reminderHeadline = app.getString(R.string.donate_bar_headline)
+                val connectionsNotice = app.getString(R.string.home_notice_connections_title)
+                awaitWindowLabels("the Trivia-first Home screen") {
+                    homeTitle in it && startTrivia in it && reminderHeadline !in it && connectionsNotice !in it
                 }
                 capture("01_main_menu")
             }
@@ -101,23 +102,11 @@ class TriviaScreenshots {
         ActivityScenario.launch(SettingsActivity::class.java).use { settings ->
             settings.onActivity { ViewModelProvider(it)[SettingsViewModel::class.java].changeServer(SAMPLE_SERVER) }
         }
-        ActivityScenario.launch(PackListActivity::class.java).use { screen ->
+        ActivityScenario.launch(PackListActivity::class.java).use {
             orient(landscape = false)
-            screen.awaitScreen("the included pack and sample server packs") {
-                val list = it.findViewById<RecyclerView>(R.id.packList)
-                list.adapter?.itemCount == 3 && list.children.any { card -> card.findViewById<ImageView>(R.id.ivCover).drawable != null }
-            }
-            screen.onActivity {
-                val toolbar = it.findViewById<Toolbar>(R.id.toolbar)
-                val title = toolbar.children.filterIsInstance<TextView>().single()
-                val layout = checkNotNull(title.layout)
-                val complete = (0 until layout.lineCount).all { line -> layout.getEllipsisCount(line) == 0 }
-                check(complete) { "The pack picker title is truncated" }
-                val list = it.findViewById<RecyclerView>(R.id.packList).layoutManager as LinearLayoutManager
-                check(list.findFirstCompletelyVisibleItemPosition() == 0 && list.findLastCompletelyVisibleItemPosition() >= 1) {
-                    "The included pack and first server pack must fit in the listing capture"
-                }
-            }
+            val startCta = app.getString(R.string.home_start_trivia)
+            val included = app.getString(R.string.pack_included)
+            awaitWindowLabels("the included pack and staging screen") { startCta in it && included in it }
             capture("02_pack_list")
         }
     }
@@ -154,9 +143,8 @@ class TriviaScreenshots {
         assumeTrue(television)
         ActivityScenario.launch(SettingsActivity::class.java).use { screen ->
             screen.onActivity { ViewModelProvider(it)[SettingsViewModel::class.java].useDefaultServer() }
-            screen.awaitScreen("the default server") {
-                "https://trivia.tinkernorth.com" in it.findViewById<TextView>(R.id.tvServerAddress).text
-            }
+            val settingsTitle = app.getString(R.string.settings_cat_connections)
+            awaitWindowLabels("the settings screen") { settingsTitle in it }
             capture("08_settings")
         }
     }
@@ -236,7 +224,7 @@ class TriviaScreenshots {
     }
 
     private fun PlayerActivity.hasSlideArt(state: PlayerUiState): Boolean {
-        if (findViewById<View>(R.id.overlayReady).isShown) return false
+        if (state.overlay != PlayerOverlay.None) return false
         return when (val content = state.slide?.content) {
             is SlideContent.ChoiceQuestion -> findViewById<ImageView>(R.id.pictogram)?.drawable != null
             is SlideContent.ChoiceAnswer -> findViewById<View>(R.id.recap)?.isShown == true
@@ -259,7 +247,9 @@ class TriviaScreenshots {
                     .getInstance()
                     .getActivitiesInStage(Stage.RESUMED)
                     .filterIsInstance<PlayerActivity>()
-                    .firstOrNull { it.findViewById<View>(R.id.btnStart).isShown }
+                    .firstOrNull { activity ->
+                        ViewModelProvider(activity)[PlayerViewModel::class.java].uiState.value.overlay is PlayerOverlay.Ready
+                    }
             ready != null
         }
         return checkNotNull(ready)

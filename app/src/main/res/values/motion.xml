@@ -7,14 +7,10 @@
     UI speed scale:
       - short:  the focus lift on cards (FocusScale.kt). Focus moves as fast as a thumb on a
                 D-pad, so its feedback has to settle before the next press.
-      - medium: the screen transitions (fade_through_enter / fade_through_exit), and a row
-                sliding in or out (the support reminder).
-      - pulse:  one beat of the support reminder's heart, which beats there and back for as
-                long as the reminder shows, as on tinkernorth.com.
+      - medium: the screen transitions (fade_through_enter / fade_through_exit).
     A new token (long, for one) joins the scale when a real consumer needs it.
 -->
 <resources>
     <integer name="motion_duration_short">150</integer>
     <integer name="motion_duration_medium">250</integer>
-    <integer name="motion_duration_pulse">750</integer>
 </resources>

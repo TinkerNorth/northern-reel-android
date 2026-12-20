@@ -4,5 +4,7 @@
     price buttons of a row of tips or monthly plans, across and, when a row wraps, down.
 -->
 <resources>
+    <dimen name="donate_badge_size">@dimen/size_40</dimen>
+    <dimen name="donate_heart_size">@dimen/size_24</dimen>
     <dimen name="donate_tier_gap">@dimen/size_12</dimen>
 </resources>

@@ -11,13 +11,6 @@
     <string name="pack_source_empty">Na %1$s još nema paketa</string>
     <string name="pack_source_live">Paketi dostupni na %1$s</string>
     <string name="pack_source_loading">Provjera paketa na %1$s…</string>
-    <string name="pack_changed">Ovaj paket više nije dostupan. Odaberi drugi ili pokušaj ponovo.</string>
-    <string name="movie_time_title">Kada počinje film?</string>
-    <string name="movie_time_start">Pokreni kviz</string>
-    <string name="movie_time_today">Igra traje do %1$s danas.</string>
-    <string name="movie_time_tomorrow">Igra traje do %1$s sutra.</string>
     <string name="movie_time_passed">To vrijeme je prošlo. Odaberi novo vrijeme početka filma.</string>
     <string name="menu_movie_at">Film počinje u %1$s</string>
-    <string name="menu_choose_hint">Igraj dok ne počne film.</string>
-    <string name="movie_time_date">Igra traje do %1$s, %2$s.</string>
 </resources>

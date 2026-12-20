@@ -37,7 +37,10 @@ class SlideshowSettingsTest {
 
     @Test
     fun `the theme choices stand for the built-in themes`() {
-        assertEquals(listOf(null, "tinkernorth", "tinkernorth-light"), SlideThemeChoice.entries.map(SlideThemeChoice::themeId))
+        assertEquals(
+            listOf(null, "tinkernorth", "tinkernorth-light", "cinema-midnight", "classic-starlight", "halloween"),
+            SlideThemeChoice.entries.map(SlideThemeChoice::themeId),
+        )
     }
 
     @Test

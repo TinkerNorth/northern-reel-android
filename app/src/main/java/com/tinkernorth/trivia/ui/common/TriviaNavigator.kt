@@ -13,8 +13,48 @@ import androidx.navigation.NavGraphNavigator
 import androidx.navigation.NavInflater
 import androidx.navigation.NavigatorProvider
 import com.tinkernorth.trivia.R
+import com.tinkernorth.trivia.core.sources.MediaSourceKind
+import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.ui.licenses.LicenseTextActivity
 import com.tinkernorth.trivia.ui.menu.MainActivity
+
+/** Movie identity and handoff metadata shared by transition preview and post-show screens. */
+data class HandoffMovieRef(
+    val id: String? = null,
+    val title: String? = null,
+    val backdropUrl: String? = null,
+    val sourceKind: MediaSourceKind? = null,
+    val externalPlaybackUri: String? = null,
+    val serverIdentifier: String? = null,
+    val imdbId: String? = null,
+)
+
+/** Converts a [SourceMovie] into [HandoffMovieRef] for navigation extras. */
+fun SourceMovie.toHandoffMovieRef(): HandoffMovieRef =
+    HandoffMovieRef(
+        id = id,
+        title = name,
+        backdropUrl = backdropImageUrl,
+        sourceKind = sourceKind,
+        externalPlaybackUri = externalPlaybackUri,
+        serverIdentifier = serverIdentifier,
+        imdbId = imdbId,
+    )
+
+/** Extras for launching `PlayerActivity` in dry-run pre-show preview mode. */
+data class TransitionPreviewArgs(
+    val movie: HandoffMovieRef = HandoffMovieRef(),
+    val movieSubtitle: String? = null,
+    val posterUrl: String? = null,
+)
+
+/** Extras for launching `EndActivity` after trivia ends or after a movie handoff attempt. */
+data class EndHandoffArgs(
+    val launchOutcome: String? = null,
+    val movie: HandoffMovieRef = HandoffMovieRef(),
+    val playerLabel: String? = null,
+    val failureReason: String? = null,
+)
 
 // Activity destinations can't carry <action> children, so navigate by destination id, not action id.
 // Drives ActivityNavigator directly instead of NavController: setGraph() auto-navigates to the start
@@ -54,6 +94,28 @@ class TriviaNavigator(
         activity.finish()
     }
 
+    /** Opens the Welcome guide screen (for reviewing how Trivia and optional movie connections work). */
+    fun toWelcomeGuide() {
+        go(R.id.welcomeActivity)
+    }
+
+    /**
+     * Opens the Connections screen for managing movie sources and the trivia server. When
+     * [initialSource] is given, opens directly onto that source's setup pane; when [finishOnConnect]
+     * is true, closes automatically once a movie source connects.
+     */
+    fun toConnections(
+        initialSource: MediaSourceKind? = null,
+        finishOnConnect: Boolean = false,
+    ) {
+        val args =
+            Bundle().apply {
+                putString(EXTRA_INITIAL_SOURCE, initialSource?.storageKey)
+                putBoolean(EXTRA_FINISH_ON_CONNECT, finishOnConnect)
+            }
+        go(R.id.connectionsActivity, args)
+    }
+
     fun toPackList() {
         go(R.id.packListActivity)
     }
@@ -63,9 +125,46 @@ class TriviaNavigator(
         go(R.id.playerActivity)
     }
 
-    /** The end of a trivia, after its last slide: its credits, Play again and Main menu. */
-    fun toEnd() {
-        go(R.id.endActivity)
+    /** Launches the player in dry-run pre-show transition preview mode (never opens an external player). */
+    fun toTransitionPreview(args: TransitionPreviewArgs = TransitionPreviewArgs()) {
+        val movie = args.movie
+        val bundle =
+            Bundle().apply {
+                putBoolean(EXTRA_PREVIEW_TRANSITION, true)
+                putString(EXTRA_PREVIEW_MOVIE_TITLE, movie.title)
+                putString(EXTRA_PREVIEW_MOVIE_SUBTITLE, args.movieSubtitle)
+                putString(EXTRA_PREVIEW_BACKDROP_URL, movie.backdropUrl)
+                putString(EXTRA_PREVIEW_POSTER_URL, args.posterUrl)
+                putString(EXTRA_PREVIEW_MOVIE_ID, movie.id)
+                putString(EXTRA_PREVIEW_SOURCE_KIND, movie.sourceKind?.storageKey)
+                putString(EXTRA_PREVIEW_EXTERNAL_URI, movie.externalPlaybackUri)
+                putString(EXTRA_PREVIEW_SERVER_ID, movie.serverIdentifier)
+                putString(EXTRA_PREVIEW_IMDB_ID, movie.imdbId)
+            }
+        go(R.id.playerActivity, bundle)
+    }
+
+    /** Opens the end of a trivia session or the post-show movie handoff screen. */
+    fun toEnd(args: EndHandoffArgs? = null) {
+        val bundle =
+            if (args == null || (args.launchOutcome == null && args.movie.title == null && args.failureReason == null)) {
+                null
+            } else {
+                val movie = args.movie
+                Bundle().apply {
+                    putString(EXTRA_END_LAUNCH_OUTCOME, args.launchOutcome)
+                    putString(EXTRA_END_MOVIE_TITLE, movie.title)
+                    putString(EXTRA_END_MOVIE_ID, movie.id)
+                    putString(EXTRA_END_BACKDROP_URL, movie.backdropUrl)
+                    putString(EXTRA_END_SOURCE_KIND, movie.sourceKind?.storageKey)
+                    putString(EXTRA_END_EXTERNAL_URI, movie.externalPlaybackUri)
+                    putString(EXTRA_END_SERVER_ID, movie.serverIdentifier)
+                    putString(EXTRA_END_IMDB_ID, movie.imdbId)
+                    putString(EXTRA_END_PLAYER_LABEL, args.playerLabel)
+                    putString(EXTRA_FAILURE_REASON, args.failureReason)
+                }
+            }
+        go(R.id.endActivity, bundle)
     }
 
     fun toSettings() {
@@ -95,6 +194,35 @@ class TriviaNavigator(
 
     private fun reset(reset: StackReset) {
         activity.startActivity(newIntent(activity, reset.target).addFlags(reset.flags))
+    }
+
+    companion object {
+        const val EXTRA_INITIAL_SOURCE = "extra_initial_source"
+        const val EXTRA_FINISH_ON_CONNECT = "extra_finish_on_connect"
+
+        const val EXTRA_PREVIEW_TRANSITION = "extra_preview_transition"
+        const val EXTRA_PREVIEW_MOVIE_TITLE = "extra_preview_movie_title"
+        const val EXTRA_PREVIEW_MOVIE_SUBTITLE = "extra_preview_movie_subtitle"
+        const val EXTRA_PREVIEW_BACKDROP_URL = "extra_preview_backdrop_url"
+        const val EXTRA_PREVIEW_POSTER_URL = "extra_preview_poster_url"
+        const val EXTRA_PREVIEW_MOVIE_ID = "extra_preview_movie_id"
+        const val EXTRA_PREVIEW_MOVIE_IS_DEMO = "extra_preview_movie_is_demo"
+        const val EXTRA_PREVIEW_SOURCE_KIND = "extra_preview_source_kind"
+        const val EXTRA_PREVIEW_EXTERNAL_URI = "extra_preview_external_uri"
+        const val EXTRA_PREVIEW_SERVER_ID = "extra_preview_server_id"
+        const val EXTRA_PREVIEW_IMDB_ID = "extra_preview_imdb_id"
+
+        const val EXTRA_END_LAUNCH_OUTCOME = "extra_end_launch_outcome"
+        const val EXTRA_END_MOVIE_TITLE = "extra_end_movie_title"
+        const val EXTRA_END_MOVIE_ID = "extra_end_movie_id"
+        const val EXTRA_END_BACKDROP_URL = "extra_end_backdrop_url"
+        const val EXTRA_END_MOVIE_IS_DEMO = "extra_end_movie_is_demo"
+        const val EXTRA_END_SOURCE_KIND = "extra_end_source_kind"
+        const val EXTRA_END_EXTERNAL_URI = "extra_end_external_uri"
+        const val EXTRA_END_SERVER_ID = "extra_end_server_id"
+        const val EXTRA_END_IMDB_ID = "extra_end_imdb_id"
+        const val EXTRA_END_PLAYER_LABEL = "extra_end_player_label"
+        const val EXTRA_FAILURE_REASON = "extra_failure_reason"
     }
 }
 

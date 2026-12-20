@@ -3,16 +3,23 @@
 
 package com.tinkernorth.trivia.ui.common
 
+import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.Composable
 import androidx.viewbinding.ViewBinding
 import com.tinkernorth.trivia.databinding.ScreenScaffoldBinding
 
-// Standard screens inflate their content into @layout/screen_scaffold, so the shared chrome, the
-// system-bar insets, the TV safe margins and the screen transitions are set up here once and no
-// screen repeats them.
+// Standard TV screens extend BaseScreenActivity so 4K wide-colour display configuration,
+// system-bar handling, TV overscan safe margins and screen transitions apply consistently.
 abstract class BaseScreenActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        TvDisplayManager.configureWindow(this)
+    }
+
     protected fun <B : ViewBinding> setScaffoldContent(inflate: (LayoutInflater, ViewGroup, Boolean) -> B): B {
         val scaffold = ScreenScaffoldBinding.inflate(layoutInflater)
         setContentView(scaffold.root)
@@ -20,5 +27,11 @@ abstract class BaseScreenActivity : AppCompatActivity() {
         applyTriviaSystemBars(scaffold.root)
         applyTriviaActivityTransitions()
         return content
+    }
+
+    protected fun setTvComposeContent(content: @Composable () -> Unit) {
+        applyTriviaEdgeToEdge()
+        applyTriviaActivityTransitions()
+        setContent(content = content)
     }
 }

@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The player: the slide artboard, scaled to the screen by SlideCanvasLayout, and the overlays
-    over it, at most one at a time. The artboard is a fixed 960 by 540 dp stack of the
-    background, the slide's own content and the chrome every slide shares, inflated into its
-    frame in code (view_slide_artboard). The overlays are app chrome on the screen's own scale,
-    outside the artboard, so they keep their size on a phone where the slide is shrunk, and they
-    follow the device's text size setting where the slide does not.
+    The player: the slide artboard, scaled to the screen by SlideCanvasLayout, and the full-screen
+    Cinema Compose HUD layered above it (showtime corner marquee, frosted TV overlays, and the
+    Pre-Movie Transition into Jellyfin handoff).
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/playerRoot"
@@ -23,23 +20,8 @@
             android:layout_height="match_parent" />
     </com.tinkernorth.trivia.ui.common.SlideCanvasLayout>
 
-    <include
-        android:id="@+id/overlayPrepare"
-        layout="@layout/overlay_prepare"
-        android:visibility="gone" />
-
-    <include
-        android:id="@+id/overlayFailure"
-        layout="@layout/overlay_failure"
-        android:visibility="gone" />
-
-    <include
-        android:id="@+id/overlayReady"
-        layout="@layout/overlay_ready"
-        android:visibility="gone" />
-
-    <include
-        android:id="@+id/overlayPause"
-        layout="@layout/overlay_pause"
-        android:visibility="gone" />
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/cinemaHudOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 </FrameLayout>

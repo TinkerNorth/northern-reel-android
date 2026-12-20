@@ -9,6 +9,15 @@ const val TINKERNORTH_THEME_ID = "tinkernorth"
 /** The id of the app's light slide theme. */
 const val TINKERNORTH_LIGHT_THEME_ID = "tinkernorth-light"
 
+/** The id of the app's cinema midnight slide theme. */
+const val CINEMA_MIDNIGHT_THEME_ID = "cinema-midnight"
+
+/** The id of the app's classic starlight slide theme. */
+const val CLASSIC_STARLIGHT_THEME_ID = "classic-starlight"
+
+/** The id of the app's Halloween night slide theme. */
+const val HALLOWEEN_THEME_ID = "halloween"
+
 /**
  * What a theme colours by round (docs/api.md, Theme): a multiple choice question's round, or the
  * type of any other question. [wireName] is the key in a theme's `rounds` and `backgrounds`.

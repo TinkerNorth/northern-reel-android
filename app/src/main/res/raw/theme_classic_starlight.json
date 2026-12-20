@@ -1,0 +1,37 @@
+{
+    "id": "classic-starlight",
+    "name": "Classic Starlight",
+    "colors": {
+        "background": "#171C36",
+        "backgroundGradientEnd": "#232A4F",
+        "surface": "#1F2647",
+        "surfaceStroke": "#364070",
+        "onBackground": "#F0F2F7",
+        "onSurface": "#F0F2F7",
+        "muted": "#A7B0D1",
+        "accent": "#E2C275",
+        "onAccent": "#171C36",
+        "correct": "#82BD9E",
+        "onCorrect": "#171C36",
+        "incorrect": "#D6767B",
+        "onIncorrect": "#171C36",
+        "options": ["#D67B7E", "#75A9CE", "#7BB8A2", "#E2C275"],
+        "timerQuestion": "#E2C275",
+        "timerAnswer": "#82BD9E",
+        "timerTrack": "#29325C",
+        "silhouette": "#171C36",
+        "silhouetteBackdrop": "#E2C275",
+        "rounds": {
+            "standard": "#75A9CE",
+            "odd_one_out": "#B994CE",
+            "where_in_the_world": "#82BD9E",
+            "who_said_it": "#88BFC2",
+            "true_false": "#DB9B66",
+            "finish_the_line": "#D5DDF0",
+            "mixed_up_title": "#7D9FD1",
+            "emoji": "#E2C275",
+            "mystery_star": "#D6767B"
+        }
+    },
+    "glowAlpha": 0.20
+}

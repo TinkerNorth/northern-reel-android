@@ -107,7 +107,6 @@
     <string name="player_list_last">%1$s e %2$s</string>
 
     <!-- Player: a camada de pausa (overlay_pause.xml). -->
-    <string name="player_paused">PAUSADO</string>
     <!-- Onde o show está: pergunta %1$d de %2$d. -->
     <string name="player_position">Pergunta %1$d de %2$d</string>
     <!-- Vem depois do número da pergunta enquanto o slide de resposta dessa pergunta aparece. -->
@@ -122,8 +121,6 @@
     <string name="player_music_credit">Música: %1$s</string>
 
     <!-- Player: a pergunta antes de recomeçar (uma caixa de diálogo da camada de pausa). -->
-    <string name="player_start_over_title">Recomeçar?</string>
-    <string name="player_start_over_message">O quiz volta para a primeira pergunta.</string>
 
     <!-- Player: a caixa de diálogo de saída (Voltar ou Parar no controle remoto, ou Sair na camada de
          pausa). -->
@@ -137,15 +134,9 @@
 
     <!-- Botões do player. -->
     <string name="action_start">Começar</string>
-    <string name="action_resume">Continuar</string>
-    <string name="action_previous">Anterior</string>
-    <string name="action_next">Próximo</string>
     <string name="action_start_over">Recomeçar</string>
-    <string name="action_leave">Sair</string>
     <string name="action_pause_for_later">Pausar para depois</string>
     <string name="action_stay">Ficar</string>
     <string name="action_stop">Encerrar</string>
     <string name="action_retry">Tentar de novo</string>
-    <string name="action_play_again">Jogar de novo</string>
-    <string name="action_main_menu">Menu principal</string>
 </resources>

@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Release config: every request the app makes through the platform URL stack (catalog,
-    packs, media) must be TLS and is checked against the system certificate store only.
-
-    This is also a belt-and-braces signal to Play's pre-launch security checks: even if a
-    future change forgets to keep `usesCleartextTraffic` off, this config still wins.
-
-    Debug builds replace this file with src/debug/res/xml/network_security_config.xml,
-    which additionally allows plain HTTP to this device's own loopback address.
+    Allows home-network Jellyfin servers reachable by private LAN IP (Android's domain-config
+    does not support CIDR ranges). TriviaHttpClient enforces HTTPS-only in Kotlin for trivia
+    catalog and media servers; JellyfinClient restricts plain HTTP strictly to local/LAN addresses.
 -->
-<network-security-config>
-    <base-config cleartextTrafficPermitted="false">
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config
+        cleartextTrafficPermitted="true"
+        tools:ignore="InsecureBaseConfiguration">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

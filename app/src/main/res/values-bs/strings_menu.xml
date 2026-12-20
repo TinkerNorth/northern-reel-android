@@ -2,10 +2,7 @@
 <resources>
     <!-- Glavni meni (activity_main.xml). Nastavi, Ispočetka i Zaustavi kviz prikazuju se samo dok je neki
          kviz sačuvan za kasnije. Ispočetka stoji pored Nastavi, pa je kratko. -->
-    <string name="menu_resume">Nastavi</string>
     <string name="menu_start_over">Ispočetka</string>
-    <string name="menu_start_new">Odaberi kviz</string>
-    <string name="menu_stop">Zaustavi kviz</string>
     <string name="menu_settings">Postavke</string>
     <string name="menu_support">Podrška</string>
 

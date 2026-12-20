@@ -38,18 +38,12 @@
     <dimen name="size_84">84dp</dimen>
     <dimen name="size_96">96dp</dimen>
     <dimen name="size_104">104dp</dimen>
-    <dimen name="size_108">108dp</dimen>
     <dimen name="size_112">112dp</dimen>
     <dimen name="size_120">120dp</dimen>
-    <dimen name="size_128">128dp</dimen>
-    <dimen name="size_192">192dp</dimen>
     <dimen name="size_200">200dp</dimen>
     <dimen name="size_224">224dp</dimen>
     <dimen name="size_288">288dp</dimen>
     <dimen name="size_400">400dp</dimen>
-    <dimen name="size_480">480dp</dimen>
-    <dimen name="size_560">560dp</dimen>
-    <dimen name="size_816">816dp</dimen>
 
     <!-- ===== sp scale ===== -->
     <dimen name="text_14">14sp</dimen>

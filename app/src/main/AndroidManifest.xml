@@ -6,8 +6,15 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Android 17+ gates connections to the local network; older OSes imply it via INTERNET.
-         Asked for only when the configured server is a private, link-local or .local host. -->
+         Asked for when connecting to a LAN media server or a local trivia server. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- Optional local/USB movie browsing permissions (requested at runtime only when used). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
 
     <!-- The on-device segmentation runtime (LiteRT) asks for these to download models through
          Google Play. Its model ships inside the app, so nothing here runs a foreground service. -->
@@ -18,13 +25,32 @@
          mode the app never sets: the player screen keeps the display on with a window flag instead. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
 
-    <!-- One APK for TVs, phones and tablets: a TV has no touchscreen and a phone has no
-         leanback launcher, so neither is required. -->
-    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <!-- Android TV dedicated app: Leanback is required and touchscreens are not. -->
+    <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.faketouch" android:required="false" />
 
-    <!-- network_security_config denies cleartext as a belt-and-braces signal for Play's pre-launch checks. -->
+    <!-- Package visibility (API 30+) to detect and deep link into installed media clients and players. -->
+    <queries>
+        <package android:name="org.jellyfin.androidtv" />
+        <package android:name="org.jellyfin.mobile" />
+        <package android:name="tv.emby.embyatv" />
+        <package android:name="com.mb.android" />
+        <package android:name="com.plexapp.android" />
+        <package android:name="org.xbmc.kodi" />
+        <package android:name="com.stremio.one" />
+        <package android:name="org.videolan.vlc" />
+        <package android:name="is.xyz.mpv" />
+        <package android:name="org.courville.nova" />
+        <package android:name="com.brouken.player" />
+        <package android:name="com.mxtech.videoplayer.ad" />
+        <package android:name="com.mxtech.videoplayer.pro" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="video/*" />
+        </intent>
+    </queries>
+
     <application
         android:name=".TriviaApplication"
         android:allowBackup="true"
@@ -33,6 +59,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
+        android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
@@ -49,10 +76,11 @@
 
         <activity
             android:name=".ui.menu.MainActivity"
+            android:colorMode="wideColorGamut"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
-            android:resizeableActivity="true"
             android:theme="@style/Theme.App.Starting"
-            android:configChanges="keyboard|keyboardHidden|navigation">
+            tools:targetApi="26">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -61,64 +89,98 @@
         </activity>
 
         <activity
-            android:name=".ui.packs.PackListActivity"
+            android:name=".ui.welcome.WelcomeActivity"
+            android:colorMode="wideColorGamut"
+            android:configChanges="keyboard|keyboardHidden|navigation"
             android:exported="false"
+            android:parentActivityName=".ui.settings.SettingsActivity"
             android:resizeableActivity="true"
             android:theme="@style/Theme.Trivia"
-            android:configChanges="keyboard|keyboardHidden|navigation"
-            android:parentActivityName=".ui.menu.MainActivity" />
+            tools:targetApi="26" />
 
-        <!-- Full screen and immersive. It handles a turned phone or a changed screen size itself, so
-             the slide and its overlays are only laid out again; the show runs in the session
-             coordinator either way. -->
+        <activity
+            android:name=".ui.sources.ConnectionsActivity"
+            android:colorMode="wideColorGamut"
+            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:parentActivityName=".ui.menu.MainActivity"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.Trivia"
+            tools:targetApi="26" />
+
+        <activity
+            android:name=".ui.packs.PackListActivity"
+            android:colorMode="wideColorGamut"
+            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:parentActivityName=".ui.menu.MainActivity"
+            android:theme="@style/Theme.Trivia"
+            tools:targetApi="26" />
+
+        <!-- Full-screen 4K wide-colour-gamut trivia player & pre-movie cinema transition. -->
         <activity
             android:name=".ui.player.PlayerActivity"
+            android:colorMode="wideColorGamut"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
             android:exported="false"
-            android:resizeableActivity="true"
             android:theme="@style/Theme.Trivia.Overlay"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize" />
+            tools:targetApi="26" />
 
-        <!-- The end of a trivia, which the player hands over to. A screen of its own, so the support
-             reminder it shows never stands in the player. -->
+        <!-- Built-in 4K Media3 ExoPlayer for local storage, USB, and WebDAV NAS movies. -->
+        <activity
+            android:name=".ui.player.LocalMoviePlayerActivity"
+            android:colorMode="wideColorGamut"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:theme="@style/Theme.Trivia.Overlay"
+            tools:targetApi="26" />
+
+        <!-- Post-show handoff and credits screen. -->
         <activity
             android:name=".ui.end.EndActivity"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:theme="@style/Theme.Trivia"
+            android:colorMode="wideColorGamut"
             android:configChanges="keyboard|keyboardHidden|navigation"
-            android:parentActivityName=".ui.menu.MainActivity" />
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:parentActivityName=".ui.menu.MainActivity"
+            android:theme="@style/Theme.Trivia"
+            tools:targetApi="26" />
 
         <activity
             android:name=".ui.settings.SettingsActivity"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:theme="@style/Theme.Trivia"
+            android:colorMode="wideColorGamut"
             android:configChanges="keyboard|keyboardHidden|navigation"
-            android:parentActivityName=".ui.menu.MainActivity" />
+            android:exported="false"
+            android:parentActivityName=".ui.menu.MainActivity"
+            android:theme="@style/Theme.Trivia"
+            tools:targetApi="26" />
 
         <activity
             android:name=".ui.licenses.LicensesActivity"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:theme="@style/Theme.Trivia"
+            android:colorMode="wideColorGamut"
             android:configChanges="keyboard|keyboardHidden|navigation"
-            android:parentActivityName=".ui.settings.SettingsActivity" />
+            android:exported="false"
+            android:parentActivityName=".ui.settings.SettingsActivity"
+            android:theme="@style/Theme.Trivia"
+            tools:targetApi="26" />
 
         <activity
             android:name=".ui.licenses.LicenseTextActivity"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:theme="@style/Theme.Trivia"
+            android:colorMode="wideColorGamut"
             android:configChanges="keyboard|keyboardHidden|navigation"
-            android:parentActivityName=".ui.licenses.LicensesActivity" />
+            android:exported="false"
+            android:parentActivityName=".ui.licenses.LicensesActivity"
+            android:theme="@style/Theme.Trivia"
+            tools:targetApi="26" />
 
         <!-- Declared once here; each distribution flavor (src/github, src/play) brings its own class. -->
         <activity
             android:name=".ui.donate.DonateActivity"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:theme="@style/Theme.Trivia"
+            android:colorMode="wideColorGamut"
             android:configChanges="keyboard|keyboardHidden|navigation"
-            android:parentActivityName=".ui.menu.MainActivity" />
+            android:exported="false"
+            android:parentActivityName=".ui.menu.MainActivity"
+            android:theme="@style/Theme.Trivia"
+            tools:targetApi="26" />
     </application>
 </manifest>

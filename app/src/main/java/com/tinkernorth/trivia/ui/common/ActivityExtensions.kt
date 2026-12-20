@@ -10,14 +10,12 @@ import android.graphics.Color
 import android.os.Build
 import android.provider.Settings
 import android.view.View
-import android.widget.ImageButton
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.children
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -27,12 +25,15 @@ import com.tinkernorth.trivia.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-// SystemBarStyle.auto flips icon colour with the resolved uiMode; chosen over the theme-level
-// windowLightStatusBar / windowLightNavigationBar attrs (API 23 / 27 gated) so the bars track
-// AppCompatDelegate.setDefaultNightMode across the full minSdk range.
-fun AppCompatActivity.applyTriviaSystemBars(root: View) {
-    val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+// SystemBarStyle.dark keeps light system-bar icons over our dark-only navy_900 canvas on every
+// API level, even on devices that report "not night" in configuration.
+fun AppCompatActivity.applyTriviaEdgeToEdge() {
+    val barStyle = SystemBarStyle.dark(Color.TRANSPARENT)
     enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+}
+
+fun AppCompatActivity.applyTriviaSystemBars(root: View) {
+    applyTriviaEdgeToEdge()
     ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets -> padRootForSystemBars(v, insets) }
 }
 
@@ -79,23 +80,21 @@ private fun Activity.overridePendingTransitionLegacy(
 }
 
 /**
- * Wires a screen's toolbar: the navigation arrow goes back through the back dispatcher, so a
- * screen's own back callback sees the arrow exactly as it sees the remote's Back key.
+ * Wires a screen's toolbar: on phones and tablets the navigation arrow goes back through the back
+ * dispatcher, so a screen's own back callback sees the arrow exactly as it sees the Back key.
  *
- * On a television the arrow stays visible but leaves the focus order. The remote's Back key already
- * does the arrow's job, and a focus stop in the top corner is one more press between the viewer and
- * the screen's first row. It has to happen in code: ImageButton makes itself focusable in its own
- * constructor, after any style has been applied.
+ * On a television the corner navigation arrow is hidden and start insets zeroed so XML TV headers
+ * align flush to the 48dp overscan grid and match Compose headers with zero visual seam; the TV
+ * remote's Back key handles navigation without adding a redundant corner control.
  */
 fun AppCompatActivity.setupTriviaToolbar(toolbar: Toolbar) {
-    toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
-    if (isTelevision()) toolbar.navigationButton()?.isFocusable = false
-}
-
-// Toolbar keeps its navigation button private: it is the child showing the navigation icon.
-private fun Toolbar.navigationButton(): View? {
-    val icon = navigationIcon ?: return null
-    return children.firstOrNull { it is ImageButton && it.drawable === icon }
+    if (isTelevision()) {
+        toolbar.navigationIcon = null
+        toolbar.contentInsetStartWithNavigation = 0
+        toolbar.setContentInsetsRelative(0, 0)
+    } else {
+        toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+    }
 }
 
 /** True on a television: a D-pad instead of touch, and a viewer across the room. */

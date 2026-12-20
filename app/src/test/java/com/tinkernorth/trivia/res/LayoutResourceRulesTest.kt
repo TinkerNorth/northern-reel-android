@@ -63,7 +63,7 @@ class LayoutResourceRulesTest {
         assertTrue("no dimens were read", declaredDimens().isNotEmpty())
         assertTrue("no focusable view was read", layoutElements().any { it.element.isTrue("focusable") })
         assertTrue("no text view was read", layoutElements().any { it.element.tagName in TEXT_VIEW_TAGS })
-        assertTrue("no primitive was read", primitiveNames().containsAll(listOf("nord0", "size_24")))
+        assertTrue("no primitive was read", primitiveNames().containsAll(listOf("navy_900", "size_24")))
     }
 
     // ── Sizes and tokens ────────────────────────────────────────────────────

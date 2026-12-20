@@ -9,16 +9,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 
 /**
- * Gives [button] (DialogInterface.BUTTON_POSITIVE, _NEGATIVE or _NEUTRAL) the focus as the dialog
- * shows. On a TV a dialog does not reliably focus its first button, and a confirmation must start on its
- * safe choice, so the request is made once the buttons exist.
- */
-fun AlertDialog.withFocusOn(button: Int): AlertDialog =
-    apply {
-        setOnShowListener { getButton(button)?.requestFocus() }
-    }
-
-/**
  * Closes the dialog when [owner] goes, for a dialog no screen keeps track of: its window would otherwise
  * outlive the screen it belongs to.
  */

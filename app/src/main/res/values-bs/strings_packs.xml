@@ -34,5 +34,4 @@
     <!-- Dugmad liste paketa ispod razloga zašto lista ne može ništa prikazati (Pokušaj ponovo je
          action_retry). -->
     <string name="action_use_default_server">Koristi zadani server</string>
-    <string name="action_open_settings">Otvori postavke</string>
 </resources>

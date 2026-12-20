@@ -7,6 +7,8 @@ import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ColorSpace
+import android.os.Build
 import android.util.Log
 import android.util.LruCache
 import com.tinkernorth.trivia.core.media.bitmapCacheBytes
@@ -149,7 +151,13 @@ class BitmapLoader
                 return null
             }
             val sampleSize = sampleSizeFor(sourceWidth, sourceHeight, request.widthPx, request.heightPx, request.fitInside)
-            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val options =
+                BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.DISPLAY_P3)
+                    }
+                }
             val bitmap =
                 try {
                     BitmapFactory.decodeFile(file.path, options)
