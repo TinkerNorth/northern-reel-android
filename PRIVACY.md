@@ -1,38 +1,43 @@
 # Trivia Android: privacy policy
 
-**Effective date:** 2026-11-29.
+**Effective date:** 2026-12-20.
 **Hosted copy:** [`https://trivia.tinkernorth.com/privacy/`](https://trivia.tinkernorth.com/privacy/).
 The hosted copy at that URL is the canonical version; this file mirrors it
 in the repository so the code and the policy ship together. Google Play
 points at the hosted URL, and so does *Privacy policy* in the app's
 Settings.
 
-This document describes what data the Trivia app for Android (on TVs,
-phones and tablets) processes, why, how long it is kept, and the choices
-you have over it. "We" means TinkerNorth, which makes Trivia.
+This document describes what data the Trivia app for Android TV and Google
+TV processes, why, how long it is kept, and the choices you have over it.
+"We" means TinkerNorth, which makes Trivia.
 
 ---
 
 ## 1. Short version
 
 - Trivia includes a pack that plays offline. It also checks a server for
-  additional packs when you open the list. The default is
-  `trivia.tinkernorth.com`, and you can choose another in Settings.
-  Choosing a server pack can fetch its questions and media. The list,
-  each pack and redirects can point to other hosts. Each host receives
-  your IP address and the requested URL, including any supplied query.
+  additional packs. The default is `trivia.tinkernorth.com`, and you can
+  choose another in Settings. Choosing a server pack fetches its questions
+  and media. The list, each pack and redirects can point to other hosts.
+  Each host receives your IP address and the requested URL, including any
+  supplied query.
+- Trivia optionally connects to your own movie library (Jellyfin, Plex,
+  Emby, Kodi, Stremio, WebDAV NAS, or local TV and USB storage) so you can
+  launch a movie when trivia ends. Movie connections are off until you set
+  one up in *Connections*. Credentials stay on your TV, are excluded from
+  cloud backup, and are never sent to TinkerNorth.
 - Trivia saves your settings, the show in progress and recently played
-  packs on your device. Android can back up your preferences. When a mystery star has to be
-  cut out of a photo, the app does it on the device, and the result never
-  leaves it.
+  packs on your device. Android can back up your preferences. When a
+  mystery star has to be cut out of a photo, the app does it on the device,
+  and the result never leaves it.
 - We do not sell, share, or rent your data. We do not show ads, track which
-  packs you play or profile you for marketing.
+  packs or movies you play, or profile you for marketing.
 - We collect **crash reports** through Google Firebase Crashlytics so we
   can fix bugs, with a short record of each session of the app so that
   Crashlytics can tell how often it crashes. A session start carries a
-  Firebase installation ID, even on a crash-free visit. They are on until you turn
-  them off: on the main menu, open *Settings* and turn *Share crash
-  reports* off. Firebase deletes reports after 90 days.
+  Firebase installation ID, even on a crash-free visit. They are on until
+  you turn them off: open *Settings* and turn *Share crash reports* off.
+  Firebase deletes reports after 90 days.
 - The **GitHub build** (the APK from our releases page) asks GitHub
   whether a newer release exists, at most once an hour and only while the
   app is on screen, and sends nothing about you. You can turn that off in
@@ -48,31 +53,31 @@ you have over it. "We" means TinkerNorth, which makes Trivia.
 
 The table lists the data Trivia saves locally and which preferences
 Android can back up. Google Play also receives purchase tokens to finish
-transactions, as described in section 2.4.
+transactions, as described in section 2.5.
 
 | Data | Stored where | Used for |
 |---|---|---|
-| The server address you set | App-private SharedPreferences (`user_preferences.xml`) | Knowing where to load trivia from. Included in cloud backup and device transfer, so a restored device keeps it. |
-| Your slideshow settings: music level, seconds per slide, what happens when the trivia ends, slide theme | Same file | Playing the trivia the way you set it. Included in backup. |
-| Your *Share crash reports* choice | Same file | Telling Crashlytics whether it may collect (section 2.3). Included in backup, so a restored device keeps your choice. |
+| The trivia server address you set | App-private SharedPreferences (`user_preferences.xml`) | Knowing where to load trivia from. Included in cloud backup and device transfer, so a restored device keeps it. |
+| Your slideshow, pre-show and display settings: music level, seconds per slide, slide theme, pre-show chimes and voice, 4K and wide colour gamut preferences, and onboarding state | Same file | Playing trivia and transitions the way you set them. Included in backup. |
+| Your *Share crash reports* choice | Same file | Telling Crashlytics whether it may collect (section 2.4). Included in backup, so a restored device keeps your choice. |
 | When you last picked *Not now* on the support reminder | Same file | Keeping the reminder away for a day. Included in backup. |
-| Update settings (GitHub build only): the *Check for updates automatically* switch, a version you skipped, and when the last check ran | Same file | Deciding whether and when to ask GitHub for a newer release (section 2.5). Included in backup. |
-| Your monthly plan (Google Play build only): whether a monthly plan is active, the purchase token Google Play gave it, the amount you picked, and a change of plan under way | Same file | Keeping the support reminder away while you support Trivia monthly, and showing your plan (section 2.4). Included in backup. |
-| The trivia in progress: the pack's id and title, the selected movie time and information needed to reconstruct the question order, where the show stands, whether it is paused, the seconds per slide in effect, the slide theme, and when it was prepared | App-private SharedPreferences (`session_store.xml`) | Picking up where you left off. Excluded from cloud backup and device transfer, because the files it points at are never backed up. |
-| The pack you play: the pack as downloaded, its pictures, fonts and music, and the mystery star cut-outs made on the device | The app's no-backup files folder (`sessions/`) | Playing it without the network. Deleted when you stop the trivia, start another one, or leave the end screen through *Main menu*; anything left behind is deleted the next time the app starts. Never backed up. |
+| Update settings (GitHub build only): the *Check for updates automatically* switch, a version you skipped, and when the last check ran | Same file | Deciding whether and when to ask GitHub for a newer release (section 2.6). Included in backup. |
+| Your monthly plan (Google Play build only): whether a monthly plan is active, the purchase token Google Play gave it, the amount you picked, and a change of plan under way | Same file | Keeping the support reminder away while you support Trivia monthly, and showing your plan (section 2.5). Included in backup. |
+| Optional movie source connections: server addresses, API tokens or login credentials, preferred player, and active source selection | App-private SharedPreferences (`jellyfin_store.xml`, `plex_connection.xml`, `emby_connection.xml`, `kodi_connection.xml`, `stremio_connection.xml`, `local_media_connection.xml`, `media_source_hub.xml`) | Browsing your chosen movie library and launching playback when trivia finishes (section 2.3). Excluded from cloud backup and device transfer. Removed immediately when you disconnect a source. |
+| The trivia in progress: the pack's id and title, the selected movie time and optional movie handoff reference, question order seed, current slide, pause state, seconds per slide, slide theme, and preparation time | App-private SharedPreferences (`session_store.xml`) | Picking up where you left off. Excluded from cloud backup and device transfer, because the files it points at are never backed up. |
+| The pack you play: the pack as downloaded, its pictures, fonts and music, and the mystery star cut-outs made on the device | The app's no-backup files folder (`sessions/`) | Playing it without the network. Deleted when you end the session, start another one, or leave the end screen; anything left behind is deleted the next time the app starts. Never backed up. |
 | The last list of packs each server sent, for up to four servers, the ones heard from last | The app's no-backup files folder (`catalog_cache/`) | Showing the pack list when the server cannot be reached, and asking the server only whether its list changed. Never backed up. |
 | Recently played packs and their available media, indexed by catalog and pack address | The app's no-backup files folder (`saved_packs/`) | Replaying packs offline. The cache keeps up to six packs and 256 MiB of pack data, removing the least recently used copies first. Never backed up. |
-| Pack covers | The app's cache folder (`covers/`) | Showing the pack list. Android may clear it at any time. Never backed up. |
+| Pack covers | The app's cache folder (`covers/`) | Showing the pack shelf. Android may clear it at any time. Never backed up. |
 
 ### 2.2 Sent to trivia and media hosts
 
 The trivia server is the address in Settings:
-`https://trivia.tinkernorth.com`, which TinkerNorth runs, unless you enter
-another.
+`https://trivia.tinkernorth.com`, which TinkerNorth publishes, unless you
+enter another.
 
 **What the app asks for.** Only `GET` requests: the catalog, which lists
-the packs, when the pack list opens or you check the connection in
-Settings; the covers of the packs on the list; and, once you pick a pack,
+the packs; the covers of the packs on the list; and, once you pick a pack,
 the pack itself and its pictures, fonts and music as needed. Optional
 media can finish downloading while a timed show plays. The chosen movie
 time and question order stay on the device.
@@ -92,21 +97,47 @@ these requests. A pack may bring only an ordinary photo of a mystery star;
 the app then cuts the person out on the device, with on-device image
 segmentation, and keeps the result on the device.
 
-**The default server.** TinkerNorth serves `trivia.tinkernorth.com` as
-static files from Amazon Web Services (Amazon S3, delivered through
-Amazon CloudFront) with access logging turned off, so we keep no record of
-these requests. Amazon processes your IP address to deliver the files,
-under the [AWS Privacy Notice](https://aws.amazon.com/privacy/).
+**The default server.** TinkerNorth publishes `trivia.tinkernorth.com` as
+static files hosted on GitHub Pages. TinkerNorth receives no request logs
+from GitHub Pages and keeps no record of these requests. GitHub processes
+your IP address and request metadata to deliver the files under the
+[GitHub General Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
 **Another server.** The address in Settings determines where the app first
 asks for the list. The operator of each host named in the list, a pack or
 a redirect decides what that host logs. Its privacy policy applies.
-TinkerNorth receives a request if its servers host or redirect the content.
+TinkerNorth receives a request only if its hosts serve or redirect the
+content.
 
 **Encrypted in transit.** Release builds connect to trivia servers over
 HTTPS only.
 
-### 2.3 Sent to Google (Firebase Crashlytics)
+### 2.3 Optional movie library connections
+
+Movie connections are entirely optional and inactive unless you configure
+a source in *Connections*.
+
+- **Self-hosted and LAN servers (Jellyfin, Emby, Kodi, WebDAV NAS, local Plex).**
+  Requests and credentials go directly between your TV and the server
+  address you enter or discover on your local network. Plain HTTP is
+  permitted only for private local-network addresses; remote hosts require
+  HTTPS. Nothing is sent to TinkerNorth.
+- **Plex TV code sign-in.** If you choose *TV code* when connecting Plex,
+  the app exchanges a temporary pairing code with `plex.tv` to obtain your
+  Plex access token and discover your Plex Media Servers. Plex's own
+  privacy policy applies to requests sent to `plex.tv`.
+- **Stremio catalogues.** If you connect Stremio, the app fetches movie
+  metadata from the public Cinemeta catalogue (`v3-cinemeta.strem.io`) or
+  from the custom Stremio addon manifest URL you enter, and hands the
+  chosen title to the Stremio app installed on your TV.
+- **Local TV storage and USB drives.** If you choose *Scan TV & USB movies*
+  under *Local, USB & NAS*, Android asks for video library permission so
+  Trivia can list local video files via Android's `MediaStore` and play
+  your chosen movie in the built-in 4K player or an installed TV video
+  player. File names and videos stay entirely on your device and are never
+  uploaded.
+
+### 2.4 Sent to Google (Firebase Crashlytics)
 
 The builds TinkerNorth releases, on Google Play and on GitHub, include
 Firebase Crashlytics. A build made from the source code without a Firebase
@@ -143,9 +174,9 @@ session records are sent only while *Share crash reports* is on.
 
 Trivia adds nothing of its own to a report or a record: no custom keys,
 no logs, no user identifiers and no errors it caught. They hold none of
-your settings, none of the packs you play and none of their questions,
-answers or photos. Like any connection, an upload shows Google the IP
-address it comes from.
+your settings, none of your movie connections, none of the packs you play
+and none of their questions, answers or photos. Like any connection, an
+upload shows Google the IP address it comes from.
 
 Firebase uses this data to provide crash reporting, and Crashlytics keeps
 crash reports and the identifiers that come with them for 90 days before
@@ -156,8 +187,8 @@ days. See Google's
 [Firebase privacy and security](https://firebase.google.com/support/privacy)
 page.
 
-**Turning it off.** On the main menu, open *Settings* and turn *Share
-crash reports* off (under DIAGNOSTICS). The switch is on by default.
+**Turning it off.** Open *Settings* and turn *Share crash reports* off
+(under *About* / diagnostics). The switch is on by default.
 Turning it off tells Crashlytics to stop collecting, and the app repeats
 your choice at every start. Crashlytics applies a switch-off from the next
 time the app starts; from then on it sends no reports and no session
@@ -169,7 +200,7 @@ deleted after 90 days, as above.
 
 ---
 
-### 2.4 Sent to Google (tips through Google Play, Google Play build only)
+### 2.5 Sent to Google (tips through Google Play, Google Play build only)
 
 The Google Play build of Trivia lets you leave a tip, once or as a monthly
 supporter, through Google Play's billing system. Google, not Trivia, takes
@@ -208,7 +239,7 @@ your phone.
 
 ---
 
-### 2.5 Sent to GitHub (update check, GitHub build only)
+### 2.6 Sent to GitHub (update check, GitHub build only)
 
 The build you download from our GitHub releases page has no store to
 update it, so it checks for a newer release itself. When *Check for
@@ -237,16 +268,16 @@ GitHub's own
 governs what GitHub logs about the request.
 
 **What the app does with the answer.** It compares the version number with
-its own. If a newer release exists, a notice appears on the main menu and
-in Settings; *Download* opens the release page, on a TV as a QR code to
-scan with your phone. The app never downloads or installs anything itself.
-*Skip this version* on the notice mutes that one version until a newer one
-is published. A release can declare the oldest version still supported;
+its own. If a newer release exists, a notice appears on Home and in
+Settings; *Download* opens the release page as a QR code to scan with your
+phone. The app never downloads or installs anything itself. *Skip this
+version* on the notice mutes that one version until a newer one is
+published. A release can declare the oldest version still supported;
 below it the notice cannot be skipped, so a build with a security fix
 behind it keeps saying so.
 
 **Turning it off.** *Check for updates automatically* in Settings, under
-UPDATES, is the master switch. Off means the app makes no update-related
+*Updates*, is the master switch. Off means the app makes no update-related
 request of any kind, including from the *Check for updates* card.
 
 **The Google Play build** never contacts GitHub for this. Google Play
@@ -259,17 +290,25 @@ that build at all.
 
 | Permission | Why | When asked |
 |---|---|---|
-| `INTERNET` | Downloading the list of packs, the packs and their pictures, fonts and music from the trivia server; sending crash reports and session records while they are on; the GitHub build's update check. | Install time (a normal permission). |
-| `ACCESS_NETWORK_STATE` | Knowing whether the device is online: the GitHub build's update check asks GitHub only then. The Firebase SDKs read it too, for the type of network connection in a session record (section 2.3). | Install time. |
-| `ACCESS_LOCAL_NETWORK` | Reaching a trivia server on your local network (a private or link-local address, or a `.local` name), which Android 17 and newer allow only with this permission. | At run time, on Android 17 and newer, and only when the server you set is on your local network: when its pack list loads or you check the connection. Declining leaves servers on the internet working. |
+| `INTERNET` | Downloading trivia packs and their media from the trivia server; communicating with an optional movie server you configure; sending crash reports and session records while they are on; the GitHub build's update check. | Install time (a normal permission). |
+| `ACCESS_NETWORK_STATE` | Knowing whether the device is online: the GitHub build's update check asks GitHub only then. The Firebase SDKs read it too, for the type of network connection in a session record (section 2.4). | Install time. |
+| `ACCESS_LOCAL_NETWORK` | Reaching a trivia server or optional media server (Jellyfin, Plex, Emby, Kodi, WebDAV) on your local network (a private or link-local address, or a `.local` name), which Android 17 and newer allow only with this permission. | At run time, on Android 17 and newer, and only when connecting to a local-network address. Declining leaves internet trivia servers working. |
+| `READ_MEDIA_VIDEO` and `READ_MEDIA_VISUAL_USER_SELECTED` (Android 13+), `READ_EXTERNAL_STORAGE` (Android 12 and earlier) | Listing local movie files on your TV or attached USB drives when you use the optional *Local, USB & NAS* movie source so you can schedule and launch movie playback. Video files stay on your device and are never uploaded. | Strictly optional, at run time, and only if you choose *Scan TV & USB movies* in *Connections*. Trivia never asks for this permission during normal trivia play. |
 | `com.tinkernorth.trivia.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by the AndroidX Core library: a permission only apps signed like Trivia can hold, which keeps the app's internal broadcasts to itself. It is not something the app asks you for. | Install time. |
-| `com.android.vending.BILLING` (Google Play build only) | Leaving a tip through Google Play (section 2.4). | Install time. |
+| `com.android.vending.BILLING` (Google Play build only) | Leaving a tip through Google Play (section 2.5). | Install time. |
+
+On Android 11 and newer, the manifest declares package visibility
+(`<queries>`) for a specific, fixed list of TV media player apps
+(Jellyfin, Emby, Plex, Kodi, Stremio, VLC, mpv, Nova, Just Player, MX
+Player) and `video/*` `ACTION_VIEW` handlers so Trivia can show which
+players are installed and hand off movie playback on your TV. Trivia does
+not request `QUERY_ALL_PACKAGES`.
 
 We do **not** request: location, contacts, camera, microphone, calendar,
-SMS, call log, photos or files, the advertising ID, device admin, or
-`WAKE_LOCK`. Media3, the library that plays the music, declares
-`WAKE_LOCK`, and the app removes it: the screen stays on during a trivia
-through a window flag, which needs no permission.
+SMS, call log, the advertising ID, device admin, foreground services, or
+`WAKE_LOCK`. Media3, the library that plays music and local movies,
+declares `WAKE_LOCK`, and the app removes it: the screen stays on during
+playback through a window flag, which needs no permission.
 
 ---
 
@@ -279,17 +318,17 @@ through a window flag, which needs no permission.
   and session records on our behalf. We are the data controller; Google
   is the processor. See Google's
   [Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms).
-- **Amazon Web Services** hosts the default trivia server and delivers its
-  files on our behalf (section 2.2).
+- **GitHub, Inc.** hosts the default trivia server (`trivia.tinkernorth.com`)
+  on GitHub Pages (section 2.2) and, in the GitHub build only, receives
+  the update check described in section 2.6. Its own
+  [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
+  applies.
 - **Google Play** handles tips in the Google Play build under Google's own
-  policies (section 2.4).
-- **GitHub, Inc.** receives the update check described in **section 2.5**
-  from the GitHub build: a plain HTTPS request carrying your IP address and
-  a `User-Agent` header, nothing else. GitHub is not our processor for it;
-  its own privacy statement applies, and you can turn the check off.
-- **Another trivia server** that you enter in Settings receives the
-  requests described in section 2.2. Its operator is not our processor,
-  and its own privacy policy applies.
+  policies (section 2.5).
+- **Another trivia server or optional movie server** that you enter in
+  Settings or Connections receives only the requests described in
+  sections 2.2 and 2.3. Its operator is not our processor, and its own
+  privacy policy applies.
 - We do **not** share data with advertising networks or analytics vendors.
   We have not enabled Firebase Analytics.
 
@@ -300,25 +339,27 @@ or comparable laws in other jurisdictions.
 
 ## 5. Your choices
 
-- **Crash reporting opt-out:** on the main menu, open *Settings* and turn
-  *Share crash reports* off. The switch is on by default. Your choice is
-  kept in the app's preferences, included in Android's backup, so it
-  survives a move to a new device (section 2.3).
+- **Crash reporting opt-out:** open *Settings* and turn *Share crash
+  reports* off. The switch is on by default. Your choice is kept in the
+  app's preferences, included in Android's backup, so it survives a move
+  to a new device (section 2.4).
 - **Update check opt-out (GitHub build):** in *Settings*, turn *Check for
   updates automatically* off. Off means no update-related request at all,
   including from the *Check for updates* card. *Skip this version* on the
   update notice mutes that one version instead. The Google Play build has
   neither, because Google Play updates it.
-- **Choose the server:** in *Settings*, *Change server* points the app at
-  another trivia server, and *Use the default server* brings back
-  `trivia.tinkernorth.com`.
-- **Delete the trivia in progress:** *Stop trivia* on the main menu
-  deletes its session record and working files. The saved pack remains
-  available for another night until evicted.
+- **Choose the trivia server:** in *Settings* or *Connections*, change the
+  trivia server address or restore the default `trivia.tinkernorth.com`.
+- **Disconnect movie sources:** in *Connections*, select any connected
+  movie source and choose *Disconnect* to delete its saved server address
+  and credentials from this TV immediately.
+- **Delete the trivia in progress:** *End session* on Home or in the pause
+  menu deletes the session record and working files. Saved packs remain
+  available offline until evicted.
 - **Wipe everything:** uninstall the app. Android removes all of its
-  private storage: your settings, the trivia in progress and its files,
-  and the saved packs and lists. Android's backup of the app's preferences
-  is managed in your device's backup settings.
+  private storage: your settings, movie connections, the trivia in progress
+  and its files, and the saved packs and lists. Android's backup of the
+  app's preferences is managed in your device's backup settings.
 
 ---
 
@@ -335,11 +376,11 @@ delete it.
 
 ## 7. International transfers
 
-Crash reports may be processed in Google data centres outside your
-country of residence, and the default trivia server may answer from an
-Amazon data centre outside it. Both companies publish the transfer
-mechanisms they rely on (Standard Contractual Clauses and the like) in
-the terms linked above.
+Crash reports may be processed in Google data centres outside your country
+of residence, and GitHub Pages serves `trivia.tinkernorth.com` from data
+centres outside it. Both companies publish the transfer mechanisms they
+rely on (Standard Contractual Clauses and the like) in the terms linked
+above.
 
 ---
 

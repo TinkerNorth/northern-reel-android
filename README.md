@@ -13,11 +13,13 @@ TinkerNorth or connect your own static server in Settings.
 
 ## Screenshots
 
-![The included movie-night pack and packs from a server on Android TV](play/metadata/android/en-US/images/tvScreenshots/02_pack_list.png)
+![Movie night trivia Home screen on Android TV with open-source themed packs](play/metadata/android/en-US/images/tvScreenshots/01_home.png)
 
-![A movie trivia question with four possible answers](play/metadata/android/en-US/images/tvScreenshots/03_question.png)
+![Halloween movie night trivia question with photographic backdrop and countdown bar](play/metadata/android/en-US/images/tvScreenshots/03_halloween_question.png)
 
-![Orbit, a waving film projector, revealed in the mystery star round](play/metadata/android/en-US/images/tvScreenshots/06_mystery_star_reveal.png)
+![Christmas movie night answer reveal with fun fact card](play/metadata/android/en-US/images/tvScreenshots/04_christmas_answer.png)
+
+![Optional movie library Connections screen for Jellyfin, Plex, Emby, and Kodi](play/metadata/android/en-US/images/tvScreenshots/07_connections.png)
 
 ## Features
 

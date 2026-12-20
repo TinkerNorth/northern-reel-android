@@ -1,7 +1,6 @@
-Trivia 1.0.0 : la première version, un quiz ciné en diaporama pour votre TV.
+Trivia 1.0.0 : la première version, un diaporama quiz cinéma 4K pour Android TV et Google TV.
 
-• Choisissez un pack, il se déroule comme une vidéo : question, réponse, compte à rebours, musique.
-• Neuf types de manches, du vrai ou faux aux stars mystère détourées sur l'appareil.
-• Pause, avance et reprise plus tard, avec la télécommande, ses touches média ou un appui.
-• Les packs viennent de trivia.tinkernorth.com ou du serveur de votre choix.
+• Choisissez un pack et l'heure du film : questions, réponses, compte à rebours et playlists en boucle démarrent tout seuls.
+• Neuf types de manches, packs thématiques et stars mystères détourées sur l'appareil.
+• Lancement optionnel du film avec Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV et stockage local/USB.
 • Gratuit et open source (LGPL-3.0). Sans publicité, sans compte.

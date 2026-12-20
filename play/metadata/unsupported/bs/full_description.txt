@@ -1,16 +1,20 @@
-Trivia pretvara vaš televizor u kviz za filmsku večer. Odaberite paket i on teče kao video: svako pitanje ostaje na ekranu 30 sekundi, zatim slijedi njegov odgovor, dok traka odbrojavanja prolazi preko slajda, a ispod svira muzika u petlji. Niko ne mora stajati kod daljinskog, pa i domaćin može igrati. Napravljena je za Android TV i Google TV, a radi i na telefonima i tabletima. Bez naloga, bez reklama.
+Trivia pretvara vaš Android TV ili Google TV u kviz za filmsku večer. Odaberite jedan ili više paketa i kviz teče kao video: svako pitanje se prikazuje uz traku odbrojavanja i muzičku listu u petlji, nakon čega slijede odgovor i zanimljivost. Niko ne mora stajati kod daljinskog, pa i domaćin može igrati. Napravljena posebno za Android TV i Google TV u rezoluciji do 4K UHD sa širokim rasponom boja. Bez naloga, bez reklama.
 
-KAKO RADI NA TELEVIZORU
+KAKO RADI NA VAŠEM TELEVIZORU
 
-• Pokrenite aplikaciju Trivia s početnog ekrana televizora i odaberite paket daljinskim upravljačem.
-• Prije nego što kviz počne, Trivia preuzme svaku sliku, font i muzičku numeru koju paket koristi, tako da se usred kviza ništa ne učitava.
-• Pitanja i odgovori se smjenjuju sami, po 30 sekundi, osim ako paket ili vaše postavke ne kažu drugačije.
-• Pauzirajte, preskočite, vratite se ili počnite ispočetka strelicama ili medijskim tipkama daljinskog.
-• Odaberite „Pauziraj za kasnije“ da sačuvate svoje mjesto. Nastavite iz glavnog menija čak i nakon zatvaranja aplikacije.
-• Krupna slova, margine podalje od ivica ekrana, a svaki ekran radi samo sa strelicama daljinskog.
-• Linkovi se prikazuju kao QR kodovi koje skenirate telefonom, jer većina televizora nema preglednik.
+• Otvorite aplikaciju Trivia, odaberite jedan ili više paketa i postavite vrijeme do početka filma (ili igrajte cijeli paket).
+• Igrajte offline uz uključeni paket ili istražite tematske pakete na trivia.tinkernorth.com ili vlastitom serveru.
+• Trivia preuzima slike, fontove i muziku te automatski pokreće prikazivanje.
+• Pauzirajte, preskočite ili se vratite strelicama ili medijskim tipkama daljinskog upravljača.
+• Prekinite usred kviza i nastavite tačno gdje ste stali kasnije, čak i nakon zatvaranja aplikacije.
+• Krupna slova, sigurne margine i potpuna navigacija daljinskim upravljačem na svakom ekranu.
+• Vanjski linkovi otvaraju se kao QR kodovi koje skenirate telefonom, bez otvaranja preglednika na televizoru.
 
-Na telefonu ili tabletu slajdovi se prilagođavaju ekranu, a dodir ih pauzira.
+OPCIONALNO POKRETANJE FILMA
+
+• Povežite Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV NAS foldere ili lokalne i USB filmove u Veze.
+• Odaberite film i vrijeme projekcije: Trivia traje do početka filma, prikazuje mirnu najavu da utišate telefone uz zvončiće i automatski pokreće film na televizoru.
+• Potpuno opcionalno: Trivia radi odmah bez ikakvog podešavanja medijskog servera.
 
 DEVET VRSTA RUNDI
 
@@ -23,18 +27,17 @@ DEVET VRSTA RUNDI
 
 PRILAGODITE KVIZ SEBI
 
-• Jačina muzike, sekunde po slajdu i tamna ili svijetla tema slajdova
-• Završni ekran s napomenama o paketu, ili počnite ispočetka i igrajte cijelo veče
-• Paketi mogu donijeti svoje boje, fontove i muziku
+• Tematski paketi s fotografijama otvorenih licenci, vlastitim fontovima i muzičkim listama od više pjesama u petlji
+• Jačina muzike, sekunde po slajdu, tamna ili svijetla tema, 4K prikaz i postavke najave prije filma
 
 POKRENITE VLASTITI SERVER
 
-Trivia učitava pakete s trivia.tinkernorth.com ili s bilo kojeg HTTPS servera koji unesete u postavkama. Trivia server nije ništa više od foldera sa statičnim datotekama: liste paketa, samih paketa i njihovih slika, fontova i muzike. Format sadržaja, primjer servera i alat koji čita server onako kako ga čita aplikacija javni su i besplatni za svakoga.
+Trivia učitava pakete s trivia.tinkernorth.com ili s bilo kojeg HTTPS servera u postavkama. Trivia server je samo folder sa statičnim datotekama: katalog, paketi, slike, fontovi i muzika. Format, primjer servera i alat za provjeru javni su i besplatni.
 
 PRIVATNOST
 
-Trivia preuzima pakete s odabranog servera i servera koje on navede. Firebase prima izvještaje o rušenju i zapise o početku sesija s identifikatorom instalacije. Ovu dijagnostiku možete isključiti u postavkama. Trivia ne zahtijeva nalog i ne prati kako igrate.
+Trivia preuzima pakete s odabranog servera. Podaci za opcionalne filmske biblioteke ostaju na televizoru i nikad se ne šalju TinkerNorthu. Firebase prima izvještaje o rušenju i početke sesija s identifikatorom instalacije; to možete isključiti u postavkama. Bez naloga, bez reklama i bez praćenja igranja.
 
 ZA ENTUZIJASTE
 
-Trivia je besplatna i otvorenog koda pod licencom LGPL-3.0. Izvorni kod, API za sadržaj i sigurnosna politika javni su na GitHubu na github.com/TinkerNorth/trivia-android.
+Trivia je besplatna i otvorenog koda pod licencom LGPL-3.0. Izvorni kod, API za sadržaj i sigurnosna politika javni su na GitHubu: github.com/TinkerNorth/trivia-android.

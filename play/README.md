@@ -42,7 +42,7 @@ play/
           featureGraphic/       1024x500
           tvBanner/             1280x720, required for Android TV
           tvScreenshots/        8 per locale, 1920x1080
-          phoneScreenshots/     4 per locale, portrait menus and landscape slides
+          phoneScreenshots/     4 per locale, 1920x1080 16:9 captures (required listing slot)
       de-DE/                    German, the same files as en-US
       es-ES/                    Spanish
       fr-FR/                    French
@@ -121,7 +121,7 @@ itself is still a draft.
 | Feature graphic | 1024x500, JPEG or 24-bit PNG, no alpha | Present |
 | TV banner | 1280x720, JPEG or 24-bit PNG, no alpha; required for Android TV | Present |
 | TV screenshots | At least 1, up to 8; 16:9; 1920x1080 here | 8 per locale |
-| Phone screenshots | 2 to 8; 16:9 or 9:16; 320 to 3840 px a side | 4 per locale |
+| Phone screenshots | 2 to 8; 16:9 or 9:16; 320 to 3840 px a side (required listing slot) | 4 per locale (1920x1080) |
 | Tablet screenshots | Optional | Not planned |
 | Promo video | A YouTube address, optional | None (`video.txt` is empty) |
 
@@ -170,11 +170,11 @@ not review it for TV otherwise. Every build of Trivia declares:
   `drawable-xhdpi/banner.png`, 320x180 and opaque, with the app's name,
   which is the app's tile on the TV's home screen (the store's 1280x720
   TV banner is a separate image);
-- no required hardware: `android.software.leanback`,
-  `android.hardware.touchscreen` and `android.hardware.faketouch` are
-  declared with `required="false"`, as is `android.hardware.npu`, which
-  LiteRT adds ([`PERMISSIONS_JUSTIFICATION.md`](PERMISSIONS_JUSTIFICATION.md)),
-  so one bundle serves TVs, phones and tablets;
+- dedicated Android TV form factor: `android.software.leanback` is
+  declared with `required="true"`, while `android.hardware.touchscreen`
+  and `android.hardware.faketouch` are `required="false"` (and LiteRT's
+  `android.hardware.npu` stays `required="false"`), as documented in
+  [`PERMISSIONS_JUSTIFICATION.md`](PERMISSIONS_JUSTIFICATION.md);
 - `android:appCategory="game"`, matching the listing's Games category;
 - a minimum of Android 7.0 (API 24), and native code for `armeabi-v7a`,
   `arm64-v8a` and `x86_64`: since 1 August 2026 a TV app must support

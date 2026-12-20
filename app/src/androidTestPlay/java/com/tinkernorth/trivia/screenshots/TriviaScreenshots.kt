@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.View
@@ -36,6 +37,7 @@ import com.tinkernorth.trivia.ui.player.SlideContent
 import com.tinkernorth.trivia.ui.player.StarPicture
 import com.tinkernorth.trivia.ui.settings.SettingsActivity
 import com.tinkernorth.trivia.ui.settings.SettingsViewModel
+import com.tinkernorth.trivia.ui.sources.ConnectionsActivity
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -45,14 +47,22 @@ import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import java.io.File
 import java.util.Locale
+import kotlin.math.abs
 
-/** The Play listing shows the app's own menus and slides from the public sample packs. */
+/**
+ * Play listing screenshot harness. Runs offline against the bundled sample server in CI by default,
+ * or against the live open-source `trivia.tinkernorth.com` catalog when `-e useLiveCatalog true` is
+ * passed for release store-listing captures.
+ */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class TriviaScreenshots {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app = instrumentation.targetContext.applicationContext as TriviaApplication
-    private val locale = InstrumentationRegistry.getArguments().getString("testLocale")
+    private val args = InstrumentationRegistry.getArguments()
+    private val locale = args.getString("testLocale")
+    private val useLiveCatalog = args.getString("useLiveCatalog")?.equals("true", ignoreCase = true) == true
+    private val liveServer = args.getString("liveServer")?.takeIf { it.isNotBlank() } ?: LIVE_SERVER
     private val television =
         app.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
 
@@ -60,7 +70,7 @@ class TriviaScreenshots {
     fun prepare() {
         assumeTrue("Listing captures run with a testLocale", locale != null)
         require(Regex("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*").matches(checkNotNull(locale)))
-        val form = InstrumentationRegistry.getArguments().getString("captureForm")
+        val form = args.getString("captureForm")
         check(form == if (television) "tv" else "phone") { "Display mode does not match the requested form factor" }
         app.getSharedPreferences("user_preferences", Context.MODE_PRIVATE).edit(commit = true) {
             putLong("donate_pill_dismissed_at", System.currentTimeMillis())
@@ -80,6 +90,7 @@ class TriviaScreenshots {
         val store = app.sessionStore.get()
         val previous = store.state.value
         store.clear()
+        if (useLiveCatalog) resetToDefaultServer()
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 orient(landscape = false)
@@ -87,10 +98,15 @@ class TriviaScreenshots {
                 val startTrivia = app.getString(R.string.home_start_trivia)
                 val reminderHeadline = app.getString(R.string.donate_bar_headline)
                 val connectionsNotice = app.getString(R.string.home_notice_connections_title)
-                awaitWindowLabels("the Trivia-first Home screen") {
-                    homeTitle in it && startTrivia in it && reminderHeadline !in it && connectionsNotice !in it
+                awaitWindowLabels("the Trivia-first Home screen") { labels ->
+                    homeTitle in labels &&
+                        startTrivia in labels &&
+                        reminderHeadline !in labels &&
+                        connectionsNotice !in labels &&
+                        (!useLiveCatalog || ("Halloween movie night" in labels && "Christmas movie night" in labels))
                 }
-                capture("01_main_menu")
+                if (useLiveCatalog) SystemClock.sleep(COVER_SETTLE_MS)
+                capture(if (useLiveCatalog) "01_home" else "01_main_menu")
             }
         } finally {
             if (previous == null) store.clear() else store.write(previous)
@@ -99,6 +115,25 @@ class TriviaScreenshots {
 
     @Test
     fun shot02_pack_list() {
+        if (useLiveCatalog) {
+            resetToDefaultServer()
+            val setupIntent =
+                Intent(app, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_INITIAL_SCREEN, MainActivity.SCREEN_SETUP)
+            ActivityScenario.launch<MainActivity>(setupIntent).use {
+                val startCta = app.getString(R.string.home_start_trivia)
+                val durationLabel = app.getString(R.string.setup_duration_eyebrow)
+                awaitWindowLabels("the Show Setup screen") { labels ->
+                    startCta in labels &&
+                        durationLabel in labels &&
+                        "All movie trivia" in labels &&
+                        "Halloween movie night" in labels
+                }
+                SystemClock.sleep(COVER_SETTLE_MS)
+                capture("02_show_setup")
+            }
+            return
+        }
         ActivityScenario.launch(SettingsActivity::class.java).use { settings ->
             settings.onActivity { ViewModelProvider(it)[SettingsViewModel::class.java].changeServer(SAMPLE_SERVER) }
         }
@@ -112,30 +147,59 @@ class TriviaScreenshots {
     }
 
     @Test
-    fun shot03_question() = captureSlide(MOVIE, 0, "03_question")
+    fun shot03_question() {
+        if (useLiveCatalog) {
+            captureSlide(liveServer, HALLOWEEN, HALLOWEEN_QUESTION_SLIDE, "03_halloween_question")
+        } else {
+            captureSlide(SAMPLE_SERVER, MOVIE, 0, "03_question")
+        }
+    }
 
     @Test
     fun shot04_answer() {
         assumeTrue(television)
-        captureSlide(MOVIE, 1, "04_answer")
+        if (useLiveCatalog) {
+            captureSlide(liveServer, CHRISTMAS, CHRISTMAS_ANSWER_SLIDE, "04_christmas_answer")
+        } else {
+            captureSlide(SAMPLE_SERVER, MOVIE, 1, "04_answer")
+        }
     }
 
     @Test
     fun shot05_mystery_star() {
         assumeTrue(television)
-        captureSlide(SPACE, ORBIT_QUESTION, "05_mystery_star")
+        if (useLiveCatalog) {
+            captureSlide(SAMPLE_SERVER, SPACE, ORBIT_QUESTION + 1, "05_mystery_star_reveal")
+        } else {
+            captureSlide(SAMPLE_SERVER, SPACE, ORBIT_QUESTION, "05_mystery_star")
+        }
     }
 
     @Test
     fun shot06_mystery_star_reveal() {
+        if (useLiveCatalog) {
+            assumeTrue(television)
+            captureSlide(liveServer, HALLOWEEN, HALLOWEEN_TITLE_SLIDE, "06_mixed_up_title")
+            return
+        }
         val name = if (television) "06_mystery_star_reveal" else "04_mystery_star_reveal"
-        captureSlide(SPACE, ORBIT_QUESTION + 1, name)
+        captureSlide(SAMPLE_SERVER, SPACE, ORBIT_QUESTION + 1, name)
     }
 
     @Test
     fun shot07_mixed_up_title() {
         assumeTrue(television)
-        captureSlide(MOVIE, 14, "07_mixed_up_title")
+        if (useLiveCatalog) {
+            resetToDefaultServer()
+            ActivityScenario.launch(ConnectionsActivity::class.java).use {
+                val title = app.getString(R.string.connections_title)
+                val jellyfin = app.getString(R.string.sources_name_jellyfin)
+                awaitWindowLabels("the Connections screen") { title in it && jellyfin in it }
+                capture("07_connections")
+            }
+            return
+        }
+        captureSlide(SAMPLE_SERVER, MOVIE, 14, "07_mixed_up_title")
     }
 
     @Test
@@ -149,7 +213,14 @@ class TriviaScreenshots {
         }
     }
 
+    private fun resetToDefaultServer() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { settings ->
+            settings.onActivity { ViewModelProvider(it)[SettingsViewModel::class.java].useDefaultServer() }
+        }
+    }
+
     private fun captureSlide(
+        server: String,
         pack: String,
         index: Int,
         name: String,
@@ -157,20 +228,30 @@ class TriviaScreenshots {
         app.startActivity(
             Intent(app, DebugLaunchActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(DebugLaunchActivity.EXTRA_SERVER, SAMPLE_SERVER)
+                .putExtra(DebugLaunchActivity.EXTRA_SERVER, server)
                 .putExtra(DebugLaunchActivity.EXTRA_PACK, pack),
         )
         if (!television) {
             waitForPlayer()
             orient(landscape = true)
         }
-        // Rotating can recreate the activity. Drive the ready card in the current window.
         val player = waitForPlayer()
         try {
             instrumentation.runOnMainSync {
                 val model = ViewModelProvider(player)[PlayerViewModel::class.java]
-                model.start()
-                repeat(index) { model.next() }
+                val state = model.uiState.value
+                if (state.overlay is PlayerOverlay.Ready) {
+                    model.start()
+                }
+                val current =
+                    model.uiState.value.slide
+                        ?.let { it.index } ?: 0
+                val delta = index - current
+                if (delta > 0) {
+                    repeat(delta) { model.next() }
+                } else if (delta < 0) {
+                    repeat(-delta) { model.previous() }
+                }
             }
             waitFor("slide $index and its pictures") {
                 val state = ViewModelProvider(player)[PlayerViewModel::class.java].uiState.value
@@ -198,7 +279,7 @@ class TriviaScreenshots {
         val bounds = Rect()
         var fill = 0
         var track = 0
-        repeat(8) {
+        repeat(10) {
             instrumentation.runOnMainSync {
                 val state = ViewModelProvider(this)[PlayerViewModel::class.java].uiState.value
                 val slide = checkNotNull(state.slide)
@@ -212,43 +293,60 @@ class TriviaScreenshots {
                 check(bar.getGlobalVisibleRect(bounds))
             }
             instrumentation.waitForIdleSync()
-            SystemClock.sleep(80)
+            SystemClock.sleep(100)
             val frame = takeScreenshot()
-            // A late picture or font can repaint the bar with the live clock. Check the actual display.
             val filled = frame.getPixel(bounds.left + bounds.width() * 64 / 100, bounds.centerY())
             val empty = frame.getPixel(bounds.left + bounds.width() * 72 / 100, bounds.centerY())
-            if (filled == fill && empty == track) return frame
+            if (colorNear(filled, fill) && colorNear(empty, track)) return frame
             frame.recycle()
         }
         error("Countdown did not settle at two thirds on slide $index")
     }
 
+    private fun colorNear(
+        actual: Int,
+        expected: Int,
+    ): Boolean =
+        abs(Color.red(actual) - Color.red(expected)) <= COLOR_TOLERANCE &&
+            abs(Color.green(actual) - Color.green(expected)) <= COLOR_TOLERANCE &&
+            abs(Color.blue(actual) - Color.blue(expected)) <= COLOR_TOLERANCE
+
     private fun PlayerActivity.hasSlideArt(state: PlayerUiState): Boolean {
         if (state.overlay != PlayerOverlay.None) return false
+        val background = state.slide?.background
+        if (background != null && bitmaps.peek(bitmaps.request(background, PictureSlot.Background)) == null) {
+            return false
+        }
+        if (state.look.decorations.any { bitmaps.peek(bitmaps.request(it, PictureSlot.Decoration)) == null }) {
+            return false
+        }
         return when (val content = state.slide?.content) {
             is SlideContent.ChoiceQuestion -> findViewById<ImageView>(R.id.pictogram)?.drawable != null
             is SlideContent.ChoiceAnswer -> findViewById<View>(R.id.recap)?.isShown == true
             is SlideContent.TitleQuestion -> findViewById<View>(R.id.tiles)?.isShown == true
-            is SlideContent.StarQuestion ->
-                (content.picture as? StarPicture.Silhouette)?.mask?.let { bitmaps.peek(bitmaps.request(it, PictureSlot.Portrait)) } !=
-                    null
-            is SlideContent.StarAnswer ->
-                (content.picture as? StarPicture.Cutout)?.file?.let { bitmaps.peek(bitmaps.request(it, PictureSlot.Portrait)) } !=
-                    null
+            is SlideContent.StarQuestion -> {
+                val mask = (content.picture as? StarPicture.Silhouette)?.mask
+                mask != null && bitmaps.peek(bitmaps.request(mask, PictureSlot.Portrait)) != null
+            }
+            is SlideContent.StarAnswer -> {
+                val file = (content.picture as? StarPicture.Cutout)?.file
+                file != null && bitmaps.peek(bitmaps.request(file, PictureSlot.Portrait)) != null
+            }
             else -> false
         }
     }
 
     private fun waitForPlayer(): PlayerActivity {
         var ready: PlayerActivity? = null
-        waitFor("the ready card") {
+        waitFor("the prepared or playing player") {
             ready =
                 ActivityLifecycleMonitorRegistry
                     .getInstance()
                     .getActivitiesInStage(Stage.RESUMED)
                     .filterIsInstance<PlayerActivity>()
                     .firstOrNull { activity ->
-                        ViewModelProvider(activity)[PlayerViewModel::class.java].uiState.value.overlay is PlayerOverlay.Ready
+                        val state = ViewModelProvider(activity)[PlayerViewModel::class.java].uiState.value
+                        state.overlay is PlayerOverlay.Ready || (state.overlay == PlayerOverlay.None && state.slide != null)
                     }
             ready != null
         }
@@ -259,7 +357,7 @@ class TriviaScreenshots {
         label: String,
         condition: () -> Boolean,
     ) {
-        val deadline = SystemClock.uptimeMillis() + 30_000
+        val deadline = SystemClock.uptimeMillis() + 60_000
         while (SystemClock.uptimeMillis() < deadline) {
             var satisfied = false
             instrumentation.runOnMainSync { satisfied = condition() }
@@ -301,9 +399,8 @@ class TriviaScreenshots {
         check(active.language == requested.language && (requested.country.isEmpty() || active.country == requested.country)) {
             "App locale $active differs from $language"
         }
-        // The view has its data. Give the window transition and the rendered frames time to reach the display.
         instrumentation.waitForIdleSync()
-        SystemClock.sleep(350)
+        SystemClock.sleep(400)
         val picture = screenshot()
         try {
             val directory = File(app.filesDir, "screengrab/$language").apply { mkdirs() }
@@ -317,7 +414,15 @@ class TriviaScreenshots {
     private companion object {
         const val MOVIE = "sample-movie-night"
         const val SPACE = "sample-space-explorers"
+        const val HALLOWEEN = "halloween-night"
+        const val CHRISTMAS = "christmas-night"
+        const val HALLOWEEN_QUESTION_SLIDE = 4
+        const val CHRISTMAS_ANSWER_SLIDE = 5
+        const val HALLOWEEN_TITLE_SLIDE = 42
         const val ORBIT_QUESTION = 12
         const val SAMPLE_SERVER = "http://127.0.0.1:18787"
+        const val LIVE_SERVER = "https://trivia.tinkernorth.com"
+        const val COVER_SETTLE_MS = 1_500L
+        const val COLOR_TOLERANCE = 6
     }
 }
