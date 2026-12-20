@@ -1,44 +1,44 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
-ksp = "2.3.14"
-hilt = "2.60.1"
+kotlin = "2.5.0"
+ksp = "2.3.16"
+hilt = "2.61"
 ktlint = "14.2.0"
 detekt = "1.23.8"
-googleServices = "4.5.0"
+googleServices = "4.6.0"
 crashlyticsPlugin = "3.0.8"
 
 # App
-coreKtx = "1.19.1"
+coreKtx = "1.20.0"
 splashscreen = "1.2.0"
 appcompat = "1.8.0"
 material = "1.14.0"
 constraintlayout = "2.2.2"
 recyclerview = "1.4.0"
 activity = "1.13.0"
-composeBom = "2026.09.00"
+composeBom = "2026.12.00"
 lifecycle = "2.11.1"
 navigation = "2.10.2"
 coroutines = "1.11.0"
-serialization = "1.11.0"
+serialization = "1.13.0"
 profileinstaller = "1.4.1"
 media3 = "1.11.1"
 # A LiteRT bump needs more than this line: see "Updating dependencies" in CONTRIBUTING.md.
 litert = "2.3.0"
-guava = "33.7.2-android"
+guava = "33.8.0-android"
 zxing = "3.5.4"
 firebaseBom = "34.19.0"
 
 # Play flavor
-billing = "9.1.0"
+billing = "9.2.1"
 
 # Test
 junit = "4.13.2"
-mockk = "1.14.11"
+mockk = "1.14.13"
 turbine = "1.2.1"
-okhttp = "5.5.0"
-okio = "3.18.1"
-jsonSchemaValidator = "3.0.8"
+okhttp = "5.5.1"
+okio = "3.18.2"
+jsonSchemaValidator = "3.0.9"
 
 # Instrumented test
 androidxTestExtJunit = "1.3.0"
