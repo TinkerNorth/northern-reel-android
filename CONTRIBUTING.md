@@ -84,12 +84,14 @@ The one exception is a warning whose right fix is out of this code's
 reach: a deprecated framework call that is the only one on the older
 Android versions the app still supports (the fix is a minSdk bump), the
 one place the HTTP client catches every exception so that no request
-throws, or a lint layout check whose suggested form cannot do what the
+throws, a lint layout check whose suggested form cannot do what the
 layout does (`UseCompoundDrawables` where the icon is drawn larger than
-its artwork). There the suppression sits on the one function, class or
-view that needs it, under a comment that says why: a `Marker:` comment in
-Kotlin, a `tools:ignore reason:` comment in a layout. The suppressed call
-is made nowhere else.
+its artwork), or `DiscouragedApi` on each activity's landscape
+orientation, whose suggested form, a screen that adapts to portrait, is a
+redesign of every TV layout. There the suppression sits on the one
+function, class, view or activity that needs it, under a comment that
+says why: a `Marker:` comment in Kotlin, a `tools:ignore reason:` comment
+in a layout or the manifest. The suppressed call is made nowhere else.
 
 ### Shape of the code
 
