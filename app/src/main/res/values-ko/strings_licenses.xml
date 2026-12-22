@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 오픈소스 라이선스(activity_licenses.xml, 제목은 licenses_title): 앱에 포함된 것과 앱을 만드는 데
+         쓰인 라이브러리를 각각 라이선스 이름과 웹 주소(일반 텍스트)와 함께 보여 줍니다. -->
+    <string name="licenses_section_media">포함된 미디어 및 모델</string>
+    <string name="licenses_section_libraries">라이브러리</string>
+
+    <string name="licenses_font_about">서체</string>
+    <string name="licenses_music">기본 음악</string>
+    <string name="licenses_model">셀피 분할 모델</string>
+    <string name="licenses_model_about">Google의 MediaPipe Selfie Segmentation으로, 기기에서 인물 사진을 오려내요.</string>
+    <string name="licenses_litert_notices">LiteRT 서드파티 고지</string>
+    <string name="licenses_litert_notices_about">모델을 실행하는 온디바이스 런타임인 LiteRT에 포함된 오픈소스 코드의 고지문이에요.</string>
+</resources>

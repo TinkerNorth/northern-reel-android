@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 업데이트 알림, GitHub 빌드에서만(Google Play는 배포하는 앱을 직접 업데이트합니다): 설정의
+         업데이트 섹션(activity_settings.xml)과 메인 메뉴의 알림(view_update_pill.xml). Northern Reel은
+         GitHub에 새 릴리스가 있는지 물어보고 알려 주기만 하며, 직접 다운로드하지는 않습니다.
+         %1$s는 1.2.0 같은 버전입니다. -->
+    <string name="settings_update_checks_title">업데이트 자동 확인</string>
+    <string name="settings_update_checks_body">Northern Reel이 최대 한 시간에 한 번 GitHub에 새 릴리스가 있는지 물어봐요. 요청에는 식별자가 포함되지 않아요.</string>
+    <!-- 업데이트 섹션의 두 번째 카드: 제목과 줄이 확인 결과를 따릅니다. 선택하면 다시 확인하거나
+         제공 중인 릴리스를 엽니다. -->
+    <string name="settings_update_check_now_title">업데이트 확인</string>
+    <string name="settings_update_download_title">업데이트 다운로드</string>
+    <string name="update_status_off">자동 업데이트 확인이 꺼져 있어요.</string>
+    <string name="update_status_idle">아직 업데이트 정보가 없어요. 선택해서 확인하세요.</string>
+    <string name="update_status_checking">업데이트를 확인하는 중…</string>
+    <string name="update_status_up_to_date">Northern Reel이 최신 버전이에요.</string>
+    <string name="update_status_available">Northern Reel %1$s 버전을 사용할 수 있어요. 선택하면 GitHub에서 다운로드해요.</string>
+    <string name="update_status_required">이 버전은 더 이상 지원되지 않아요. 선택해서 Northern Reel %1$s 버전으로 업데이트하세요.</string>
+    <string name="update_status_failed">업데이트 확인에 실패했어요. Northern Reel이 자동으로 다시 시도해요.</string>
+
+    <!-- 새 릴리스가 제공되는 동안 메인 메뉴에 나오는 알림: 제목, 그 아래 줄, 그리고 버튼(이 버전
+         건너뛰기는 필수 업데이트에는 없음, 다운로드는 릴리스를 열며 TV에서는 먼저 QR 코드를 보여 줌). -->
+    <string name="update_pill_headline">Northern Reel %1$s 버전을 사용할 수 있어요.</string>
+    <string name="update_pill_headline_required">이 버전은 더 이상 지원되지 않아요.</string>
+    <string name="update_pill_ask">GitHub에서 다운로드하세요 →</string>
+    <string name="update_pill_ask_required">Northern Reel %1$s 버전으로 업데이트하세요 →</string>
+    <string name="update_pill_dismiss">이 버전 건너뛰기</string>
+    <string name="update_pill_download">다운로드</string>
+</resources>

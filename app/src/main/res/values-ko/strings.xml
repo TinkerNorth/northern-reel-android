@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translator note: Korean particles (은/는, 이/가, 을/를, 으로/로, 와/과) depend on the last
+         sound of the word before them, which a %s placeholder cannot know. After a placeholder, use
+         only particles that never change (의, 에, 에서, 도, 만, 입니다) or reword the sentence.
+         After a fixed word such as "Northern Reel" (ends in ㄹ), the particle can be exact. -->
+    <string name="app_name">Northern Reel</string>
+
+    <!-- 공통 동작. -->
+    <!-- 도구 모음의 뒤로 가기 화살표를 위해 음성으로 읽어 줍니다. 눈에 보이는 이름은 없습니다. -->
+    <string name="action_back">뒤로</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_close">닫기</string>
+
+    <!-- QR 코드 대화상자(dialog_qr.xml): 제목은 페이지 이름이고, 그 아래에 페이지의 코드, 짧은 주소,
+         할 일을 알려 주는 한 줄이 나옵니다. TV는 첫 번째 줄을 보여 주고, 휴대폰은 페이지를 열 브라우저가
+         없을 때만 대화상자와 두 번째 줄을 보여 줍니다. -->
+    <string name="qr_hint">휴대폰으로 코드를 스캔해 페이지를 여세요.</string>
+    <string name="qr_no_browser">이 기기에는 브라우저가 없어요. 휴대폰으로 코드를 스캔해 페이지를 여세요.</string>
+
+    <!-- 화면 제목: 설정(activity_settings.xml, 문구는 strings_settings.xml)과 오픈소스 라이선스
+         (activity_licenses.xml, strings_licenses.xml). 응원하기 화면의 제목은 strings_donate.xml에 있습니다. -->
+    <string name="settings_title">설정</string>
+    <string name="licenses_title">오픈소스 라이선스</string>
+</resources>

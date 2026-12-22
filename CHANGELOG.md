@@ -11,6 +11,13 @@ release.
 
 ## [Unreleased]
 
+### Added
+
+- **Korean translation.** Northern Reel now speaks Korean (한국어) on every
+  screen, in both the Google Play and GitHub builds. It follows the
+  language of the TV, and on Android 13 and newer you can also pick it in
+  the system's per-app language settings.
+
 ## [1.0.0]
 
 The first release of Northern Reel: a dedicated 4K movie-night trivia

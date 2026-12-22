@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 시작 가이드(WelcomeActivity) -->
+    <string name="welcome_title">Northern Reel에 오신 것을 환영해요</string>
+    <string name="welcome_item_trivia_title">TV에서 즐기는 무비 나이트 퀴즈</string>
+    <string name="welcome_item_trivia_body">모두가 자리를 잡는 동안 상영 시간 직전까지 제한 시간이 있는 퀴즈 라운드를 진행해요.</string>
+    <string name="welcome_item_offline_title">오프라인에서도 바로 플레이</string>
+    <string name="welcome_item_offline_body">기본 포함된 Movie night mix 팩으로 바로 시작하거나 퀴즈 서버에 연결하세요.</string>
+    <string name="welcome_item_movies_title">영화 자동 시작 (선택)</string>
+    <string name="welcome_item_movies_body">‘연결’에서 Jellyfin, Plex, Emby, Kodi, Stremio 또는 로컬 파일을 언제든 연결하면 퀴즈가 끝날 때 영화가 자동으로 시작돼요.</string>
+    <string name="welcome_cta_start">시작하기</string>
+    <string name="welcome_cta_connect">영화 소스 연결</string>
+    <string name="welcome_cta_done">완료</string>
+
+    <!-- 퀴즈 중심 홈과 조용한 연결 알림 -->
+    <string name="home_trivia_title">무비 나이트 퀴즈</string>
+    <string name="home_trivia_subtitle">기본 팩으로 오프라인에서 즐기거나 퀴즈 서버의 팩을 골라 보세요.</string>
+    <string name="home_start_trivia">퀴즈 시작</string>
+    <string name="home_eyebrow_packs">퀴즈 팩</string>
+    <string name="home_notice_connections_title">영화 라이브러리 연결</string>
+    <string name="home_notice_connections_body">Jellyfin, Plex, Emby, Kodi, Stremio 또는 로컬 파일을 연결하면 퀴즈가 끝날 때 영화가 자동으로 시작돼요.</string>
+    <string name="home_notice_connections_cta">연결</string>
+    <string name="home_nav_connections">연결</string>
+    <string name="home_plan_movie_night">무비 나이트 계획하기</string>
+    <string name="home_play_now">지금 재생</string>
+    <string name="home_switch_source_title">영화 라이브러리 전환</string>
+    <string name="home_manage_connections">연결 관리…</string>
+    <string name="home_launch_error_title">영화를 시작하지 못했어요</string>
+
+    <!-- 쇼 설정(무비 나이트 계획하기 / 퀴즈 세션) -->
+    <string name="setup_eyebrow_movie">무비 나이트 계획</string>
+    <string name="setup_eyebrow_trivia">퀴즈</string>
+    <string name="setup_title_trivia">퀴즈 세션</string>
+    <string name="setup_start_movie_night">무비 나이트 시작</string>
+    <string name="setup_start_movie_now">영화 지금 시작</string>
+    <string name="setup_preview_preshow">상영 전 안내 미리보기</string>
+    <string name="setup_duration_eyebrow">진행 시간</string>
+    <string name="setup_showtime_eyebrow">상영 시간</string>
+    <string name="setup_no_timer">타이머 없음</string>
+    <string name="setup_untimed_summary">팩 전체 플레이</string>
+    <string name="setup_preshow_theme_eyebrow">상영 전 안내 및 테마</string>
+    <string name="setup_preshow_toggle_on">상영 전 안내 · 켬</string>
+    <string name="setup_preshow_toggle_off">상영 전 안내 · 끔</string>
+    <string name="setup_am">오전</string>
+    <string name="setup_pm">오후</string>
+
+    <!-- 차분한 상영 전 전환 화면 -->
+    <string name="preshow_eyebrow">무비 나이트</string>
+    <string name="preshow_preview_badge">미리보기</string>
+    <string name="preshow_phones_title">휴대폰을 무음으로 설정해 주세요</string>
+    <string name="preshow_phones_body">화면을 어둡게 하고 편안하게 자리를 잡아 주세요.</string>
+    <string name="preshow_phones_spoken">곧 영화가 시작됩니다. 휴대폰을 무음으로 설정해 주세요.</string>
+    <string name="preshow_feature_eyebrow">다음 상영</string>
+    <!-- 영화를 시작하기 전에 TV 음성으로 읽어 줍니다. %1$s는 영화 제목입니다. -->
+    <string name="preshow_feature_spoken">다음 상영작은 %1$s입니다.</string>
+    <string name="preshow_feature_generic_title">오늘의 영화</string>
+    <!-- 대상 플레이어를 여는 동안 영화 제목 아래에 표시됩니다. %1$s는 플레이어 이름입니다. -->
+    <string name="preshow_opening_in">%1$s에서 여는 중</string>
+    <string name="preshow_preview_note">미리보기일 뿐이에요. 플레이어는 열리지 않아요.</string>
+    <string name="preshow_action_next">다음</string>
+    <string name="preshow_action_start_now">지금 시작</string>
+    <string name="preshow_action_done">완료</string>
+    <!-- 영화를 열기 전 카운트다운 배지. %1$d는 남은 초입니다. -->
+    <string name="preshow_starting_in">%1$d초 후 시작</string>
+
+    <!-- 로컬 4K 플레이어 화면 표시와 오류 -->
+    <string name="local_player_now_playing">지금 재생 중</string>
+    <string name="local_player_play">재생</string>
+    <string name="local_player_pause">일시정지</string>
+    <string name="local_player_seek_back">15초 뒤로</string>
+    <string name="local_player_seek_forward">15초 앞으로</string>
+    <string name="local_player_error_title">이 동영상을 재생할 수 없어요</string>
+    <string name="local_player_error_generic">파일이나 네트워크 공유에 아직 접근할 수 있는지 확인하세요.</string>
+    <string name="local_player_retry">다시 시도</string>
+
+    <!-- 솔직한 종료 화면 -->
+    <string name="end_eyebrow_playing">지금 재생 중</string>
+    <string name="end_eyebrow_ready">영화 준비 완료</string>
+    <string name="end_eyebrow_missing">앱이 설치되지 않음</string>
+    <string name="end_eyebrow_failed">실행 실패</string>
+    <string name="end_eyebrow_complete">퀴즈 완료</string>
+    <string name="end_badge_opened">열림</string>
+    <string name="end_badge_missing">미설치</string>
+    <string name="end_badge_failed">실패</string>
+    <!-- 대상 동영상 플레이어를 실행하지 못했을 때의 제목. %1$s는 플레이어 또는 영화 이름입니다. -->
+    <string name="end_title_failed">%1$s 열기에 실패했어요</string>
+    <string name="end_body_canceled">전환이 취소되었어요. 준비가 되면 언제든 영화를 시작하세요.</string>
+    <string name="end_cta_builtin_player">내장 플레이어로 재생</string>
+    <!-- 넘김 화면의 주요 재시도 동작. %1$s는 대상 플레이어 앱 이름입니다. -->
+    <string name="end_cta_open_again">%1$s에서 다시 열기</string>
+    <string name="end_cta_back_home">Northern Reel로 돌아가기</string>
+
+    <!-- 통합 설정 -->
+    <string name="settings_cat_connections">연결</string>
+    <string name="settings_cat_preshow">상영 전 안내</string>
+    <string name="settings_cat_setup_help">설정 및 도움말</string>
+    <string name="settings_manage_connections">영화 연결 관리</string>
+    <string name="settings_no_movie_library">연결된 영화 라이브러리 없음</string>
+    <string name="settings_welcome_guide_title">시작 가이드</string>
+    <string name="settings_welcome_guide_body">무비 나이트 퀴즈와 선택형 영화 소스가 어떻게 작동하는지 다시 살펴보세요.</string>
+    <string name="settings_preview_preshow">상영 전 전환 미리보기</string>
+    <string name="settings_preview_preshow_body">영화를 시작하지 않고 상영 전 안내와 차임벨 음량을 미리 확인해요.</string>
+
+    <!-- 로비와 공용 라이브러리 문구 -->
+    <string name="cinema_lobby_title">무비 나이트</string>
+    <string name="cinema_lobby_subtitle">영화를 고르고 상영 시간까지 퀴즈를 진행한 뒤 재생을 시작하세요.</string>
+    <string name="cinema_trivia_only">퀴즈만</string>
+    <string name="cinema_resume_eyebrow">진행 중인 쇼</string>
+    <string name="cinema_resume_action">퀴즈 이어하기</string>
+    <string name="cinema_end_show_action">세션 종료</string>
+    <string name="cinema_demo_badge">샘플 라이브러리</string>
+
+    <!-- 영화 라이브러리 필터 -->
+    <string name="cinema_filter_all">모든 영화</string>
+    <string name="cinema_filter_recent">최근 추가</string>
+    <string name="cinema_filter_unwatched">안 본 영화</string>
+    <string name="cinema_filter_favorites">즐겨찾기</string>
+    <string name="cinema_movies_loading">영화 라이브러리를 불러오는 중…</string>
+    <string name="cinema_movies_empty">이 필터에 맞는 영화가 없어요.</string>
+    <string name="cinema_movies_error">이 소스에서 영화를 불러오지 못했어요.</string>
+    <string name="cinema_movies_retry">다시 시도</string>
+    <plurals name="cinema_movies_count">
+        <item quantity="other">영화 %1$d편</item>
+    </plurals>
+
+    <!-- Jellyfin 연결 -->
+    <string name="cinema_jf_eyebrow">Jellyfin 서버</string>
+    <string name="cinema_jf_title">Jellyfin 서버 연결</string>
+    <string name="cinema_jf_subtitle">네트워크에서 서버를 선택하거나 주소를 입력해 로그인하세요.</string>
+    <string name="cinema_jf_scanning">네트워크에서 Jellyfin 서버를 찾는 중…</string>
+    <string name="cinema_jf_found_eyebrow">네트워크에서 발견됨</string>
+    <string name="cinema_jf_none_found">이 네트워크에서 응답한 Jellyfin 서버가 아직 없어요.</string>
+    <string name="cinema_jf_scan_again">다시 검색</string>
+    <string name="cinema_jf_manual_eyebrow">서버 주소</string>
+    <string name="cinema_jf_address_hint">http://192.168.1.50:8096 또는 jellyfin.home</string>
+    <string name="cinema_jf_connect_server">계속</string>
+    <string name="cinema_jf_local_net_needed">Jellyfin 서버를 찾고 연결하려면 로컬 네트워크 접근을 허용하세요.</string>
+    <string name="cinema_jf_allow_local_net">로컬 네트워크 허용</string>
+    <!-- 검색되었거나 직접 입력한 Jellyfin 서버의 로그인 제목. %1$s는 서버 이름입니다. -->
+    <string name="cinema_jf_auth_title">%1$s에 로그인</string>
+    <string name="cinema_jf_tab_quick_connect">빠른 연결</string>
+    <string name="cinema_jf_tab_password">사용자 이름</string>
+    <string name="cinema_jf_tab_api_key">API 키</string>
+    <string name="cinema_jf_qc_eyebrow">빠른 연결 코드</string>
+    <string name="cinema_jf_qc_instructions">휴대폰이나 브라우저에서 Jellyfin을 열고 빠른 연결로 이동해 이 코드를 입력하세요.</string>
+    <string name="cinema_jf_qc_waiting">승인을 기다리는 중…</string>
+    <string name="cinema_jf_qc_disabled">이 서버에서는 빠른 연결을 사용할 수 없어요. 사용자 이름이나 API 키로 로그인하세요.</string>
+    <string name="cinema_jf_qc_new_code">새 코드</string>
+    <string name="cinema_jf_username_label">사용자 이름</string>
+    <string name="cinema_jf_password_label">비밀번호</string>
+    <string name="cinema_jf_api_key_label">Jellyfin API 키</string>
+    <string name="cinema_jf_sign_in">로그인</string>
+    <string name="cinema_jf_signing_in">로그인하는 중…</string>
+    <string name="cinema_jf_change_server">서버 목록으로</string>
+    <string name="cinema_jf_error_invalid_url">192.168.1.50:8096 같은 올바른 서버 주소를 입력하세요.</string>
+    <string name="cinema_jf_error_unreachable">해당 Jellyfin 서버에 연결할 수 없어요. 주소와 네트워크를 확인하세요.</string>
+    <string name="cinema_jf_error_unauthorized">로그인이 거부되었어요. 인증 정보를 확인한 뒤 다시 시도하세요.</string>
+    <string name="cinema_jf_error_timeout">Jellyfin 서버의 응답이 너무 오래 걸려요.</string>
+
+    <!-- 호환성을 위해 남겨 둔 쇼 설정의 이전 키 -->
+    <string name="cinema_setup_change_movie">영화 변경</string>
+    <string name="cinema_setup_in_15">15분 후</string>
+    <string name="cinema_setup_in_30">30분 후</string>
+    <string name="cinema_setup_in_45">45분 후</string>
+    <string name="cinema_setup_in_60">1시간 후</string>
+    <string name="cinema_setup_hour_label">시</string>
+    <string name="cinema_setup_minute_label">분</string>
+    <string name="cinema_setup_summary_today">오늘 %1$s 시작 · 퀴즈 %2$d분 (약 %3$d문제)</string>
+    <string name="cinema_setup_summary_tomorrow">내일 %1$s 시작 · 퀴즈 %2$d분 (약 %3$d문제)</string>
+    <string name="cinema_setup_packs_selected">팩 %1$d개 선택됨 · 문제 %2$d개</string>
+    <string name="cinema_setup_packs_single">팩 1개 선택됨 · 문제 %1$d개</string>
+    <string name="cinema_theme_cinema_midnight">시네마 미드나이트</string>
+    <string name="cinema_theme_classic_starlight">클래식 스타라이트</string>
+    <string name="cinema_theme_halloween">핼러윈 나이트</string>
+    <string name="cinema_theme_pack">팩 자체 테마</string>
+
+    <!-- 플레이어 화면 표시와 일시정지 컨트롤 -->
+    <!-- 시간제 퀴즈 중 화면 구석의 작은 라벨. %1$s는 곧 상영할 영화 제목입니다. -->
+    <string name="cinema_hud_up_next">다음 상영 · %1$s</string>
+    <!-- 구석 배지의 카운트다운 문구. %1$s는 남은 시간입니다. -->
+    <string name="cinema_hud_starts_in">%1$s 후 시작</string>
+    <!-- 구석 배지의 마지막 1분 카운트다운. %1$s는 남은 시간입니다. -->
+    <string name="cinema_hud_feature_soon">곧 영화가 시작돼요 · %1$s</string>
+    <string name="cinema_pause_skip_to_movie">상영 전 안내 바로 시작</string>
+    <string name="cinema_pause_eyebrow">퀴즈 일시정지</string>
+    <string name="cinema_pause_resume">퀴즈 이어하기</string>
+    <string name="cinema_pause_previous">이전</string>
+    <string name="cinema_pause_next">다음</string>
+    <string name="cinema_pause_keep">나중에 이어서</string>
+    <string name="cinema_pause_stop">세션 종료</string>
+
+    <!-- 상영 후 넘김 화면, 호환성을 위해 남겨 둔 이전 키(차분한 문구) -->
+    <!-- 영화를 연 뒤에 표시되는 제목. %1$s는 영화 제목입니다. -->
+    <string name="cinema_handoff_launched_title">%1$s</string>
+    <!-- 영화를 연 뒤에 표시되는 본문. %1$s는 대상 플레이어 이름입니다. -->
+    <string name="cinema_handoff_launched_body">이 TV의 %1$s에 보냈어요. 다시 열어야 하면 아래를 선택하세요.</string>
+    <string name="cinema_handoff_demo_body">미리보기가 끝났어요. 영화를 자동으로 시작하려면 ‘연결’에서 영화 라이브러리를 연결하세요.</string>
+    <!-- 플레이어 앱이 설치되어 있지 않을 때 표시됩니다. %1$s는 필요한 앱 이름입니다. -->
+    <string name="cinema_handoff_missing_body">이 TV에 %1$s 앱이 설치되어 있지 않아요. 설치하면 영화가 자동으로 열려요.</string>
+    <!-- 플레이어 앱을 열지 못했을 때 표시됩니다. %1$s는 플레이어 또는 앱 이름입니다. -->
+    <string name="cinema_handoff_failed_body">이 TV에서 %1$s 앱을 열지 못했어요. 아래를 선택해 다시 시도하세요.</string>
+    <!-- 영화를 플레이어에서 다시 여는 동작. %1$s는 플레이어 이름입니다. -->
+    <string name="cinema_handoff_launch_again">%1$s에서 열기</string>
+    <string name="cinema_handoff_play_trivia_again">퀴즈 다시 하기</string>
+
+    <!-- 설정 카테고리와 컨트롤 -->
+    <string name="cinema_settings_cat_trivia">퀴즈 서버</string>
+    <string name="cinema_settings_cat_playback">재생</string>
+    <string name="cinema_settings_cat_display">디스플레이 및 4K</string>
+    <string name="cinema_settings_cat_updates">업데이트</string>
+    <string name="cinema_settings_cat_about">정보</string>
+    <string name="cinema_settings_autoplay_title">이 TV에서 자동 재생</string>
+    <string name="cinema_settings_autoplay_body">Jellyfin, Emby, Plex 또는 Kodi를 연 뒤 이 TV에서 재생을 자동으로 시작해요.</string>
+    <string name="cinema_settings_local_player_title">로컬 동영상 플레이어</string>
+    <string name="cinema_settings_local_player_body">로컬 저장소, USB 드라이브, WebDAV 공유의 영화를 어떤 플레이어로 열지 선택하세요.</string>
+    <string name="cinema_settings_hud_title">상영 시간 코너 배지</string>
+    <string name="cinema_settings_hud_body">퀴즈 중에 영화 제목과 카운트다운을 화면 구석에 조용히 표시해요.</string>
+    <string name="cinema_settings_transition_title">상영 전 안내</string>
+    <string name="cinema_settings_transition_body">영화를 시작하기 전에 휴대폰 무음 안내와 타이틀 카드를 보여 줘요.</string>
+    <string name="cinema_settings_chimes_title">상영 전 차임벨</string>
+    <string name="cinema_settings_chimes_body">상영 전 전환 중에 은은한 극장 차임벨을 재생해요.</string>
+    <string name="cinema_settings_voice_title">음성 안내</string>
+    <string name="cinema_settings_voice_body">TV 음성으로 휴대폰 안내와 영화 제목을 읽어 줘요.</string>
+    <string name="cinema_settings_display_4k_title">최고 해상도 우선</string>
+    <string name="cinema_settings_display_4k_body">TV가 지원하는 가장 높은 네이티브 4K UHD 디스플레이 모드를 요청해요.</string>
+    <string name="cinema_settings_display_wcg_title">광색역 및 HDR</string>
+    <string name="cinema_settings_display_wcg_body">TV가 지원하는 경우 아트워크와 슬라이드를 Display P3와 HDR로 렌더링해요.</string>
+    <string name="cinema_settings_display_current">현재 디스플레이</string>
+</resources>

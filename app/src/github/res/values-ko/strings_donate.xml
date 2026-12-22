@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 팁과 월간 후원이 GitHub Sponsors, Ko-fi, Buy Me a Coffee를 거치는 GitHub 빌드의 응원
+         문구입니다. 두 빌드가 함께 쓰는 문구는 src/main에 있습니다. -->
+    <!-- 응원 알림 제목("Northern Reel은 무료 오픈소스예요.") 아래의 줄. -->
+    <string name="donate_bar_ask">팁을 남기고 계속 무료로 유지해 주세요 →</string>
+    <string name="donate_lead">Northern Reel은 무료이며, 오픈소스이고, 광고가 없어요. 유료 기능도, 추가 구매 유도도, 그럴 계획도 없어요. 이를 지켜 주는 것이 바로 팁과 후원이에요.</string>
+    <!-- 설정의 정보 섹션에서 응원하기 아래. -->
+    <string name="settings_support_body">GitHub Sponsors, Ko-fi 또는 Buy Me a Coffee로 팁을 남길 수 있어요.</string>
+
+    <!-- TV에서, 팁을 남기는 모든 방법을 나열한 tinkernorth.com 페이지의 QR 코드 옆에 표시되며,
+         그 뒤에 페이지의 짧은 주소가 이어집니다. -->
+    <string name="donate_page_title">팁을 남기는 모든 방법을 한 페이지에</string>
+    <!-- 가장 먼저 나오는 권장 방법: %1$s는 GitHub Sponsors입니다. -->
+    <string name="donate_cta_recommended">%1$s에서 후원하기 (권장)</string>
+
+    <!-- 팁을 남기는 방법마다 카드가 있습니다: 이름, 권장 방법에 붙는 배지, 설명, 팁을 받는 주기와
+         결제 수단, 그리고 링크입니다. -->
+    <string name="donate_badge_recommended">권장</string>
+    <string name="donate_meta_cadence">주기</string>
+    <string name="donate_meta_pays_with">결제 수단</string>
+    <!-- %1$s: 방법의 이름, 예를 들어 Ko-fi. -->
+    <string name="donate_visit">%1$s 열기 →</string>
+    <string name="donate_cadence_recurring">정기</string>
+    <string name="donate_cadence_one_time">일회성</string>
+    <string name="donate_cadence_either">둘 다</string>
+    <string name="donate_tier_sponsors_blurb">GitHub에서 처리하는 월간 후원이에요. 수수료가 가장 낮고 플랫폼 몫이 없어요. 매달 꾸준히 Northern Reel을 응원하는 가장 안정적인 방법이며, 해당되는 경우 GitHub Sponsors Matching Fund를 통해 GitHub가 같은 금액을 더해 주는 유일한 방법이기도 해요.</string>
+    <string name="donate_tier_sponsors_currencies">카드, PayPal, GitHub 크레딧</string>
+    <string name="donate_tier_kofi_blurb">팁 단지예요. 커피 한 잔을 사 주세요. 계정이 필요 없어요. Ko-fi는 일회성 팁에서 수수료를 떼지 않아서 모든 금액이 프로젝트에 전달돼요.</string>
+    <string name="donate_tier_kofi_currencies">카드, Apple Pay, Google Pay, PayPal</string>
+    <string name="donate_tier_bmac_blurb">간단한 일회성 선물이나 월간 멤버십이에요. 카드, Apple Pay, Google Pay를 사용할 수 있어요. GitHub 계정이 없다면 딱 좋아요.</string>
+    <string name="donate_tier_bmac_currencies">카드, Apple Pay, Google Pay</string>
+</resources>

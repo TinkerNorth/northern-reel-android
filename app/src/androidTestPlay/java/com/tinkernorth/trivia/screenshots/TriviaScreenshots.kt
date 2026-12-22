@@ -63,6 +63,7 @@ class TriviaScreenshots {
     private val locale = args.getString("testLocale")
     private val useLiveCatalog = args.getString("useLiveCatalog")?.equals("true", ignoreCase = true) == true
     private val liveServer = args.getString("liveServer")?.takeIf { it.isNotBlank() } ?: LIVE_SERVER
+    private val livePacks = LIVE_PACKS[Locale.forLanguageTag(locale.orEmpty()).language] ?: LIVE_PACKS.getValue("en")
     private val television =
         app.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
 
@@ -103,7 +104,7 @@ class TriviaScreenshots {
                         startTrivia in labels &&
                         reminderHeadline !in labels &&
                         connectionsNotice !in labels &&
-                        (!useLiveCatalog || ("Halloween movie night" in labels && "Christmas movie night" in labels))
+                        (!useLiveCatalog || (livePacks.halloweenTitle in labels && livePacks.christmasTitle in labels))
                 }
                 if (useLiveCatalog) SystemClock.sleep(COVER_SETTLE_MS)
                 capture(if (useLiveCatalog) "01_home" else "01_main_menu")
@@ -126,8 +127,8 @@ class TriviaScreenshots {
                 awaitWindowLabels("the Show Setup screen") { labels ->
                     startCta in labels &&
                         durationLabel in labels &&
-                        "All movie trivia" in labels &&
-                        "Halloween movie night" in labels
+                        livePacks.allTitle in labels &&
+                        livePacks.halloweenTitle in labels
                 }
                 SystemClock.sleep(COVER_SETTLE_MS)
                 capture("02_show_setup")
@@ -149,7 +150,7 @@ class TriviaScreenshots {
     @Test
     fun shot03_question() {
         if (useLiveCatalog) {
-            captureSlide(liveServer, HALLOWEEN, HALLOWEEN_QUESTION_SLIDE, "03_halloween_question")
+            captureSlide(liveServer, HALLOWEEN + livePacks.idSuffix, HALLOWEEN_QUESTION_SLIDE, "03_halloween_question")
         } else {
             captureSlide(SAMPLE_SERVER, MOVIE, 0, "03_question")
         }
@@ -159,7 +160,7 @@ class TriviaScreenshots {
     fun shot04_answer() {
         assumeTrue(television)
         if (useLiveCatalog) {
-            captureSlide(liveServer, CHRISTMAS, CHRISTMAS_ANSWER_SLIDE, "04_christmas_answer")
+            captureSlide(liveServer, CHRISTMAS + livePacks.idSuffix, CHRISTMAS_ANSWER_SLIDE, "04_christmas_answer")
         } else {
             captureSlide(SAMPLE_SERVER, MOVIE, 1, "04_answer")
         }
@@ -179,7 +180,7 @@ class TriviaScreenshots {
     fun shot06_mystery_star_reveal() {
         if (useLiveCatalog) {
             assumeTrue(television)
-            captureSlide(liveServer, HALLOWEEN, HALLOWEEN_TITLE_SLIDE, "06_mixed_up_title")
+            captureSlide(liveServer, HALLOWEEN + livePacks.idSuffix, HALLOWEEN_TITLE_SLIDE, "06_mixed_up_title")
             return
         }
         val name = if (television) "06_mystery_star_reveal" else "04_mystery_star_reveal"
@@ -411,7 +412,22 @@ class TriviaScreenshots {
         }
     }
 
+    // The live catalog's packs as a language sees them: the pack list shows a language its own packs first,
+    // so that language's Home names them (and a pack's id carries the language), while every other
+    // language sees the English packs.
+    private data class LivePacks(
+        val idSuffix: String,
+        val allTitle: String,
+        val halloweenTitle: String,
+        val christmasTitle: String,
+    )
+
     private companion object {
+        val LIVE_PACKS =
+            mapOf(
+                "en" to LivePacks("", "All movie trivia", "Halloween movie night", "Christmas movie night"),
+                "ko" to LivePacks("-ko", "모든 영화 퀴즈", "핼러윈 무비 나이트", "크리스마스 무비 나이트"),
+            )
         const val MOVIE = "sample-movie-night"
         const val SPACE = "sample-space-explorers"
         const val HALLOWEEN = "halloween-night"
@@ -422,7 +438,7 @@ class TriviaScreenshots {
         const val ORBIT_QUESTION = 12
         const val SAMPLE_SERVER = "http://127.0.0.1:18787"
         const val LIVE_SERVER = "https://northern-reel.tinkernorth.com"
-        const val COVER_SETTLE_MS = 1_500L
+        const val COVER_SETTLE_MS = 5_000L
         const val COLOR_TOLERANCE = 6
     }
 }

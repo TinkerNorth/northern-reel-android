@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pack_included">앱에 기본 포함</string>
+    <string name="pack_offline">오프라인에서 사용 가능</string>
+    <string name="pack_questions_saved">문제가 이 기기에 저장됨</string>
+    <string name="pack_download">시작할 때 다운로드돼요</string>
+    <string name="pack_needs_connection">다운로드하려면 연결이 필요해요</string>
+    <string name="pack_source_refresh">%1$s에서 저장된 목록의 업데이트를 확인하는 중…</string>
+    <string name="pack_source_saved">%1$s에서 가져온 저장된 목록을 표시 중</string>
+    <string name="pack_source_failed">%1$s에서 팩을 불러오지 못했어요</string>
+    <string name="pack_source_empty">%1$s에 아직 팩이 없어요</string>
+    <string name="pack_source_live">%1$s의 온라인 팩</string>
+    <string name="pack_source_loading">%1$s에서 팩을 확인하는 중…</string>
+    <string name="movie_time_passed">그 시간은 이미 지났어요. 영화 시작 시간을 다시 선택하세요.</string>
+    <string name="menu_movie_at">%1$s 영화</string>
+</resources>
