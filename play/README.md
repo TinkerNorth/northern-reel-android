@@ -172,11 +172,16 @@ not review it for TV otherwise. Every build of Northern Reel declares:
   `drawable-xhdpi/banner.png`, 320x180 and opaque, with the app's name,
   which is the app's tile on the TV's home screen (the store's 1280x720
   TV banner is a separate image);
-- dedicated Android TV form factor: `android.software.leanback` is
-  declared with `required="true"`, while `android.hardware.touchscreen`
-  and `android.hardware.faketouch` are `required="false"` (and LiteRT's
-  `android.hardware.npu` stays `required="false"`), as documented in
-  [`PERMISSIONS_JUSTIFICATION.md`](PERMISSIONS_JUSTIFICATION.md);
+- TV first, phones and tablets too: `android.software.leanback` is
+  declared with `required="false"`, so the one bundle reaches phones and
+  tablets as well as TVs, and `android.hardware.touchscreen` and
+  `android.hardware.faketouch` are `required="false"`, so TVs can install
+  it (LiteRT's `android.hardware.npu` stays `required="false"` too), as
+  documented in [`PERMISSIONS_JUSTIFICATION.md`](PERMISSIONS_JUSTIFICATION.md)
+  and pinned by `InstallableDevicesTest`;
+- `android:screenOrientation="sensorLandscape"` on every activity: the
+  screens are TV layouts, so phones and tablets show them in landscape
+  too (pinned by `ScreenOrientationTest`);
 - `android:appCategory="game"`, matching the listing's Games category;
 - a minimum of Android 7.0 (API 24), and native code for `armeabi-v7a`,
   `arm64-v8a` and `x86_64`: since 1 August 2026 a TV app must support

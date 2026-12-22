@@ -223,7 +223,9 @@ backup and device transfer.
   coordinator's: the slide, the overlay with its words, whether the leave
   dialog is up and whether the screen stays on. The remote's keys go
   through one pure function, `playerActionFor`, so the key table is
-  tested without a device.
+  tested without a device. On a touchscreen, `SlideSwipeTracker` reads a
+  sideways swipe from the touches the player receives, and
+  `playerActionForSwipe` maps it as the left and right keys are mapped.
 - When the show ends, the player hands over to `EndActivity` (`ui/end`),
   a screen of its own rather than an overlay, so the support reminder it
   shows never stands in the player: "That's the end of <pack>", Play

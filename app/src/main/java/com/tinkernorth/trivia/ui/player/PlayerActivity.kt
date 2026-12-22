@@ -10,7 +10,9 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.activity.addCallback
@@ -82,6 +84,7 @@ class PlayerActivity : BaseImmersiveActivity() {
     @Inject lateinit var artworkLoader: RemoteArtworkLoader
 
     private val viewModel: PlayerViewModel by viewModels()
+    private val swipes by lazy { SlideSwipeTracker(ViewConfiguration.get(this).scaledPagingTouchSlop.toFloat()) }
     private lateinit var binding: ActivityPlayerBinding
     private lateinit var slides: SlideRenderer
     private lateinit var slideContentView: FrameLayout
@@ -190,6 +193,26 @@ class PlayerActivity : BaseImmersiveActivity() {
         val action = if (isTableKey) playerActionFor(state, event.keyCode) else null
         if (action == null) return super.dispatchKeyEvent(event)
         perform(action)
+        return true
+    }
+
+    // A sideways swipe moves between slides as the left and right keys do. Its lift-off reaches the
+    // views as a cancel, or the slide under the finger would also take it for a tap and pause.
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val swipe = swipes.track(event.actionMasked, event.x, event.y)
+        val action = swipe?.let(::swipeActionOrNull) ?: return super.dispatchTouchEvent(event)
+        perform(action)
+        return dispatchAsCancel(event)
+    }
+
+    private fun swipeActionOrNull(swipe: SlideSwipe): PlayerAction? =
+        if (transitionActive) null else playerActionForSwipe(viewModel.currentState(), swipe)
+
+    private fun dispatchAsCancel(event: MotionEvent): Boolean {
+        val cancel = MotionEvent.obtain(event)
+        cancel.action = MotionEvent.ACTION_CANCEL
+        super.dispatchTouchEvent(cancel)
+        cancel.recycle()
         return true
     }
 

@@ -80,6 +80,24 @@ fun playerActionFor(
     }
 }
 
+/**
+ * What a sideways swipe across the slide does in [state]: while the show plays, a leftward swipe goes
+ * to the next slide as the right key does, and a rightward one to the previous slide as the left key
+ * does. Anywhere else, and while the leave dialog comes up, it is null and the touch is left to what is
+ * on screen.
+ */
+fun playerActionForSwipe(
+    state: PlayerUiState,
+    swipe: SlideSwipe,
+): PlayerAction? {
+    val isPlayingUncovered = state.phase == SessionPhase.Playing && state.leave == null
+    if (!isPlayingUncovered) return null
+    return when (swipe) {
+        SlideSwipe.Leftward -> PlayerAction.Next
+        SlideSwipe.Rightward -> PlayerAction.Previous
+    }
+}
+
 private fun backActionIn(phase: SessionPhase): PlayerAction =
     when (phase) {
         SessionPhase.Preparing, SessionPhase.Failed -> PlayerAction.CancelPreparation

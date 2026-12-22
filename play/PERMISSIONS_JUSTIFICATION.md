@@ -120,11 +120,12 @@ GitHub build has no billing code and does not declare it.
 
 ## Hardware features
 
-Northern Reel is a dedicated Android TV and Google TV application:
+Northern Reel is made for Android TV and Google TV first, and the same
+build runs on phones and tablets:
 
 | Feature | Required | Why it is listed |
 |---|---|---|
-| `android.software.leanback` | **Yes** | Northern Reel is a dedicated Android TV / Google TV app |
+| `android.software.leanback` | No | TV first, but phones and tablets install the same build |
 | `android.hardware.touchscreen` | No | TVs have no touchscreen; every screen works with the D-pad |
 | `android.hardware.faketouch` | No | Not even basic touch emulation is needed, and TVs lack it |
 | `android.hardware.npu` | No | Declared by LiteRT, the on-device image segmentation runtime, which runs on the CPU here |

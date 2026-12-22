@@ -29,8 +29,9 @@ TinkerNorth or connect your own static server in Settings.
 - TV first: a Leanback launcher entry and banner, every screen driven by
   the D-pad alone, margins inside a TV's overscan, and a QR code to scan
   with a phone wherever a link would need a browser
-- Runs on phones and tablets too, in either orientation: the slides fit
-  the screen, and a tap pauses them
+- Runs on phones and tablets too, in landscape like a TV: the slides fit
+  the screen, a tap pauses them, and a swipe left or right moves to the
+  next or the previous slide
 - Nine kinds of round: movie trivia, odd one out, where in the world and
   who said it (multiple choice), true or false, finish the line, mixed-up
   titles, emoji movies, and the mystery star, a silhouette to guess and a
@@ -95,11 +96,11 @@ when reusing files.
 ## Install
 
 - **From Google Play**, once Northern Reel is listed there: Google Play
-  installs and updates it on Google TV and Android TV, and tips go
-  through Google Play. Google Play signs its build with its own key, not
-  the GitHub APK's, so to switch between the two, uninstall the one you
-  have first. Uninstalling deletes a paused trivia and, unless Android's
-  backup brings them back, your settings.
+  installs and updates it on Google TV, Android TV, phones and tablets,
+  and tips go through Google Play. Google Play signs its build with its
+  own key, not the GitHub APK's, so to switch between the two, uninstall
+  the one you have first. Uninstalling deletes a paused trivia and, unless
+  Android's backup brings them back, your settings.
 - **From GitHub Releases**: download
   [`trivia.apk`](https://github.com/TinkerNorth/northern-reel-android/releases/latest/download/trivia.apk)
   from the latest release. On a phone, open it and allow your browser to

@@ -11,6 +11,16 @@ release.
 
 ## [Unreleased]
 
+### Added
+
+- **Phones and tablets on Google Play.** The Google Play build now
+  installs on Android phones and tablets as well as on Android TV and
+  Google TV, as the GitHub build already did. Every screen works by
+  touch and turns to landscape, the shape it is made for.
+- **Swipe between slides.** On a touchscreen, swipe left during the show
+  to move on to the next slide, or right to go back to the previous one,
+  as the remote's right and left buttons do.
+
 ## [1.1.0] - 2026-12-22
 
 Northern Reel now speaks Korean: every screen is translated, and the

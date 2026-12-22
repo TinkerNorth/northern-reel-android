@@ -156,6 +156,32 @@ class PlayerActionTest {
         }
     }
 
+    // ── Swipes across the slide ─────────────────────────────────────────────
+
+    @Test
+    fun `while playing, a leftward swipe goes to the next slide and a rightward one to the previous`() {
+        val playing = PlayerUiState(phase = SessionPhase.Playing)
+        assertEquals(PlayerAction.Next, playerActionForSwipe(playing, SlideSwipe.Leftward))
+        assertEquals(PlayerAction.Previous, playerActionForSwipe(playing, SlideSwipe.Rightward))
+    }
+
+    @Test
+    fun `while the leave dialog comes up over the playing show, a swipe does nothing`() {
+        val leaving = PlayerUiState(phase = SessionPhase.Playing, leave = LeaveRequest(fromPlaying = true))
+        for (swipe in SlideSwipe.entries) {
+            assertNull("$swipe", playerActionForSwipe(leaving, swipe))
+        }
+    }
+
+    @Test
+    fun `outside play, a swipe is left to whatever is on screen`() {
+        for (phase in SessionPhase.entries - SessionPhase.Playing) {
+            for (swipe in SlideSwipe.entries) {
+                assertNull("$phase $swipe", playerActionForSwipe(PlayerUiState(phase = phase), swipe))
+            }
+        }
+    }
+
     // ── First presses only ──────────────────────────────────────────────────
 
     @Test
