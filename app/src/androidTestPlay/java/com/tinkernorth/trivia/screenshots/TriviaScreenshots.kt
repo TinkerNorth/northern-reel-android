@@ -438,7 +438,7 @@ class TriviaScreenshots {
         const val ORBIT_QUESTION = 12
         const val SAMPLE_SERVER = "http://127.0.0.1:18787"
         const val LIVE_SERVER = "https://northern-reel.tinkernorth.com"
-        const val COVER_SETTLE_MS = 1_500L
+        const val COVER_SETTLE_MS = 5_000L
         const val COLOR_TOLERANCE = 6
     }
 }
