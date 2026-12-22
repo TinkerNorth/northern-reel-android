@@ -47,6 +47,7 @@ play/
       de-DE/                    German, the same files as en-US
       es-ES/                    Spanish
       fr-FR/                    French
+      ko-KR/                    Korean
       pt-BR/                    Brazilian Portuguese
     unsupported/
       bs/                       Bosnian, parked: Play has no Bosnian listing
@@ -138,20 +139,20 @@ committed. Screenshot folders upload as they are.
 ## Locales
 
 English (United States) is the canonical listing. The app also ships in
-Bosnian, German, Spanish, French and Brazilian Portuguese
+Bosnian, German, Spanish, French, Korean and Brazilian Portuguese
 (`app/src/main/res/xml/locales_config.xml`), and the listing follows it
-under Play's codes: `de-DE`, `es-ES`, `fr-FR`, and `pt-BR` for Android's
-`pt-rBR`. Each listing locale has a title and both descriptions, the
-release notes of every version from 1.0.0 on, its own copy of the icon,
-the feature graphic and the TV banner (their only words are the names
-"Northern Reel" and "TinkerNorth"), and its own TV and phone screenshots;
-`check_play_metadata.py` fails a locale without them, and
+under Play's codes: `de-DE`, `es-ES`, `fr-FR`, `ko-KR`, and `pt-BR` for
+Android's `pt-rBR`. Each listing locale has a title and both
+descriptions, the release notes of every version from 1.0.0 on, its own
+copy of the icon, the feature graphic and the TV banner (their only words
+are the names "Northern Reel" and "TinkerNorth"), and its own TV and phone
+screenshots; `check_play_metadata.py` fails a locale without them, and
 `store-screenshots.yml` captures every locale folder it finds. Play
 offers no Bosnian listing language, so the Bosnian listing waits under
 `play/metadata/unsupported/bs/`, outside what supply uploads, until it
 does; it keeps its texts and release notes in step with the others but
 has no images. A change to the English listing, and every release's
-notes, lands in all six languages in the same pull request.
+notes, lands in all seven languages in the same pull request.
 
 ## Android TV
 

@@ -7,7 +7,8 @@
             "de-DE": "Ein einmaliges Dankeschön an den Entwickler von Northern Reel. Es schaltet nichts frei; Northern Reel bleibt für alle gleich.",
             "es-ES": "Un agradecimiento único al desarrollador de Northern Reel. No desbloquea nada; Northern Reel sigue igual para todos.",
             "fr-FR": "Un merci ponctuel au développeur de Northern Reel. Il ne débloque rien ; Northern Reel reste identique pour tout le monde.",
-            "pt-BR": "Um agradecimento único ao desenvolvedor do Northern Reel. Não desbloqueia nada; o Northern Reel continua igual para todo mundo."
+            "pt-BR": "Um agradecimento único ao desenvolvedor do Northern Reel. Não desbloqueia nada; o Northern Reel continua igual para todo mundo.",
+            "ko-KR": "Northern Reel 개발자에게 전하는 일회성 감사 인사예요. 잠금 해제되는 기능은 없고, Northern Reel은 모두에게 똑같아요."
         },
         "products": [
             {
@@ -18,7 +19,8 @@
                     "de-DE": "Kleines Trinkgeld",
                     "es-ES": "Propina pequeña",
                     "fr-FR": "Petit pourboire",
-                    "pt-BR": "Gorjeta pequena"
+                    "pt-BR": "Gorjeta pequena",
+                    "ko-KR": "작은 팁"
                 }
             },
             {
@@ -29,7 +31,8 @@
                     "de-DE": "Mittleres Trinkgeld",
                     "es-ES": "Propina mediana",
                     "fr-FR": "Pourboire moyen",
-                    "pt-BR": "Gorjeta média"
+                    "pt-BR": "Gorjeta média",
+                    "ko-KR": "중간 팁"
                 }
             },
             {
@@ -40,7 +43,8 @@
                     "de-DE": "Großes Trinkgeld",
                     "es-ES": "Propina grande",
                     "fr-FR": "Grand pourboire",
-                    "pt-BR": "Gorjeta grande"
+                    "pt-BR": "Gorjeta grande",
+                    "ko-KR": "큰 팁"
                 }
             },
             {
@@ -51,7 +55,8 @@
                     "de-DE": "Sehr großes Trinkgeld",
                     "es-ES": "Propina muy grande",
                     "fr-FR": "Très grand pourboire",
-                    "pt-BR": "Gorjeta generosa"
+                    "pt-BR": "Gorjeta generosa",
+                    "ko-KR": "아주 큰 팁"
                 }
             },
             {
@@ -62,7 +67,8 @@
                     "de-DE": "Riesiges Trinkgeld",
                     "es-ES": "Propina enorme",
                     "fr-FR": "Pourboire énorme",
-                    "pt-BR": "Gorjeta enorme"
+                    "pt-BR": "Gorjeta enorme",
+                    "ko-KR": "엄청난 팁"
                 }
             },
             {
@@ -73,7 +79,8 @@
                     "de-DE": "Legendäres Trinkgeld",
                     "es-ES": "Propina legendaria",
                     "fr-FR": "Pourboire légendaire",
-                    "pt-BR": "Gorjeta lendária"
+                    "pt-BR": "Gorjeta lendária",
+                    "ko-KR": "전설의 팁"
                 }
             }
         ]
@@ -85,14 +92,16 @@
             "de-DE": "Unterstützung für Northern Reel",
             "es-ES": "Apoyo a Northern Reel",
             "fr-FR": "Soutien à Northern Reel",
-            "pt-BR": "Apoio ao Northern Reel"
+            "pt-BR": "Apoio ao Northern Reel",
+            "ko-KR": "Northern Reel 서포터"
         },
         "description": {
             "en-US": "A monthly thank-you to the Northern Reel developer. Renews monthly until cancelled in Google Play. It unlocks nothing.",
             "de-DE": "Ein monatliches Dankeschön an den Entwickler von Northern Reel. Verlängert sich monatlich, bis es in Google Play gekündigt wird. Es schaltet nichts frei.",
             "es-ES": "Un agradecimiento mensual al desarrollador de Northern Reel. Se renueva cada mes hasta cancelarlo en Google Play. No desbloquea nada.",
             "fr-FR": "Un merci mensuel au développeur de Northern Reel. Se renouvelle chaque mois jusqu'à annulation dans Google Play. Il ne débloque rien.",
-            "pt-BR": "Um agradecimento mensal ao desenvolvedor do Northern Reel. Renova todo mês até ser cancelado no Google Play. Não desbloqueia nada."
+            "pt-BR": "Um agradecimento mensal ao desenvolvedor do Northern Reel. Renova todo mês até ser cancelado no Google Play. Não desbloqueia nada.",
+            "ko-KR": "Northern Reel 개발자에게 전하는 월간 감사 인사예요. Google Play에서 취소하기 전까지 매달 갱신돼요. 잠금 해제되는 기능은 없어요."
         },
         "basePlans": [
             { "basePlanId": "monthly-1", "price": "1.00" },
