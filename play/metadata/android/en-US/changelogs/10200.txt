@@ -1,0 +1,1 @@
+Northern Reel 1.2.0: now on phones and tablets too, in landscape, and on a touchscreen a swipe left or right moves to the next or previous slide.

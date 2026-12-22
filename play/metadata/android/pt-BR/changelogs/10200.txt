@@ -1,0 +1,1 @@
+Northern Reel 1.2.0: agora também em celulares e tablets, na horizontal, e, em telas sensíveis ao toque, basta deslizar para a esquerda ou a direita para ir ao slide seguinte ou anterior.

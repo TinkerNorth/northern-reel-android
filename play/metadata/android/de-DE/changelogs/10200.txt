@@ -1,0 +1,1 @@
+Northern Reel 1.2.0: jetzt auch auf Handys und Tablets im Querformat, und auf einem Touchscreen wechselst du per Wischen nach links oder rechts zur nächsten oder vorherigen Folie.

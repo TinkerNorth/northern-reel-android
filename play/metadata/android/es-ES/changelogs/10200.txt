@@ -1,0 +1,1 @@
+Northern Reel 1.2.0: ahora también en teléfonos y tabletas, en horizontal, y en una pantalla táctil puedes deslizar a la izquierda o a la derecha para pasar a la diapositiva siguiente o anterior.
