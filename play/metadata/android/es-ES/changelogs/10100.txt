@@ -1,0 +1,1 @@
+Northern Reel 1.1.0: ahora también en coreano (한국어), con versiones en coreano de los tres paquetes de trivia.
