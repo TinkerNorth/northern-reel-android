@@ -12,9 +12,11 @@ library (Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV NAS, or local TV
 and USB storage) to run trivia right up until showtime, play a calm
 pre-show reminder, and automatically hand off to the chosen movie.
 
-Northern Reel is a dedicated Android TV and Google TV app
-(`android.software.leanback` `required="true"`), designed for 1080p and 4K
-wide-colour-gamut TVs and operated entirely with a TV remote D-pad.
+Northern Reel is made for Android TV and Google TV first, designed for
+1080p and 4K wide-colour-gamut TVs and operated entirely with a TV remote
+D-pad. The same build also installs on phones and tablets
+(`android.software.leanback` `required="false"`), where every screen works
+by touch; see [On a phone or tablet](#on-a-phone-or-tablet).
 
 ## No login required
 
@@ -59,6 +61,14 @@ a network connection. Nothing else needs to be set up.
 8. Press Home mid-show: playback and music pause cleanly. Reopen Northern
    Reel and Home offers *Resume trivia* right where you stopped.
 9. Back on Home returns to the TV's home screen.
+
+## On a phone or tablet
+
+The same steps work by touch, with every screen in landscape: tap where
+the steps above say to press Select. During the show, a tap on the slide
+pauses it and opens the pause overlay, a swipe left or right moves to the
+next or the previous slide while playback keeps running, and the system
+Back gesture opens the leave prompt.
 
 ## Testing optional movie connections and pre-show preview
 

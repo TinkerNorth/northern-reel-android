@@ -35,7 +35,7 @@ You are setting up and configuring the Android TV app **Northern Reel: Movie Tri
 | **Store Category** | **Games → Trivia** |
 | **Free or Paid** | **Free** (optional Play Billing tip jar that unlocks nothing) |
 | **Contains Ads** | **No** (`com.google.android.gms.permission.AD_ID` is absent; Firebase Analytics is intentionally omitted) |
-| **Form Factor** | **Dedicated Android TV / Google TV app** (`android.software.leanback required="true"`, `touchscreen required="false"`, `faketouch required="false"`) |
+| **Form Factor** | **Android TV / Google TV first, phones and tablets too** (`android.software.leanback required="false"`, `touchscreen required="false"`, `faketouch required="false"`) |
 | **Min / Target / Compile SDK** | `minSdk = 24` (Android 7.0) / `targetSdk = 37` / `compileSdk = 37` |
 | **Supported Native ABIs** | `armeabi-v7a`, `arm64-v8a`, `x86_64` (16 KB page-size aligned, `useLegacyPackaging = false`) |
 | **Initial Version Tag / Name / Code** | Bare tag `1.0.0` (NO `v` prefix) → `versionName = 1.0.0`, `versionCode = 10000` (formula: `major*10000 + minor*100 + patch`) |
@@ -185,7 +185,7 @@ Navigate to **Test and release → Setup → App signing** BEFORE creating any O
 1. Go to **Test and release → Setup → Advanced settings → Form factors** tab.
 2. Click **+ Add form factor / Add release type** → select **Android TV**.
 3. Confirm the opt-in and agree to the Android TV review policy.
-4. Note: Northern Reel declares `<uses-feature android:name="android.software.leanback" android:required="true" />`, so Play will target Android TV / Google TV devices only. Ensure the 1280×720 TV banner and 1920×1080 TV screenshots are uploaded in every listing locale (Step 10) BEFORE submitting for review.
+4. Note: Northern Reel declares `<uses-feature android:name="android.software.leanback" android:required="false" />`, so Play offers the one bundle to phones and tablets as well as Android TV / Google TV devices. Ensure the 1280×720 TV banner and 1920×1080 TV screenshots are uploaded in every listing locale (Step 10) BEFORE submitting for review.
 
 ---
 
@@ -202,7 +202,7 @@ Go to **Monitor and improve → Policy and programmes → App content** and comp
 #### 9.3 App Access
 - **Answer:** **All functionality in my app is available without any access restrictions.**
 - *(If Play Console provides a reviewer notes / instructions field, paste the summary below:)*
-  > Northern Reel is a dedicated Android TV / Google TV app (`leanback required="true"`) with no accounts or login. First launch opens a Welcome screen (`Get started` focused). Home shows `Start trivia` and live packs from `https://northern-reel.tinkernorth.com` plus an offline built-in pack (`Movie night mix`). Pick any pack -> `Start trivia` -> artwork/music download and the slideshow starts automatically (Select/Play-Pause opens Pause overlay; Left/Right skips slides; Back opens leave prompt). To test optional movie-night handoff and the pre-show announcement without a home media server, open `Connections -> Sample library` or `Settings -> Pre-show -> Preview pre-show transition`. Full guide in `play/REVIEWER_NOTES.md`.
+  > Northern Reel is an Android TV / Google TV app that also runs on phones and tablets (`leanback required="false"`), with no accounts or login. First launch opens a Welcome screen (`Get started` focused). Home shows `Start trivia` and live packs from `https://northern-reel.tinkernorth.com` plus an offline built-in pack (`Movie night mix`). Pick any pack -> `Start trivia` -> artwork/music download and the slideshow starts automatically (Select/Play-Pause opens Pause overlay; Left/Right skips slides; Back opens leave prompt; on a touchscreen, a tap pauses and a swipe left or right skips slides). To test optional movie-night handoff and the pre-show announcement without a home media server, open `Connections -> Sample library` or `Settings -> Pre-show -> Preview pre-show transition`. Full guide in `play/REVIEWER_NOTES.md`.
 
 #### 9.4 Content Rating (IARC Questionnaire)
 - **Email address:** `privacy@tinkernorth.com` (or TinkerNorth's standard Play contact email matching Dish)
@@ -258,7 +258,7 @@ Go to **Monitor and improve → Policy and programmes → App content** and comp
 #### 9.8 Photo and Video Permissions Declaration (`READ_MEDIA_VIDEO`)
 Because `AndroidManifest.xml` declares `READ_MEDIA_VIDEO` (and `READ_MEDIA_VISUAL_USER_SELECTED`, `READ_EXTERNAL_STORAGE` maxSdkVersion 32), Play Console will require completing the **Photo and video permissions** declaration under App Content. Select **`READ_MEDIA_VIDEO` only** (Northern Reel does NOT declare `READ_MEDIA_IMAGES`) and provide this justification:
 
-> **Core functionality requiring persistent video library access:** Northern Reel is a dedicated Android TV / Google TV movie-night host app (`android.software.leanback required="true"`) that plays timed movie-night trivia until showtime and then automatically launches the host's chosen feature film. Alongside network media servers (Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV), Northern Reel includes an optional *Local, USB & NAS* movie source so hosts can scan internal TV storage and mounted USB drives via `MediaStore.Video.Media` to browse their movie library and launch playback at showtime in Northern Reel's built-in 4K Media3 ExoPlayer or an installed TV video player.
+> **Core functionality requiring persistent video library access:** Northern Reel is an Android TV / Google TV movie-night host app, which also runs on phones and tablets, that plays timed movie-night trivia until showtime and then automatically launches the host's chosen feature film. Alongside network media servers (Jellyfin, Plex, Emby, Kodi, Stremio, WebDAV), Northern Reel includes an optional *Local, USB & NAS* movie source so hosts can scan internal TV storage and mounted USB drives via `MediaStore.Video.Media` to browse their movie library and launch playback at showtime in Northern Reel's built-in 4K Media3 ExoPlayer or an installed TV video player.
 >
 > **Why Android Photo Picker is insufficient:** (1) Many Android TV and Google TV devices lack or do not support D-pad navigation in the touch-oriented system Photo Picker. (2) Hosts need persistent library browsing across movie nights (titles, runtimes, replay) rather than one-off file selection.
 >

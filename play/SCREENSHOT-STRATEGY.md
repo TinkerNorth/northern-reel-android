@@ -12,8 +12,9 @@ screens they show change.
 
 ## Rules
 
-- **TV first.** Northern Reel is a dedicated Android TV and Google TV app
-  (`android.software.leanback required="true"`). All captures come from a
+- **TV first.** Northern Reel is made for Android TV and Google TV first,
+  though phones and tablets install the same build
+  (`android.software.leanback required="false"`). All captures come from a
   real Android TV 1080p system image (`1920x1080`, xhdpi, 960x540 dp).
 - **The Google Play build.** Captures run the `play` flavor, the build
   Google Play distributes, which has no GitHub update notices.
@@ -60,8 +61,8 @@ TV, `1920x1080`:
 | 7 | `07_connections.png` | Connections | Jellyfin, Plex, Emby, Kodi, Stremio, Local/USB & NAS, and `northern-reel.tinkernorth.com` | Optional automatic movie-night handoff |
 | 8 | `08_settings.png` | Settings | Two-pane TV Settings with `https://northern-reel.tinkernorth.com (default)` | Server, playback, pre-show, 4K/HDR, and privacy controls |
 
-Phone listing slot (`phoneScreenshots/`, required by Play Console even for
-TV-only apps), `1920x1080` 16:9:
+Phone listing slot (`phoneScreenshots/`, which Play Console requires),
+`1920x1080` 16:9, for now the TV captures:
 
 | # | File | Source shot |
 |---|---|---|
