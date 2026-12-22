@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 슬라이드(view_slide_chrome.xml과 view_slide_* 레이아웃). 칩, 카드, 배지 라벨은 영어에서는
+         대문자로 쓰지만, 한국어에는 대소문자가 없으므로 그대로 씁니다. -->
+    <!-- 슬라이드 상단의 라운드 칩: 진행자가 소개하듯 문제의 종류를 알려 줍니다. -->
+    <string name="slide_round_standard">영화 퀴즈</string>
+    <string name="slide_round_odd_one_out">다른 하나 찾기</string>
+    <string name="slide_round_where_in_the_world">세계 어디일까요?</string>
+    <string name="slide_round_who_said_it">누가 한 말일까요?</string>
+    <string name="slide_round_true_false">참 또는 거짓</string>
+    <string name="slide_round_finish_the_line">대사 완성하기</string>
+    <string name="slide_round_mixed_up_title">뒤섞인 제목</string>
+    <string name="slide_round_emoji">이모지 영화</string>
+    <string name="slide_round_mystery_star">미스터리 스타</string>
+    <!-- 모든 정답 슬라이드에서 라운드 칩 옆에 붙는 칩. -->
+    <string name="slide_answer">정답</string>
+    <string name="slide_correct_option">%1$s, 정답</string>
+    <!-- 참/거짓 문제의 두 카드와 정답 슬라이드의 판정. -->
+    <string name="slide_true">참</string>
+    <string name="slide_false">거짓</string>
+    <!-- 판정 카드의 배지: 문장이 참이면 가벼운 "응", 거짓이면 "아니"에 해당합니다. -->
+    <string name="slide_verdict_true">맞아요</string>
+    <string name="slide_verdict_false">아니에요</string>
+    <string name="slide_fun_fact">재미있는 사실</string>
+    <!-- 누가 한 말일까요? 문제는 이 언어에서 쓰는 따옴표 사이에 인용문(%1$s)을 보여 줍니다. -->
+    <string name="slide_quote">“%1$s”</string>
+    <!-- 대사 완성하기 인용문 아래: 말하는 사람(%1$s)과 영화(%2$s), "안나, 겨울왕국". -->
+    <string name="slide_attribution">%1$s, %2$s</string>
+    <!-- 뒤섞인 제목의 타일 아래: 팩의 힌트(%1$s). -->
+    <string name="slide_hint">힌트: %1$s</string>
+    <!-- 미스터리 스타 문제: 제목과 그 아래 줄(뒤따르는 단서의 수를 알려 줍니다. 한 문제에 단서는
+         하나, 둘, 셋 중 하나). -->
+    <string name="slide_star_title">누구일까요?</string>
+    <string name="slide_star_lead_one">단서는 하나예요. 이름을 외쳐 보세요.</string>
+    <string name="slide_star_lead_two">단서는 두 개예요. 이름을 외쳐 보세요.</string>
+    <string name="slide_star_lead_three">단서는 세 개예요. 이름을 외쳐 보세요.</string>
+    <!-- 정답 슬라이드에서 미스터리 스타의 이름 위에 표시됩니다. -->
+    <string name="slide_star_its">정답은…</string>
+
+    <!-- 플레이어: 팩을 플레이할 수 있게 준비하는 중(overlay_prepare.xml). -->
+    <string name="player_preparing_title">쇼를 준비하는 중…</string>
+    <string name="player_preparing_reading">팩을 읽는 중…</string>
+    <string name="player_preparing_downloading">사진과 음악을 다운로드하는 중…</string>
+    <string name="player_preparing_cutting_out">미스터리 스타 사진을 오려내는 중…</string>
+    <string name="player_preparing_finishing">거의 다 됐어요…</string>
+    <!-- 이 단계가 파일 수로 어디까지 왔는지: "40개 중 12개". -->
+    <string name="player_preparing_count">%2$d개 중 %1$d개</string>
+
+    <!-- 플레이어: 팩을 준비하지 못했을 때(overlay_failure.xml). -->
+    <string name="player_failed_title">쇼를 준비하지 못했어요</string>
+    <string name="player_failed_access_refused">서버가 접근을 거부했어요.</string>
+    <string name="player_failed_unreachable">서버에 연결할 수 없어요. 연결 상태를 확인한 뒤 다시 시도하세요.</string>
+    <string name="player_failed_insecure">서버와 보안 연결을 만들 수 없어요.</string>
+    <string name="player_failed_needs_newer_app">이 팩을 사용하려면 Northern Reel 최신 버전이 필요해요.</string>
+    <string name="player_failed_too_large">이 팩은 너무 커서 읽을 수 없어요.</string>
+    <string name="player_failed_no_questions">이 팩에는 현재 버전의 Northern Reel에서 플레이할 수 있는 문제가 없어요.</string>
+    <string name="player_failed_unreadable">이 팩을 읽을 수 없어요.</string>
+    <string name="player_failed_local_network">Northern Reel에서 로컬 네트워크의 기기에 접속하려면 권한이 필요해요. 시스템 설정에서 허용한 뒤 다시 시도하세요.</string>
+    <!-- %1$s: 팩에 필요할 수 있는 여유 공간, 기기가 파일 크기를 쓰는 방식("260 MB"). -->
+    <string name="player_failed_no_space">이 팩에는 최대 %1$s의 여유 공간이 필요해요. 공간을 확보한 뒤 다시 시도하세요.</string>
+    <string name="player_failed_unexpected">서버가 Northern Reel에서 예상하지 못한 응답을 보냈어요.</string>
+    <string name="player_failed_storage">이 기기에 팩을 저장하지 못했어요.</string>
+
+    <!-- 플레이어: 준비 완료 카드(overlay_ready.xml). 첫 줄은 "<팩> · 문제 60개 · 약 60분"입니다. -->
+    <plurals name="player_ready_questions">
+        <item quantity="other">문제 %1$d개</item>
+    </plurals>
+    <plurals name="player_ready_minutes">
+        <item quantity="other">약 %1$d분</item>
+    </plurals>
+    <!-- 건너뛰거나 빠진 것이 없을 때의 준비 완료 줄. -->
+    <string name="player_ready">준비 완료.</string>
+    <!-- 빠진 것이 있을 때의 준비 완료 줄: %1$s는 그 목록으로, 아래 부분들로 만듭니다("참고: 최신 버전이
+         필요한 문제 1개, 다운로드하지 못한 사진 2장"). 한국어에서는 각 부분이 명사구라서 쉼표로
+         이어지고, 값 뒤에 조사가 붙지 않습니다. -->
+    <string name="player_ready_with_notes">준비 완료. 참고: %1$s.</string>
+    <plurals name="player_ready_needs_newer_app">
+        <item quantity="other">최신 버전이 필요한 문제 %1$d개</item>
+    </plurals>
+    <plurals name="player_ready_unreadable">
+        <item quantity="other">읽을 수 없는 문제 %1$d개</item>
+    </plurals>
+    <plurals name="player_ready_pictures_missing">
+        <item quantity="other">다운로드하지 못한 사진 %1$d장</item>
+    </plurals>
+    <string name="player_ready_music_missing">다운로드하지 못한 음악</string>
+    <string name="player_ready_fonts_missing">불러오지 못한 테마 글꼴</string>
+    <!-- 준비 완료 줄이 부분들을 잇는 방법. 둘이면 "A, B". 더 많으면 처음 두 개를 player_list_more로
+         이어("A, B"), 이후 부분도 같은 방식으로 더하고, 마지막은 player_list_last로 잇습니다. -->
+    <string name="player_list_pair">%1$s, %2$s</string>
+    <string name="player_list_more">%1$s, %2$s</string>
+    <string name="player_list_last">%1$s, %2$s</string>
+
+    <!-- 플레이어: 일시정지 오버레이(overlay_pause.xml). -->
+    <!-- 쇼가 어디까지 왔는지: %2$d문제 중 %1$d번째. -->
+    <string name="player_position">%2$d문제 중 %1$d번째</string>
+    <!-- 그 문제의 정답 슬라이드가 보이는 동안 문제 번호 뒤에 붙습니다. -->
+    <string name="player_position_answer">정답</string>
+    <plurals name="player_minutes_left">
+        <item quantity="other">약 %1$d분 남음</item>
+    </plurals>
+    <string name="player_about_pack">이 팩에 대하여</string>
+    <!-- %1$s: 재생 중인 음악의 저작자 표시 줄. -->
+    <string name="player_music_credit">음악: %1$s</string>
+
+    <!-- 플레이어: 나가기 대화상자(리모컨의 뒤로 또는 중지, 또는 일시정지 오버레이의 나가기). -->
+    <string name="player_leave_title">퀴즈를 나갈까요?</string>
+    <string name="player_leave_message">일시정지해 두면 나중에 메인 메뉴에서 이어서 할 수 있어요.</string>
+
+    <!-- 마지막 슬라이드 뒤의 종료 화면(activity_end.xml). %1$s: 팩의 제목. 버튼은 다시 플레이와
+         메인 메뉴(action_play_again, action_main_menu)이며, player_about_pack 아래에 팩과 음악의
+         저작자를 표시합니다. -->
+    <string name="player_end_title">%1$s 팩이 끝났어요</string>
+
+    <!-- 플레이어 버튼. -->
+    <string name="action_start">시작</string>
+    <string name="action_start_over">처음부터 다시</string>
+    <string name="action_pause_for_later">나중에 이어서</string>
+    <string name="action_stay">계속하기</string>
+    <string name="action_stop">중단</string>
+    <string name="action_retry">다시 시도</string>
+</resources>

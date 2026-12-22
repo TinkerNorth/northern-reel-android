@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_movie_starts_at">%1$s에 영화가 시작돼요</string>
+    <string name="player_timed_question">%1$d번 문제</string>
+    <string name="player_movie_time">영화 볼 시간이에요</string>
+</resources>

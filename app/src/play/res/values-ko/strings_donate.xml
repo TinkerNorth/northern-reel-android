@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 팁이 Google Play의 결제 시스템을 거치는 Google Play 빌드의 응원 문구: 화면의 첫 문구,
+         일회성 팁, 월간 플랜, 그리고 Google Play의 응답입니다. 두 빌드가 함께 쓰는 문구는 src/main에
+         있습니다. Google Play의 결제 정책에 따라 다른 결제 수단은 여기에서 언급하지 않습니다. -->
+    <!-- 응원 알림 제목("Northern Reel은 무료 오픈소스예요.") 아래의 줄. -->
+    <string name="donate_bar_ask">Google Play로 팁을 남기고 계속 무료로 유지해 주세요 →</string>
+    <!-- 설정의 정보 섹션에서 응원하기 아래. -->
+    <string name="settings_support_body">Google Play를 통해 개발자에게 팁을 한 번 또는 매달 보낼 수 있어요.</string>
+    <string name="donate_lead">Northern Reel은 무료이며, 오픈소스이고, 광고가 없어요. 유료 기능도, 추가 구매 유도도, 그럴 계획도 없어요. 이를 지켜 주는 것이 바로 팁이에요.</string>
+
+    <!-- 일회성 팁: donate_tip_title이라는 제목의 카드 위에 Google Play의 가격이 한 줄로 나옵니다. -->
+    <string name="donate_tip_title">일회성 팁</string>
+    <string name="donate_tip_body">금액을 선택하세요. 결제와 영수증은 Google Play가 처리해요. 팁으로 잠금 해제되는 기능은 없고, Northern Reel은 모두에게 똑같아요.</string>
+
+    <!-- 월간 플랜: 월 가격이 한 줄로 나오는 카드. 플랜이 활성인 동안에는 본문이 변경 방법을
+         대신 알려 주고, 선택한 가격에 표시가 붙습니다. -->
+    <string name="donate_monthly_title">월간 서포터</string>
+    <string name="donate_monthly_body">취소하기 전까지 표시된 금액으로 매달 갱신돼요. Google Play의 ‘결제 및 정기 결제’에서 언제든 취소할 수 있어요.</string>
+    <string name="donate_monthly_switch">플랜을 바꾸려면 다른 금액을 선택하세요. 새 금액은 다음 갱신일부터 Google Play에서 청구돼요.</string>
+    <!-- 월 가격: "CA$5.00 / 월". -->
+    <string name="donate_per_month">%1$s / 월</string>
+    <!-- 이미 선택한 플랜의 가격에 표시가 붙은 모습: "✓ CA$5.00 / 월". -->
+    <string name="donate_plan_current">✓ %1$s</string>
+
+    <!-- 월간 서포터에게 보이는 카드이며, 이 기기에서 구매했다면 플랜의 가격이 표시됩니다. -->
+    <string name="donate_supporter_title">나의 월간 응원</string>
+    <string name="donate_monthly_active">매달 Northern Reel을 응원해 주고 계세요. 감사합니다.</string>
+    <string name="donate_supporter_plan">현재 플랜: %1$s</string>
+    <string name="donate_supporter_plan_unknown">플랜은 Google Play를 통해 매달 갱신돼요.</string>
+    <string name="donate_manage">Google Play에서 관리 또는 취소 →</string>
+    <!-- TV가 직접 열지 못할 수 있는 Google Play 정기 결제 페이지의 QR 코드 아래. -->
+    <string name="donate_manage_hint">Google Play에서 프로필을 열고 ‘결제 및 정기 결제’를 선택하세요. 또는 휴대폰으로 코드를 스캔하세요.</string>
+
+    <!-- 팁 맨 위의 상태 줄: Google Play에 묻는 동안, 연결할 수 없을 때, 그리고 구매에 대한
+         응답입니다. -->
+    <string name="donate_loading">Google Play에 연결하는 중…</string>
+    <string name="donate_unavailable">지금은 이 기기에서 Google Play 결제를 사용할 수 없어요.</string>
+    <string name="donate_pending">결제가 보류 중이에요. Google Play가 결제를 마치면 Northern Reel이 감사 인사를 전할게요.</string>
+    <!-- 앱에서 느낌표가 있는 문자열은 이 둘뿐입니다. -->
+    <string name="donate_thanks_tip">팁을 보내 주셔서 감사합니다!</string>
+    <string name="donate_thanks_monthly">매달 Northern Reel을 응원해 주셔서 감사합니다!</string>
+    <string name="donate_error">Google Play에서 결제를 완료하지 못했어요. 요금은 청구되지 않았어요.</string>
+    <!-- Google Play가 거절한 구매 뒤: donate_error 다음에 이 문구가 오며, %1$d는 Google Play의 응답 코드입니다. -->
+    <string name="donate_error_code">Google Play에서 결제를 완료하지 못했어요. 요금은 청구되지 않았어요. (Google Play 응답 코드 %1$d)</string>
+</resources>

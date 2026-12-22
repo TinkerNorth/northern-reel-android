@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 메인 메뉴(activity_main.xml). 이어서 하기, 처음부터 다시, 퀴즈 중단은 나중을 위해 보관된
+         퀴즈가 있을 때만 표시됩니다. -->
+    <string name="menu_start_over">처음부터 다시</string>
+    <string name="menu_settings">설정</string>
+    <string name="menu_support">응원하기</string>
+
+    <!-- 이어서 하기 아래 줄, 보관된 퀴즈의 상태: "무비 나이트 · 60문제 중 12번째 · 일시정지". 정답
+         슬라이드가 보이는 동안에는 문제 뒤에 "정답"이 붙습니다. 아직 시작하지 않은 퀴즈는 "무비 나이트 ·
+         시작 준비 완료", 끝난 퀴즈는 "무비 나이트 · 종료"로 표시됩니다. 위치와 "시작 준비 완료"의 단어는
+         줄바꿈 방지 공백(\u00A0)으로 이어져 있어, 줄이 바뀌어도 어느 문구도 나뉘지 않습니다. -->
+    <string name="menu_resume_position">%2$d문제\u00A0중\u00A0%1$d번째</string>
+    <string name="menu_resume_answer">정답</string>
+    <string name="menu_resume_paused">일시정지</string>
+    <string name="menu_resume_ready">시작\u00A0준비\u00A0완료</string>
+    <string name="menu_resume_finished">종료</string>
+
+    <!-- 처음부터 다시 누르기 전에 묻는 말; %1$s는 보관된 퀴즈의 팩 이름입니다. 버튼은 처음부터 다시와
+         취소이며, 포커스는 취소에 있습니다. -->
+    <string name="menu_start_over_title">처음부터 다시 시작할까요?</string>
+    <string name="menu_start_over_message">%1$s의 첫 번째 문제로 돌아가요.</string>
+
+    <!-- 퀴즈 중단 전에 묻는 말. 버튼은 중단과 취소이며, 포커스는 취소에 있습니다. -->
+    <string name="menu_stop_title">퀴즈를 중단할까요?</string>
+    <string name="menu_stop_message">진행 상황이 사라져요.</string>
+</resources>

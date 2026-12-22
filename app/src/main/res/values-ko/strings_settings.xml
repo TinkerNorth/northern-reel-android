@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 설정(activity_settings.xml). 섹션 제목은 영어에서는 대문자로 쓰지만, 한국어에는 대소문자가
+         없으므로 그대로 씁니다. -->
+    <string name="settings_section_server">서버</string>
+
+    <!-- 서버: 서버 대화상자를 여는 카드이며, 제목 아래에 사용 중인 서버의 주소를 보여 줍니다. -->
+    <string name="settings_change_server">서버 변경</string>
+    <!-- 기본 서버를 사용 중일 때의 서버 주소: "https://northern-reel.tinkernorth.com (기본)". -->
+    <string name="settings_server_default">%1$s (기본)</string>
+    <!-- 다른 서버를 사용 중일 때만 표시됩니다. %1$s는 기본 서버의 이름인 northern-reel.tinkernorth.com입니다. -->
+    <string name="settings_use_default_server">기본 서버 사용 (%1$s)</string>
+    <string name="settings_check_connection">연결 확인</string>
+    <!-- 서버에 팩을 물어보는 동안과 그 응답을 연결 확인 아래 줄에 보여 줍니다. 서버에 연결할 수
+         없거나 읽을 수 없으면, 팩 목록이 쓰는 말(packs_failed_*)로 이유를 알려 줍니다. -->
+    <string name="settings_checking">확인하는 중…</string>
+    <plurals name="settings_connected">
+        <item quantity="other">연결됨. 사용 가능한 팩 %1$d개.</item>
+    </plurals>
+    <string name="settings_connected_no_packs">연결됨. 이 서버에는 아직 퀴즈 팩이 없어요.</string>
+
+    <!-- 슬라이드쇼: 각 카드는 칩 한 줄 위에 제목이 있으며, 칩 중 하나는 항상 선택되어 있습니다.
+         선택은 이미 진행 중인 퀴즈에도 반영됩니다. -->
+    <string name="settings_music">음악</string>
+    <string name="settings_music_off">끔</string>
+    <string name="settings_music_low">작게</string>
+    <string name="settings_music_medium">보통</string>
+    <string name="settings_music_high">크게</string>
+    <string name="settings_seconds_per_slide">슬라이드당 시간(초)</string>
+    <!-- 슬라이드당 시간과 슬라이드 테마의 칩: 각 팩이 요청하는 값을 따릅니다. -->
+    <string name="settings_pack_default">팩 기본값</string>
+    <!-- 슬라이드당 시간 칩: 초 단위 숫자이며, 카드 제목에서 초라고 알려 줍니다. -->
+    <string name="settings_seconds_choice">%1$d</string>
+    <!-- 슬라이드당 시간 칩을 읽어 줄 때 쓰입니다. -->
+    <string name="settings_slide_theme">슬라이드 테마</string>
+
+    <!-- 진단: 호스트가 끄기 전까지 충돌 보고서는 TinkerNorth로 전송되며, 이 카드는 스위치입니다.
+         %1$s는 TinkerNorth(brand_tinkernorth)입니다. -->
+    <string name="settings_crash_reports">충돌 보고서 공유</string>
+    <string name="settings_crash_reports_body">%1$s의 충돌 원인 진단을 도와주세요. 앱이 정상적으로 실행될 때도 Firebase가 충돌 보고서와 세션 시작 정보를 설치 ID와 함께 받아요.</string>
+
+    <!-- 업데이트: GitHub 빌드의 업데이트 확인이며, 업데이트를 확인하는 빌드에서만 표시됩니다. -->
+    <string name="settings_section_updates">업데이트</string>
+
+    <!-- 정보. 응원하기는 응원하기 화면을 열며, 그 아래 줄(settings_support_body)은 각 빌드의
+         strings_donate.xml에서 그 빌드가 팁을 받는 방식을 알려 줍니다. 개인정보 처리방침과 소스 코드는
+         제목 아래에 페이지의 짧은 주소를 보여 주고 페이지를 엽니다(TV에서는 먼저 QR 코드). 오픈소스
+         라이선스는 저작자 표시를 엽니다(제목은 licenses_title). -->
+    <string name="settings_section_about">정보</string>
+    <string name="settings_support_title">Northern Reel 응원하기</string>
+    <string name="settings_privacy_policy">개인정보 처리방침</string>
+    <string name="settings_source_code">소스 코드</string>
+    <string name="settings_licenses_body">Northern Reel을 만드는 데 쓰인 라이브러리, 글꼴, 음악, 모델의 저작자 표시예요.</string>
+    <!-- 설정 맨 아래: 버전 라벨과 "1.2.3 · 빌드 10203"(버전, 가운뎃점, 그리고 빌드 번호가 붙은 이 문자열). -->
+    <string name="settings_version_label">버전</string>
+    <string name="settings_version_build">빌드 %1$d</string>
+
+    <!-- 서버 대화상자(dialog_server.xml), 제목은 settings_change_server. 버튼은 저장, 취소, 그리고
+         다른 서버를 사용 중일 때 기본 서버 사용입니다. -->
+    <string name="server_dialog_hint">서버 주소</string>
+    <string name="server_dialog_helper">주소에 https://가 없으면 Northern Reel이 자동으로 붙여요.</string>
+    <string name="action_save">저장</string>
+    <!-- 주소를 사용할 수 없을 때 주소 입력란 아래에 무엇을 고쳐야 하는지 알려 줍니다. -->
+    <string name="server_error_blank">서버 주소를 입력하세요.</string>
+    <string name="server_error_not_a_web_address">웹 주소가 아니에요.</string>
+    <string name="server_error_scheme">https://로 시작하는 주소를 사용하세요.</string>
+    <string name="server_error_cleartext">Northern Reel은 https://로만 서버에 연결해요.</string>
+    <string name="server_error_no_host">주소에는 trivia.example.com 같은 서버 이름이 필요해요.</string>
+    <string name="server_error_user_info">주소에서 사용자 이름과 비밀번호는 빼 주세요.</string>
+    <string name="server_error_query">주소에서 ? 또는 # 뒤의 부분은 빼 주세요.</string>
+    <string name="server_error_characters">주소에 공백이나 웹 주소에 쓸 수 없는 문자가 있어요.</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 응원하기(각 빌드의 activity_donate.xml, donate_hero.xml, donate_why.xml). 응원 문구는 모든
+         언어에서 응원과 팁만 이야기합니다. 화면의 첫 문구처럼 Google Play 빌드와 GitHub 빌드에서
+         다른 문구는 각 빌드의 strings_donate.xml에 있습니다. -->
+    <string name="donate_title">Northern Reel 응원하기</string>
+    <!-- 화면 제목 위의 소제목. -->
+    <string name="donate_eyebrow">프로젝트 응원하기</string>
+    <string name="donate_h1">Northern Reel은 커피 한 잔과 따뜻한 마음으로 움직여요.</string>
+
+    <!-- 팁이 쓰이는 곳: 제목, 그리고 이유마다 한 문단이며, 각 문단은 그것이 무엇인지로 시작합니다. -->
+    <string name="donate_why_title">응원이 쓰이는 곳</string>
+    <string name="donate_why_hosting">호스팅. northern-reel.tinkernorth.com이 모든 문제와 사진, 노래를 제공하고, 나머지는 tinkernorth.com이 호스팅해요. 트래픽이 적어도 AWS는 공짜가 아니에요.</string>
+    <string name="donate_why_play">Google Play 개발자 수수료. 1회 25달러의 수수료와, 새로운 정책이 나올 때마다 Play 스토어 등록 정보가 정책에 맞도록 관리하는 데 드는 시간이에요.</string>
+    <string name="donate_why_time">시간. 솔직히 가장 큰 부분이에요. Northern Reel은 밤과 주말에 만드는 프로젝트예요. 여러분의 응원 덕분에 추가 컨설팅을 맡는 대신 이 프로젝트에 “네”라고 답할 수 있어요.</string>
+    <!-- 메인 메뉴의 응원 알림(view_donate_pill.xml): 제목 아래에 요청 줄(각 빌드의 donate_bar_ask)이
+         있고, 그다음 두 버튼이 있습니다. 나중에는 하루 동안 알림을 미룹니다. -->
+    <string name="donate_bar_headline">Northern Reel은 무료 오픈소스예요.</string>
+    <string name="donate_bar_support">응원하기</string>
+    <string name="donate_bar_dismiss">나중에</string>
+
+    <!-- 화면 맨 아래의 맺음말이며, 개발자의 이름으로 서명합니다. -->
+    <string name="donate_thanks">감사합니다. 한 푼 한 푼, 별 하나하나, 공유해 주신 링크 하나하나가 모두 모여 큰 힘이 돼요. Emir</string>
+</resources>
