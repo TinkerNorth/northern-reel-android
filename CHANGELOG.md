@@ -11,6 +11,12 @@ release.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
+Northern Reel now installs from Google Play on phones and tablets too,
+held in landscape like a TV, and on a touchscreen a swipe moves between
+slides.
+
 ### Added
 
 - **Phones and tablets on Google Play.** The Google Play build now
@@ -89,6 +95,7 @@ your chosen movie.
   bundled offline in Settings. No accounts, no ads, and no gameplay
   tracking. Crash reports can be turned off in Settings.
 
-[Unreleased]: https://github.com/TinkerNorth/northern-reel-android/compare/1.1.0...main
+[Unreleased]: https://github.com/TinkerNorth/northern-reel-android/compare/1.2.0...main
+[1.2.0]: https://github.com/TinkerNorth/northern-reel-android/compare/1.1.0...1.2.0
 [1.1.0]: https://github.com/TinkerNorth/northern-reel-android/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/TinkerNorth/northern-reel-android/releases/tag/1.0.0

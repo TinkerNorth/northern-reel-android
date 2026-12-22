@@ -1,0 +1,1 @@
+Northern Reel 1.2.0 : désormais aussi sur les téléphones et les tablettes, en mode paysage, et sur un écran tactile, balayez vers la gauche ou la droite pour passer à la diapositive suivante ou précédente.
