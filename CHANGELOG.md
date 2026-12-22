@@ -11,12 +11,21 @@ release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
+Northern Reel now speaks Korean: every screen is translated, and the
+default trivia server has Korean versions of its three packs.
+
 ### Added
 
 - **Korean translation.** Northern Reel now speaks Korean (한국어) on every
   screen, in both the Google Play and GitHub builds. It follows the
   language of the TV, and on Android 13 and newer you can also pick it in
   the system's per-app language settings.
+- **Korean trivia packs.** The default trivia server now has Korean
+  versions of All movie trivia, Halloween movie night and Christmas movie
+  night, with the same pictures, themes and music. A Korean TV lists them
+  first; every other TV lists them after the English packs.
 
 ## [1.0.0]
 
@@ -70,5 +79,6 @@ your chosen movie.
   bundled offline in Settings. No accounts, no ads, and no gameplay
   tracking. Crash reports can be turned off in Settings.
 
-[Unreleased]: https://github.com/TinkerNorth/northern-reel-android/compare/1.0.0...main
+[Unreleased]: https://github.com/TinkerNorth/northern-reel-android/compare/1.1.0...main
+[1.1.0]: https://github.com/TinkerNorth/northern-reel-android/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/TinkerNorth/northern-reel-android/releases/tag/1.0.0
