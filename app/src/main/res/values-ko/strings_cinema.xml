@@ -61,8 +61,10 @@
     <string name="preshow_eyebrow">무비 나이트</string>
     <string name="preshow_preview_badge">미리보기</string>
     <string name="preshow_phones_title">휴대폰을 무음으로 설정해 주세요</string>
-    <string name="preshow_phones_body">화면을 어둡게 하고 편안하게 자리를 잡아 주세요.</string>
-    <string name="preshow_phones_spoken">곧 영화가 시작됩니다. 휴대폰을 무음으로 설정해 주세요.</string>
+    <string name="preshow_phones_body">함께 관람하는 분들을 위해 대화는 조용히 해 주시고, 휴대폰은 무음으로 설정한 뒤 밝은 화면은 어둡게 낮춰 주세요. 편안히 기대어 즐거운 영화 관람 되세요.</string>
+    <string name="preshow_phones_spoken">곧 본 영화가 시작됩니다. 함께 관람하는 분들을 위해 대화는 조용히 해 주시고, 휴대폰은 무음으로 설정한 뒤 밝은 화면은 어둡게 낮춰 주세요. 편안히 기대어 즐거운 영화 관람 되세요.</string>
+    <!-- 안내 화면에서 다음 상영 카드로 넘어가기 전 남은 초. %1$d는 남은 초입니다. -->
+    <string name="preshow_phones_next_in">%1$d초 후 다음 화면</string>
     <string name="preshow_feature_eyebrow">다음 상영</string>
     <!-- 영화를 시작하기 전에 TV 음성으로 읽어 줍니다. %1$s는 영화 제목입니다. -->
     <string name="preshow_feature_spoken">다음 상영작은 %1$s입니다.</string>

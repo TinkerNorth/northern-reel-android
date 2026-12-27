@@ -65,9 +65,10 @@
     <!-- Ruhiger Übergang vor dem Film -->
     <string name="preshow_eyebrow">FILMABEND</string>
     <string name="preshow_preview_badge">VORSCHAU</string>
-    <string name="preshow_phones_title">Handys stumm schalten</string>
-    <string name="preshow_phones_body">Bildschirme dimmen und zurücklehnen.</string>
-    <string name="preshow_phones_spoken">Der Film beginnt gleich. Bitte schaltet eure Handys stumm.</string>
+    <string name="preshow_phones_title">Bitte Handys stumm schalten</string>
+    <string name="preshow_phones_body">Für ein ungestörtes Filmerlebnis bitten wir alle, Gespräche leise zu halten, Mobiltelefone stumm zu schalten und helle Bildschirme zu dimmen. Lehnt euch zurück und genießt den Film.</string>
+    <string name="preshow_phones_spoken">Der Hauptfilm beginnt in Kürze. Für ein ungestörtes Filmerlebnis bitten wir alle, Gespräche leise zu halten, Mobiltelefone stumm zu schalten und helle Bildschirme zu dimmen. Lehnt euch zurück und genießt den Film.</string>
+    <string name="preshow_phones_next_in">Weiter in %1$d s</string>
     <string name="preshow_feature_eyebrow">ALS NÄCHSTES</string>
     <string name="preshow_feature_spoken">Als Nächstes: %1$s.</string>
     <string name="preshow_feature_generic_title">Dein Film</string>
