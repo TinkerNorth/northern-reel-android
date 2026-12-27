@@ -1,0 +1,1 @@
+Northern Reel 1.3.0: browse every connected movie library in its own row across Browse, Favourites, and Search, load full collections smoothly with pagination, and search across all sources with your keyboard or microphone.

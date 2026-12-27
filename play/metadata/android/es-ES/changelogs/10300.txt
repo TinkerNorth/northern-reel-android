@@ -1,0 +1,1 @@
+Northern Reel 1.3.0: explora cada biblioteca conectada en su propia fila en Biblioteca, Favoritas y Búsqueda, carga colecciones completas por páginas y busca en todas tus fuentes con teclado o micrófono.

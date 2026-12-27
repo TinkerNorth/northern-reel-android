@@ -11,6 +11,36 @@ release.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
+Browse every connected movie library at once in its own row, scroll
+through your full collection without fixed caps, and search across all
+sources by keyboard or voice.
+
+### Added
+
+- **One row per movie library.** Connect Jellyfin, Plex, Emby, Kodi,
+  Stremio, and local/USB or WebDAV folders together and browse them side
+  by side across All, Recently added, Unwatched, Favourites, and Search
+  without switching between servers.
+- **Keyboard and voice search across all libraries.** Search every
+  connected library at once using the on-screen keyboard, a physical
+  keyboard, the remote Search button, or your TV microphone when speech
+  recognition is available on the device.
+- **Full library pagination and caching.** Jellyfin, Emby, Plex (including
+  multi-section libraries), Kodi, Stremio, and local/WebDAV libraries now
+  load additional pages smoothly as you browse and show true library
+  totals, while local and WebDAV scans are cached in memory and support
+  folder-per-movie WebDAV layouts.
+
+### Changed
+
+- **Cleaner multi-source navigation and recovery.** The top bar shows one
+  connected library by name or counts multiple libraries with a concise
+  status summary, individual rows recover independently from offline or
+  expired-session states, and returning from Show Setup or external
+  players preserves your search, filter, and focused movie.
+
 ## [1.2.1] - 2026-12-26
 
 Movie libraries no longer get stuck loading after connecting Jellyfin or
