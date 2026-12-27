@@ -1,0 +1,1 @@
+Northern Reel 1.3.1: a tela de aviso antes do filme agora dura 30 segundos com uma mensagem de cinema mais completa e contagem regressiva, e o cartão do título dura 15 segundos para os sons e anúncios terminarem sem cortes.

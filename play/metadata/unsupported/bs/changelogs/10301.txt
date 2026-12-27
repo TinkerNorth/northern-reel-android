@@ -1,0 +1,1 @@
+Northern Reel 1.3.1: uvodni ekran s podsjetnikom prije filma sada traje 30 sekundi uz potpuniju kino poruku i odbrojavanje, a najavna kartica filma traje 15 sekundi kako bi zvuci i najava završili bez prekida.

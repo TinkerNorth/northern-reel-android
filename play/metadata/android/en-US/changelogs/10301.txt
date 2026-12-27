@@ -1,0 +1,1 @@
+Northern Reel 1.3.1: the pre-show courtesy screen now holds for 30 seconds with a fuller theatre etiquette message and countdown, and the Up Next title card holds for 15 seconds so chimes and announcements finish cleanly.
