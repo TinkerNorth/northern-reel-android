@@ -494,6 +494,110 @@ class KodiRepositoryTest {
             assertEquals(SourceMoviesState.Idle, hub.moviesState.value)
         }
 
+    @Test
+    fun `loadMoviesPage walks pages via cursor and returns empty terminal page on invalid cursors`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher, kodiInstalled = true)
+            assertTrue(env.repository.loadMoviesPage().isFailure)
+
+            env.store.saveConnection(KodiServerConfig(serverUrl = baseUrl, serverName = "Kodi 21.1"))
+            server.enqueue(
+                jsonResponse(
+                    """
+                    {
+                      "id": 1,
+                      "jsonrpc": "2.0",
+                      "result": {
+                        "limits": {"start": 0, "end": 2, "total": 3},
+                        "movies": [
+                          {"movieid": 1, "title": "Alien"},
+                          {"movieid": 2, "title": "Arrival"}
+                        ]
+                      }
+                    }
+                    """.trimIndent(),
+                ),
+            )
+            server.enqueue(
+                jsonResponse(
+                    """
+                    {
+                      "id": 2,
+                      "jsonrpc": "2.0",
+                      "result": {
+                        "limits": {"start": 2, "end": 3, "total": 3},
+                        "movies": [
+                          {"movieid": 3, "title": "Dune"}
+                        ]
+                      }
+                    }
+                    """.trimIndent(),
+                ),
+            )
+
+            val page0 = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = null, pageSize = 2).getOrThrow()
+            assertEquals(listOf("Alien", "Arrival"), page0.items.map { it.name })
+            assertEquals(3, page0.totalCount)
+            assertTrue(page0.hasMore)
+            assertEquals("2", page0.nextCursor)
+
+            val page1 = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = page0.nextCursor, pageSize = 2).getOrThrow()
+            assertEquals(listOf("Dune"), page1.items.map { it.name })
+            assertEquals(3, page1.totalCount)
+            assertFalse(page1.hasMore)
+            assertNull(page1.nextCursor)
+
+            val requestsBeforeInvalid = server.requestCount
+            for (badCursor in listOf("", "   ", "abc", "-1", "+5", " 0 ", "99999999999999999999")) {
+                val empty = env.repository.loadMoviesPage(cursor = badCursor).getOrThrow()
+                assertTrue(empty.items.isEmpty())
+                assertNull(empty.totalCount)
+                assertFalse(empty.hasMore)
+                assertNull(empty.nextCursor)
+            }
+            assertEquals(requestsBeforeInvalid, server.requestCount)
+        }
+
+    @Test
+    fun `loadMoviesPage wraps Unauthorized and LocalNetworkRequired in typed SourceLoadException`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher, kodiInstalled = true)
+            env.store.saveConnection(KodiServerConfig(serverUrl = baseUrl, serverName = "Kodi 21.1"))
+
+            server.enqueue(MockResponse.Builder().code(401).build())
+            val unauthorized = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = "20", pageSize = 20)
+            assertTrue(unauthorized.isFailure)
+            val unauthorizedError = unauthorized.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.Unauthorized, unauthorizedError?.reason)
+
+            val gatedClient =
+                KodiClient(
+                    json = json,
+                    appVersion = "1.0.0",
+                    localNetworkAllowed = { false },
+                    connectTimeoutMs = 2_000,
+                    readTimeoutMs = 1_000,
+                )
+            val (gatedContext, _) = mapBackedPrefs()
+            val gatedStore = KodiStore(gatedContext, json)
+            gatedStore.saveConnection(KodiServerConfig(serverUrl = "http://192.168.1.50:8080", serverName = "Kodi LAN"))
+            val gatedRepo =
+                KodiRepository(
+                    store = gatedStore,
+                    client = gatedClient,
+                    launcher = env.launcher,
+                    artworkLoader = env.artworkLoader,
+                    appScope = backgroundScope,
+                    io = dispatcher,
+                )
+            val lanBlocked = gatedRepo.loadMoviesPage(filter = MediaFilter.ALL, cursor = null, pageSize = 50)
+            assertTrue(lanBlocked.isFailure)
+            val lanError = lanBlocked.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.LocalNetworkRequired, lanError?.reason)
+        }
+
     private fun enqueuePingAndInfo(
         name: String,
         major: Int,

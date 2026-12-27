@@ -7,6 +7,7 @@ import android.content.Context
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
+import com.tinkernorth.trivia.core.sources.MoviePage
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
 import com.tinkernorth.trivia.core.sources.SourceLoadException
 import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
@@ -113,6 +114,7 @@ class StremioRepository internal constructor(
                             addonName = info.name,
                             catalogId = primaryCatalogId,
                             availableMovieCatalogIds = info.movieCatalogIds,
+                            catalogCapabilities = info.catalogCapabilities,
                         )
                     persistConnection(config)
                     StremioResult.Success(config)
@@ -127,11 +129,35 @@ class StremioRepository internal constructor(
     override suspend fun loadMovies(
         filter: MediaFilter,
         searchQuery: String?,
-    ): Result<List<SourceMovie>> {
+    ): Result<List<SourceMovie>> =
+        loadMoviesPage(
+            filter = filter,
+            searchQuery = searchQuery,
+            cursor = null,
+            pageSize = StremioClient.DEFAULT_MOVIES_LIMIT,
+        ).map(MoviePage::items)
+
+    override suspend fun loadMoviesPage(
+        filter: MediaFilter,
+        searchQuery: String?,
+        cursor: String?,
+        pageSize: Int,
+        forceRefresh: Boolean,
+    ): Result<MoviePage> {
         val connected =
             store.state.value as? StremioConnectionState.Connected
                 ?: return Result.failure(IllegalStateException(ERROR_NOT_CONNECTED))
-        return when (val result = withContext(io) { client.fetchMovies(connected.config, filter, searchQuery) }) {
+        val result =
+            withContext(io) {
+                client.fetchMoviesPage(
+                    config = connected.config,
+                    filter = filter,
+                    searchQuery = searchQuery,
+                    cursor = cursor,
+                    limit = pageSize,
+                )
+            }
+        return when (result) {
             is StremioResult.Success -> Result.success(result.value)
             is StremioResult.Error -> Result.failure(exceptionForFailure(result.failure))
         }

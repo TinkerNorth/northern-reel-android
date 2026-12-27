@@ -88,6 +88,14 @@ enum class JellyfinMovieFilter {
     FAVORITES,
 }
 
+/** One incremental page of movies returned by [JellyfinClient.fetchMoviesPage]. */
+data class JellyfinMoviesPage(
+    val movies: List<JellyfinMovie>,
+    val totalRecordCount: Int?,
+    val nextStartIndex: Int?,
+    val hasMore: Boolean,
+)
+
 /** Active Quick Connect pairing code and authorization state. */
 data class QuickConnectState(
     val secret: String,

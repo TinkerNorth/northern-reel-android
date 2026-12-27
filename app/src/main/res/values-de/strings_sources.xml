@@ -6,21 +6,19 @@
     <string name="connections_section_connected">VERBUNDEN</string>
     <string name="connections_section_add">VERBINDUNG HINZUFÜGEN</string>
     <string name="connections_section_trivia">QUIZ-SERVER</string>
-    <string name="connections_set_active">Als aktiv setzen</string>
     <string name="connections_manage">Verwalten</string>
     <string name="connections_disconnect_title">%1$s trennen?</string>
     <string name="connections_disconnect_body">Gespeicherte Zugangsdaten für diese Quelle werden von diesem Fernseher entfernt.</string>
     <string name="connections_trivia_default_note">%1$s (Standard)</string>
     <plurals name="connections_source_movies_count">
-        <item quantity="one">%1$s · %2$d Film</item>
-        <item quantity="other">%1$s · %2$d Filme</item>
+        <item quantity="one">%1$s · %2$,d Film</item>
+        <item quantity="other">%1$s · %2$,d Filme</item>
     </plurals>
 
     <!-- Verbindungsübersicht & Einrichtung -->
     <string name="sources_hub_eyebrow">VERBINDUNGEN</string>
     <string name="sources_hub_subtitle">Verbinde einen Medienserver, lokalen Speicher oder Katalog, um Filme auszuwählen und zu starten.</string>
     <string name="sources_try_demo">Beispielbibliothek</string>
-    <string name="sources_status_active">AKTIV</string>
     <string name="sources_status_connected">VERBUNDEN</string>
     <string name="sources_status_setup">EINRICHTEN</string>
     <string name="sources_name_local">Lokal, USB &amp; NAS</string>
@@ -30,7 +28,6 @@
     <string name="sources_desc_kodi">Verbinde Kodi auf diesem Fernseher oder im lokalen Netzwerk.</string>
     <string name="sources_desc_local">Gerätespeicher, USB-Laufwerke, WebDAV-Freigaben und integrierter Player.</string>
     <string name="sources_desc_stremio">Durchsuche Cinemeta oder eigene Addons und öffne Titel in Stremio.</string>
-    <string name="sources_manage_active_detail">Aktive Filmbibliothek für den Filmabend.</string>
     <string name="sources_manage_connected_detail">Verbunden und bereit für den Filmabend.</string>
     <string name="sources_reconnect">Neu verbinden</string>
     <string name="sources_disconnect">Trennen</string>

@@ -46,6 +46,8 @@ internal data class EmbyUserPolicyDto(
 @Serializable
 internal data class EmbyItemsResponseDto(
     @SerialName("Items") val items: List<EmbyMovieItemDto> = emptyList(),
+    @SerialName("TotalRecordCount") val totalRecordCount: Int? = null,
+    @SerialName("StartIndex") val startIndex: Int? = null,
 )
 
 @Serializable

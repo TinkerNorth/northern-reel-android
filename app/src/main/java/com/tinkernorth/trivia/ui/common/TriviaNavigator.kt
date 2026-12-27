@@ -102,16 +102,19 @@ class TriviaNavigator(
     /**
      * Opens the Connections screen for managing movie sources and the trivia server. When
      * [initialSource] is given, opens directly onto that source's setup pane; when [finishOnConnect]
-     * is true, closes automatically once a movie source connects.
+     * is true, closes automatically once a movie source connects; when [startReconnect] is true,
+     * opens directly into that source's reconnect flow instead of its manage pane.
      */
     fun toConnections(
         initialSource: MediaSourceKind? = null,
         finishOnConnect: Boolean = false,
+        startReconnect: Boolean = false,
     ) {
         val args =
             Bundle().apply {
                 putString(EXTRA_INITIAL_SOURCE, initialSource?.storageKey)
                 putBoolean(EXTRA_FINISH_ON_CONNECT, finishOnConnect)
+                putBoolean(EXTRA_START_RECONNECT, startReconnect)
             }
         go(R.id.connectionsActivity, args)
     }
@@ -199,6 +202,7 @@ class TriviaNavigator(
     companion object {
         const val EXTRA_INITIAL_SOURCE = "extra_initial_source"
         const val EXTRA_FINISH_ON_CONNECT = "extra_finish_on_connect"
+        const val EXTRA_START_RECONNECT = "extra_start_reconnect"
 
         const val EXTRA_PREVIEW_TRANSITION = "extra_preview_transition"
         const val EXTRA_PREVIEW_MOVIE_TITLE = "extra_preview_movie_title"

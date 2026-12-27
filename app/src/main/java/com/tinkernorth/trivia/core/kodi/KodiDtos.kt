@@ -62,7 +62,15 @@ internal data class KodiSortSpec(
 )
 
 @Serializable
+internal data class KodiLimitsReturnedDto(
+    val start: Int? = null,
+    val end: Int? = null,
+    val total: Int? = null,
+)
+
+@Serializable
 internal data class GetMoviesResultDto(
+    val limits: KodiLimitsReturnedDto? = null,
     val movies: List<KodiMovieDto> = emptyList(),
 )
 

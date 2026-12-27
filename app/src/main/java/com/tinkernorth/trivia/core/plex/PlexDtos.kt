@@ -76,6 +76,9 @@ internal data class PlexMoviesResponseDto(
 
 @Serializable
 internal data class PlexMoviesContainerDto(
+    val size: Int? = null,
+    val totalSize: Int? = null,
+    val offset: Int? = null,
     @SerialName("Metadata") val metadata: List<PlexMovieMetadataDto> = emptyList(),
 )
 
@@ -235,6 +238,7 @@ internal data class ParsedPlexMovie(
     val movie: SourceMovie,
     val sortTitle: String,
     val addedAt: Long,
+    val audienceRating: Double?,
 )
 
 internal fun PlexMovieMetadataDto.toParsedMovie(
@@ -247,7 +251,9 @@ internal fun PlexMovieMetadataDto.toParsedMovie(
     val durationMs = (duration ?: media.firstOrNull()?.duration)?.takeIf { it > 0L }
     val primaryThumb = thumb?.trim()?.takeIf { it.isNotEmpty() }
     val backdropArt = art?.trim()?.takeIf { it.isNotEmpty() }
-    val ratingValue = (audienceRating ?: rating)?.takeIf { it.isFinite() && it >= 0.0 }
+    val cleanAudienceRating = audienceRating?.takeIf { it.isFinite() && it >= 0.0 }
+    val cleanCriticRating = rating?.takeIf { it.isFinite() && it >= 0.0 }
+    val ratingValue = cleanAudienceRating ?: cleanCriticRating
     val movie =
         SourceMovie(
             id = key,
@@ -279,6 +285,7 @@ internal fun PlexMovieMetadataDto.toParsedMovie(
         movie = movie,
         sortTitle = titleSort?.trim()?.takeIf { it.isNotEmpty() } ?: movieTitle,
         addedAt = addedAt ?: 0L,
+        audienceRating = cleanAudienceRating,
     )
 }
 

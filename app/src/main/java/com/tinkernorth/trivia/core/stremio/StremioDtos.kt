@@ -9,6 +9,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import java.util.Locale
 
 @Serializable
 internal data class StremioManifestDto(
@@ -31,10 +32,49 @@ internal data class StremioCatalogDescriptorDto(
     val name: String? = null,
     val extra: List<StremioCatalogExtraDto>? = null,
     val extraRequired: List<String>? = null,
+    val extraSupported: List<String>? = null,
 ) {
-    fun hasRequiredExtra(): Boolean =
-        extra.orEmpty().any { it.isRequired == true } ||
-            extraRequired.orEmpty().any { it.isNotBlank() }
+    fun requiredExtraNames(): Set<String> =
+        buildSet {
+            extra
+                .orEmpty()
+                .filter { it.isRequired == true }
+                .mapNotNull { normalizeExtraName(it.name) }
+                .forEach(::add)
+            extraRequired
+                .orEmpty()
+                .mapNotNull(::normalizeExtraName)
+                .forEach(::add)
+        }
+
+    fun supportedExtraNames(): Set<String> =
+        buildSet {
+            extra
+                .orEmpty()
+                .mapNotNull { normalizeExtraName(it.name) }
+                .forEach(::add)
+            extraSupported
+                .orEmpty()
+                .mapNotNull(::normalizeExtraName)
+                .forEach(::add)
+            addAll(requiredExtraNames())
+        }
+
+    private fun normalizeExtraName(raw: String?): String? =
+        raw
+            ?.trim()
+            ?.lowercase(Locale.US)
+            ?.takeIf(String::isNotEmpty)
+
+    fun hasRequiredExtra(): Boolean = requiredExtraNames().isNotEmpty()
+
+    fun supportsSkip(): Boolean = EXTRA_SKIP in supportedExtraNames()
+
+    fun supportsSearch(): Boolean {
+        val required = requiredExtraNames()
+        return EXTRA_SEARCH in supportedExtraNames() &&
+            (required.isEmpty() || required == SEARCH_ONLY_REQUIRED_EXTRAS)
+    }
 }
 
 @Serializable
@@ -173,6 +213,10 @@ internal const val STREMIO_MOVIE_TYPE = "movie"
 internal const val METAHUB_POSTER_PREFIX = "https://images.metahub.space/poster/medium/"
 internal const val METAHUB_BACKGROUND_PREFIX = "https://images.metahub.space/background/medium/"
 internal const val METAHUB_IMAGE_SUFFIX = "/img"
+
+private const val EXTRA_SKIP = "skip"
+private const val EXTRA_SEARCH = "search"
+private val SEARCH_ONLY_REQUIRED_EXTRAS = setOf(EXTRA_SEARCH)
 
 private const val IMDB_PREFIX = "tt"
 private const val HTTPS_PREFIX = "https://"

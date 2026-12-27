@@ -23,9 +23,32 @@
     <string name="home_nav_connections">Conexiones</string>
     <string name="home_plan_movie_night">Planificar noche de cine</string>
     <string name="home_play_now">Reproducir ahora</string>
-    <string name="home_switch_source_title">Cambiar biblioteca de películas</string>
-    <string name="home_manage_connections">Gestionar conexiones…</string>
     <string name="home_launch_error_title">No se pudo iniciar la película</string>
+    <plurals name="home_libraries_count">
+        <item quantity="one">%1$d biblioteca</item>
+        <item quantity="many">%1$d bibliotecas</item>
+        <item quantity="other">%1$d bibliotecas</item>
+    </plurals>
+    <plurals name="home_libraries_access_needed">
+        <item quantity="one">%1$d biblioteca · Acceso necesario</item>
+        <item quantity="many">%1$d bibliotecas · Acceso necesario</item>
+        <item quantity="other">%1$d bibliotecas · Acceso necesario</item>
+    </plurals>
+    <plurals name="home_libraries_offline">
+        <item quantity="one">%1$d biblioteca · Sin conexión</item>
+        <item quantity="many">%1$d bibliotecas · Sin conexión</item>
+        <item quantity="other">%1$d bibliotecas · Sin conexión</item>
+    </plurals>
+    <plurals name="home_libraries_signin_needed">
+        <item quantity="one">%1$d biblioteca · Requiere iniciar sesión</item>
+        <item quantity="many">%1$d bibliotecas · Requiere iniciar sesión</item>
+        <item quantity="other">%1$d bibliotecas · Requiere iniciar sesión</item>
+    </plurals>
+    <plurals name="home_libraries_issues">
+        <item quantity="one">%1$d biblioteca · Problemas de conexión</item>
+        <item quantity="many">%1$d bibliotecas · Problemas de conexión</item>
+        <item quantity="other">%1$d bibliotecas · Problemas de conexión</item>
+    </plurals>
 
     <!-- Preparar sesión (Planificar noche de cine / Sesión de trivia) -->
     <string name="setup_eyebrow_movie">PLANIFICAR NOCHE DE CINE</string>
@@ -105,19 +128,84 @@
     <string name="cinema_end_show_action">Terminar sesión</string>
     <string name="cinema_demo_badge">BIBLIOTECA DE MUESTRA</string>
 
-    <string name="cinema_filter_all">Todas las películas</string>
+    <string name="cinema_filter_all">Todas</string>
     <string name="cinema_filter_recent">Recientes</string>
     <string name="cinema_filter_unwatched">Sin ver</string>
     <string name="cinema_filter_favorites">Favoritas</string>
-    <string name="cinema_movies_loading">Cargando tu biblioteca de películas…</string>
-    <string name="cinema_movies_empty">Ninguna película coincide con este filtro.</string>
-    <string name="cinema_movies_error">No se pudieron cargar películas desde esta fuente.</string>
     <string name="cinema_movies_retry">Intentar de nuevo</string>
     <plurals name="cinema_movies_count">
-        <item quantity="one">%1$d película</item>
-        <item quantity="many">%1$d películas</item>
-        <item quantity="other">%1$d películas</item>
+        <item quantity="one">%1$,d película</item>
+        <item quantity="many">%1$,d películas</item>
+        <item quantity="other">%1$,d películas</item>
     </plurals>
+    <plurals name="cinema_movies_count_plus">
+        <item quantity="one">%1$,d+ película</item>
+        <item quantity="many">%1$,d+ películas</item>
+        <item quantity="other">%1$,d+ películas</item>
+    </plurals>
+    <plurals name="cinema_favourites_count">
+        <item quantity="one">%1$,d favorita</item>
+        <item quantity="many">%1$,d favoritas</item>
+        <item quantity="other">%1$,d favoritas</item>
+    </plurals>
+    <plurals name="cinema_favourites_count_plus">
+        <item quantity="one">%1$,d+ favorita</item>
+        <item quantity="many">%1$,d+ favoritas</item>
+        <item quantity="other">%1$,d+ favoritas</item>
+    </plurals>
+    <plurals name="cinema_search_matches_count">
+        <item quantity="one">%1$,d resultado</item>
+        <item quantity="many">%1$,d resultados</item>
+        <item quantity="other">%1$,d resultados</item>
+    </plurals>
+    <plurals name="cinema_search_matches_count_plus">
+        <item quantity="one">%1$,d+ resultado</item>
+        <item quantity="many">%1$,d+ resultados</item>
+        <item quantity="other">%1$,d+ resultados</item>
+    </plurals>
+    <string name="cinema_search_action">Buscar</string>
+    <string name="cinema_search_voice">Voz</string>
+    <string name="cinema_search_voice_cd">Búsqueda por voz</string>
+    <string name="cinema_search_clear">Borrar</string>
+    <string name="cinema_search_placeholder_all">Buscar películas en todas las bibliotecas</string>
+    <string name="cinema_search_placeholder_one">Buscar películas en %1$s</string>
+    <plurals name="cinema_search_prompt_all">
+        <item quantity="one">Escribe el título de una película o pulsa Voz para buscar en %1$d biblioteca.</item>
+        <item quantity="many">Escribe el título de una película o pulsa Voz para buscar en %1$d bibliotecas.</item>
+        <item quantity="other">Escribe el título de una película o pulsa Voz para buscar en %1$d bibliotecas.</item>
+    </plurals>
+    <string name="cinema_search_prompt_one">Escribe el título de una película o pulsa Voz para buscar en %1$s.</string>
+    <string name="cinema_search_prompt_no_voice">Escribe el título de una película para buscar.</string>
+    <string name="cinema_search_keep_typing">Sigue escribiendo o pulsa Buscar.</string>
+    <string name="cinema_search_voice_prompt">Di el título de una película</string>
+    <string name="cinema_search_voice_no_match">No se reconoció ningún título. Inténtalo de nuevo o escribe para buscar.</string>
+    <string name="cinema_search_voice_offline">La búsqueda por voz necesita conexión de red. Escribe para buscar.</string>
+    <string name="cinema_search_voice_error">No se pudo completar la búsqueda por voz. Inténtalo de nuevo o escribe para buscar.</string>
+    <string name="cinema_search_voice_unavailable">La búsqueda por voz no está disponible en este dispositivo. Escribe para buscar.</string>
+    <string name="cinema_search_searching">Buscando…</string>
+    <string name="cinema_search_no_matches">Sin resultados</string>
+    <string name="cinema_search_none_found_all">Ninguna película coincide con \"%1$s\".</string>
+    <string name="cinema_lane_loading">Cargando…</string>
+    <string name="cinema_lane_load_more_error">No se pudo cargar más</string>
+    <string name="cinema_lane_empty_all">No hay películas en esta biblioteca.</string>
+    <string name="cinema_lane_empty_recent">No hay películas añadidas recientemente.</string>
+    <string name="cinema_lane_empty_unwatched">Ya se han visto todas las películas aquí.</string>
+    <string name="cinema_lane_empty_favourites">No hay favoritas en esta biblioteca.</string>
+    <string name="cinema_lane_empty_favourites_local">Las favoritas no están disponibles para carpetas locales.</string>
+    <string name="cinema_lane_show_all">Mostrar todas las películas</string>
+    <string name="cinema_status_offline">Sin conexión</string>
+    <string name="cinema_status_access_needed">Acceso necesario</string>
+    <string name="cinema_status_signin_needed">Requiere iniciar sesión</string>
+    <string name="cinema_lane_error_unreachable">No se pudo conectar con %1$s. Revisa el servidor e inténtalo de nuevo.</string>
+    <string name="cinema_lane_error_auth">La sesión caducó. Reconecta para cargar las películas.</string>
+    <string name="cinema_lane_waiting_local_net">Esperando acceso a la red local.</string>
+    <string name="cinema_banner_local_net_body">Permite el acceso a la red local para conectar con tus servidores multimedia en Wi-Fi.</string>
+    <string name="cinema_banner_local_net_denied">El acceso a la red local está desactivado. Actívalo en Información de la aplicación para conectar con tus servidores multimedia.</string>
+    <string name="cinema_lane_storage_needed_tv">Permite el acceso al almacenamiento para escanear películas en este TV y unidades USB.</string>
+    <string name="cinema_lane_storage_needed_device">Permite el acceso al almacenamiento para escanear películas en este dispositivo y unidades USB.</string>
+    <string name="cinema_lane_storage_denied">El acceso al almacenamiento está desactivado. Actívalo en Información de la aplicación para escanear películas locales.</string>
+    <string name="cinema_action_allow_storage">Permitir almacenamiento</string>
+    <string name="cinema_action_open_settings">Abrir Ajustes</string>
 
     <string name="cinema_jf_eyebrow">SERVIDOR JELLYFIN</string>
     <string name="cinema_jf_title">Conecta tu servidor Jellyfin</string>

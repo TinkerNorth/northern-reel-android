@@ -252,6 +252,60 @@ class SourceLoadException(
     val reason: SourceLoadFailureReason = SourceLoadFailureReason.Other,
 ) : IllegalStateException(message)
 
+/** Default page size requested by incremental movie library rails across connected sources. */
+const val DEFAULT_MOVIE_PAGE_SIZE: Int = 50
+
+/** One incremental page of movies returned by [MediaSourceProvider.loadMoviesPage]. */
+data class MoviePage(
+    val items: List<SourceMovie>,
+    val totalCount: Int? = null,
+    val nextCursor: String? = null,
+    val hasMore: Boolean = nextCursor != null,
+) {
+    /** True when another page can be fetched using [nextCursor]. */
+    val canLoadMore: Boolean get() = hasMore && nextCursor != null
+}
+
+/** Non-destructive failure attached to the tail of a [SourceRailContent.Ready] rail when a later page fails. */
+data class SourcePageError(
+    val message: String,
+    val reason: SourceLoadFailureReason = SourceLoadFailureReason.Other,
+)
+
+/** Per-source rail state supporting independent loading, ready pages, tail pagination, and failures. */
+sealed interface SourceRailContent {
+    data object Idle : SourceRailContent
+
+    data object Loading : SourceRailContent
+
+    data class Ready(
+        val movies: List<SourceMovie>,
+        val totalCount: Int? = null,
+        val nextCursor: String? = null,
+        val hasMore: Boolean = nextCursor != null,
+        val isLoadingMore: Boolean = false,
+        val loadMoreError: SourcePageError? = null,
+    ) : SourceRailContent {
+        /** True when another page can be requested without duplicating an in-flight tail fetch. */
+        val canLoadMore: Boolean get() = hasMore && nextCursor != null && !isLoadingMore
+    }
+
+    data class Failed(
+        val message: String,
+        val reason: SourceLoadFailureReason = SourceLoadFailureReason.Other,
+    ) : SourceRailContent
+}
+
+/** One horizontal movie lane owned by a single connected real source for Browse, Favourites, or Search. */
+data class SourceRail(
+    val source: SourceSummary,
+    val filter: MediaFilter,
+    val query: String? = null,
+    val content: SourceRailContent = SourceRailContent.Idle,
+) {
+    val kind: MediaSourceKind get() = source.kind
+}
+
 /** Observable movie library loading state published by the unified media source hub. */
 sealed interface SourceMoviesState {
     data object Idle : SourceMoviesState
@@ -284,6 +338,29 @@ interface MediaSourceProvider {
         filter: MediaFilter = MediaFilter.ALL,
         searchQuery: String? = null,
     ): Result<List<SourceMovie>>
+
+    /**
+     * Loads one page for [filter] and optional [searchQuery]. Pass `cursor = null` for the first
+     * page, or the previous [MoviePage.nextCursor] for subsequent pages. Set [forceRefresh] on
+     * `cursor == null` to bypass any in-memory scan cache held by the provider.
+     */
+    suspend fun loadMoviesPage(
+        filter: MediaFilter = MediaFilter.ALL,
+        searchQuery: String? = null,
+        cursor: String? = null,
+        pageSize: Int = DEFAULT_MOVIE_PAGE_SIZE,
+        forceRefresh: Boolean = false,
+    ): Result<MoviePage> =
+        if (cursor != null) {
+            Result.success(MoviePage(items = emptyList(), totalCount = null, nextCursor = null, hasMore = false))
+        } else {
+            loadMovies(filter = filter, searchQuery = searchQuery).map { movies ->
+                MoviePage(items = movies, totalCount = movies.size, nextCursor = null, hasMore = false)
+            }
+        }
+
+    /** Clears any in-memory catalog scan cache held by this provider. */
+    fun invalidateCache() = Unit
 
     fun launchMovie(
         context: Context,

@@ -252,6 +252,7 @@ fun ShowSetupScreen(
     artworkLoader: RemoteArtworkLoader,
     actions: ShowSetupActions,
     modifier: Modifier = Modifier,
+    artworkRetryKey: Any = Unit,
 ) {
     val context = LocalContext.current
     val is24Hour = remember(context) { DateFormat.is24HourFormat(context) }
@@ -298,6 +299,7 @@ fun ShowSetupScreen(
             maxWidth = SETUP_BACKDROP_WIDTH_PX,
             maxHeight = SETUP_BACKDROP_HEIGHT_PX,
             keepPreviousWhileLoading = true,
+            retryKey = artworkRetryKey,
         )
 
     fun launchShow() {
@@ -339,6 +341,7 @@ fun ShowSetupScreen(
             SetupSummaryColumn(
                 model = summaryModel,
                 artworkLoader = artworkLoader,
+                artworkRetryKey = artworkRetryKey,
                 startCtaFocus = startCtaFocus,
                 onChangeMovie = actions.onChangeMovie,
                 onStartClick = {
@@ -371,6 +374,7 @@ fun ShowSetupScreen(
                     packsState = packsState,
                     selectedKeys = activePackKeys,
                     artworkLoader = artworkLoader,
+                    artworkRetryKey = artworkRetryKey,
                     onTogglePack = { pack -> setupState.togglePack(pack, packsState.packs) },
                 )
 
@@ -416,6 +420,7 @@ private data class SetupSummaryModel(
 private fun SetupSummaryColumn(
     model: SetupSummaryModel,
     artworkLoader: RemoteArtworkLoader,
+    artworkRetryKey: Any,
     startCtaFocus: FocusRequester,
     onChangeMovie: () -> Unit,
     onStartClick: () -> Unit,
@@ -464,7 +469,11 @@ private fun SetupSummaryColumn(
                 ChangeMovieButton(onClick = onChangeMovie)
             }
 
-            SetupMovieSummary(movie = movie, artworkLoader = artworkLoader)
+            SetupMovieSummary(
+                movie = movie,
+                artworkLoader = artworkLoader,
+                artworkRetryKey = artworkRetryKey,
+            )
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(CinemaTheme.space.xs)) {
                 TvSectionEyebrow(
@@ -591,6 +600,7 @@ private fun ChangeMovieButton(onClick: () -> Unit) {
 private fun SetupMovieSummary(
     movie: SourceMovie,
     artworkLoader: RemoteArtworkLoader,
+    artworkRetryKey: Any,
 ) {
     val colors = CinemaTheme.colors
     val posterBitmap =
@@ -599,6 +609,7 @@ private fun SetupMovieSummary(
             url = movie.primaryImageUrl,
             maxWidth = SUMMARY_POSTER_DECODE_W,
             maxHeight = SUMMARY_POSTER_DECODE_H,
+            retryKey = artworkRetryKey,
         )
     val posterShape = RoundedCornerShape(CinemaTheme.radii.poster)
     val metaLine =
@@ -843,6 +854,7 @@ private fun TriviaPacksSection(
     packsState: AvailablePacksState,
     selectedKeys: Set<String>,
     artworkLoader: RemoteArtworkLoader,
+    artworkRetryKey: Any,
     onTogglePack: (SelectableTriviaPack) -> Unit,
 ) {
     val colors = CinemaTheme.colors
@@ -895,6 +907,7 @@ private fun TriviaPacksSection(
                         url = pack.entry.cover,
                         maxWidth = PACK_COVER_DECODE_WIDTH_PX,
                         maxHeight = PACK_COVER_DECODE_HEIGHT_PX,
+                        retryKey = artworkRetryKey,
                     )
                 val questionSubtitle =
                     pack.entry.questionCount?.let { count ->

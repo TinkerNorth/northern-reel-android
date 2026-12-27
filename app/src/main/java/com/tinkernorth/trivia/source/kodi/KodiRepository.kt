@@ -14,6 +14,7 @@ import com.tinkernorth.trivia.core.kodi.KodiUrlNormalizer
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
+import com.tinkernorth.trivia.core.sources.MoviePage
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
 import com.tinkernorth.trivia.core.sources.SourceLoadException
 import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
@@ -135,13 +136,36 @@ class KodiRepository
         override suspend fun loadMovies(
             filter: MediaFilter,
             searchQuery: String?,
-        ): Result<List<SourceMovie>> {
+        ): Result<List<SourceMovie>> =
+            loadMoviesPage(
+                filter = filter,
+                searchQuery = searchQuery,
+                cursor = null,
+                pageSize = KodiClient.DEFAULT_MOVIES_LIMIT,
+            ).map(MoviePage::items)
+
+        override suspend fun loadMoviesPage(
+            filter: MediaFilter,
+            searchQuery: String?,
+            cursor: String?,
+            pageSize: Int,
+            forceRefresh: Boolean,
+        ): Result<MoviePage> {
             val config =
                 (store.state.value as? KodiConnectionState.Connected)?.config
                     ?: return Result.failure(IllegalStateException(ERROR_NOT_CONNECTED))
+            val startOffset =
+                parseKodiStartOffset(cursor)
+                    ?: return Result.success(EMPTY_TERMINAL_PAGE)
             val result =
                 withContext(io) {
-                    client.fetchMovies(config = config, filter = filter, searchQuery = searchQuery)
+                    client.fetchMoviesPage(
+                        config = config,
+                        filter = filter,
+                        searchQuery = searchQuery,
+                        start = startOffset,
+                        limit = pageSize,
+                    )
                 }
             return when (result) {
                 is KodiResult.Success -> Result.success(result.value)
@@ -197,8 +221,16 @@ class KodiRepository
 
         private companion object {
             const val ERROR_NOT_CONNECTED = "Kodi server is not connected"
+            val EMPTY_TERMINAL_PAGE =
+                MoviePage(items = emptyList(), totalCount = null, nextCursor = null, hasMore = false)
         }
     }
+
+private fun parseKodiStartOffset(cursor: String?): Int? {
+    if (cursor == null) return 0
+    if (cursor.isEmpty() || !cursor.all { it in '0'..'9' }) return null
+    return cursor.toIntOrNull()
+}
 
 private fun summaryFor(state: KodiConnectionState): SourceSummary =
     when (state) {

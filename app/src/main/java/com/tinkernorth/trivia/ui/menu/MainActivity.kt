@@ -8,8 +8,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -32,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +43,6 @@ import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
 import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
-import com.tinkernorth.trivia.core.sources.SourceMoviesState
 import com.tinkernorth.trivia.source.localmedia.DeviceVideoScanner
 import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
 import com.tinkernorth.trivia.source.store.SlideshowPreferencesStore
@@ -61,6 +63,7 @@ import com.tinkernorth.trivia.ui.update.UpdatePillCopy
 import com.tinkernorth.trivia.ui.welcome.WelcomeScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 private sealed interface MainDestination {
@@ -94,6 +97,10 @@ class MainActivity : BaseScreenActivity() {
     private val nav by lazy { TriviaNavigator(this) }
     private var destinationState by mutableStateOf<MainDestination>(MainDestination.Home)
     private var artworkRetryKey by mutableIntStateOf(0)
+    private var localNetworkPermanentlyDenied by mutableStateOf(false)
+    private var storagePermanentlyDenied by mutableStateOf(false)
+    private var lastLocalNetworkGranted: Boolean? = null
+    private var lastStorageGranted: Boolean? = null
     private var requestedLocalNetForPacks = false
     private var pendingLocalNetRefreshPacks = false
     private var pendingLocalNetRetryMovies = false
@@ -103,6 +110,21 @@ class MainActivity : BaseScreenActivity() {
 
     private val storagePermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission(), ::onStoragePermissionResult)
+
+    private val voiceSearchLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            when (val outcome = extractVoiceTranscript(result.resultCode, result.data)) {
+                is VoiceRecognitionOutcome.Transcript ->
+                    viewModel.onVoiceSearchResult(outcome.text)
+                VoiceRecognitionOutcome.NoMatch ->
+                    viewModel.onVoiceSearchFeedback(VoiceSearchFeedback.NoMatch)
+                VoiceRecognitionOutcome.Offline ->
+                    viewModel.onVoiceSearchFeedback(VoiceSearchFeedback.Offline)
+                VoiceRecognitionOutcome.Error ->
+                    viewModel.onVoiceSearchFeedback(VoiceSearchFeedback.Error)
+                VoiceRecognitionOutcome.Cancelled -> Unit
+            }
+        }
 
     private val clockChanges =
         object : BroadcastReceiver() {
@@ -150,7 +172,42 @@ class MainActivity : BaseScreenActivity() {
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         viewModel.onClockChanged()
-        if (viewModel.triviaServerNeedsLocalNetworkPermission && !hasLocalNetworkPermission(this)) {
+
+        val localNetGranted = hasLocalNetworkPermission(this)
+        val storageGranted = DeviceVideoScanner.hasStoragePermission(this)
+        val localNetBecameGranted = lastLocalNetworkGranted == false && localNetGranted
+        val storageBecameGranted = lastStorageGranted == false && storageGranted
+        lastLocalNetworkGranted = localNetGranted
+        lastStorageGranted = storageGranted
+
+        if (localNetGranted) localNetworkPermanentlyDenied = false
+        if (storageGranted) storagePermanentlyDenied = false
+
+        val shouldRetryLocalNet =
+            localNetGranted &&
+                (
+                    localNetBecameGranted ||
+                        viewModel.sourcesNeedingPermission(SourceLoadFailureReason.LocalNetworkRequired).isNotEmpty()
+                )
+        val shouldRetryStorage =
+            storageGranted &&
+                (
+                    storageBecameGranted ||
+                        viewModel.sourcesNeedingPermission(SourceLoadFailureReason.StoragePermissionRequired).isNotEmpty()
+                )
+
+        if (shouldRetryLocalNet || shouldRetryStorage) {
+            artworkRetryKey += 1
+        }
+        if (shouldRetryLocalNet) {
+            viewModel.refreshPacks()
+            viewModel.retryFailedSources(SourceLoadFailureReason.LocalNetworkRequired)
+        }
+        if (shouldRetryStorage) {
+            viewModel.retryFailedSources(SourceLoadFailureReason.StoragePermissionRequired)
+        }
+
+        if (viewModel.triviaServerNeedsLocalNetworkPermission && !localNetGranted) {
             if (!requestedLocalNetForPacks) {
                 requestedLocalNetForPacks = true
                 pendingLocalNetRefreshPacks = true
@@ -172,25 +229,34 @@ class MainActivity : BaseScreenActivity() {
         val retryMovies = pendingLocalNetRetryMovies
         pendingLocalNetRefreshPacks = false
         pendingLocalNetRetryMovies = false
-        if (granted) {
+        val nowGranted = granted || hasLocalNetworkPermission(this)
+        lastLocalNetworkGranted = nowGranted
+        if (nowGranted) {
+            localNetworkPermanentlyDenied = false
             artworkRetryKey += 1
             viewModel.refreshPacks()
             if (retryMovies || viewModel.activeSourceNeedsLocalNetworkPermission) {
-                viewModel.loadSourceMovies()
-            } else {
-                viewModel.ensureMoviesLoaded()
+                viewModel.retryFailedSources(SourceLoadFailureReason.LocalNetworkRequired)
             }
+            viewModel.ensureMoviesLoaded()
         } else {
+            localNetworkPermanentlyDenied =
+                !ActivityCompat.shouldShowRequestPermissionRationale(this, LOCAL_NETWORK_PERMISSION)
             if (retryPacks) viewModel.refreshPacks()
-            if (retryMovies) viewModel.loadSourceMovies()
         }
     }
 
     private fun onStoragePermissionResult(granted: Boolean) {
-        if (granted || DeviceVideoScanner.hasStoragePermission(this)) {
+        val nowGranted = granted || DeviceVideoScanner.hasStoragePermission(this)
+        lastStorageGranted = nowGranted
+        if (nowGranted) {
+            storagePermanentlyDenied = false
             artworkRetryKey += 1
+            viewModel.retryFailedSources(SourceLoadFailureReason.StoragePermissionRequired)
+        } else {
+            storagePermanentlyDenied =
+                !ActivityCompat.shouldShowRequestPermissionRationale(this, requiredVideoStoragePermission())
         }
-        viewModel.loadSourceMovies()
     }
 
     private fun refreshPacksWithPermissionCheck() {
@@ -203,18 +269,64 @@ class MainActivity : BaseScreenActivity() {
         }
     }
 
-    private fun retryMoviesWithPermissionCheck() {
-        val failedReason = (viewModel.sourceMoviesState.value as? SourceMoviesState.Failed)?.reason
-        when {
-            failedReason == SourceLoadFailureReason.LocalNetworkRequired && !hasLocalNetworkPermission(this) -> {
-                pendingLocalNetRetryMovies = true
-                localNetworkPermission.launch(LOCAL_NETWORK_PERMISSION)
-            }
-            failedReason == SourceLoadFailureReason.StoragePermissionRequired && !DeviceVideoScanner.hasStoragePermission(this) -> {
-                storagePermission.launch(requiredVideoStoragePermission())
-            }
-            else -> viewModel.loadSourceMovies()
+    private fun requestLocalNetworkForMovies() {
+        if (!hasLocalNetworkPermission(this)) {
+            pendingLocalNetRetryMovies = true
+            localNetworkPermission.launch(LOCAL_NETWORK_PERMISSION)
+        } else {
+            viewModel.retryFailedSources(SourceLoadFailureReason.LocalNetworkRequired)
         }
+    }
+
+    private fun requestStorageForMovies() {
+        if (!DeviceVideoScanner.hasStoragePermission(this)) {
+            storagePermission.launch(requiredVideoStoragePermission())
+        } else {
+            viewModel.retryFailedSources(SourceLoadFailureReason.StoragePermissionRequired)
+        }
+    }
+
+    private fun retrySource(
+        kind: MediaSourceKind,
+        isSearch: Boolean,
+        reason: SourceLoadFailureReason?,
+    ) {
+        when (reason) {
+            SourceLoadFailureReason.LocalNetworkRequired ->
+                if (localNetworkPermanentlyDenied) openAppSettings() else requestLocalNetworkForMovies()
+            SourceLoadFailureReason.StoragePermissionRequired ->
+                if (storagePermanentlyDenied) openAppSettings() else requestStorageForMovies()
+            SourceLoadFailureReason.Unauthorized ->
+                nav.toConnections(initialSource = kind, finishOnConnect = true, startReconnect = true)
+            SourceLoadFailureReason.Other,
+            null,
+            ->
+                if (isSearch) {
+                    viewModel.retrySearchSource(kind)
+                } else {
+                    viewModel.retryBrowseSource(kind)
+                }
+        }
+    }
+
+    private fun openAppSettings() {
+        val intent =
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null),
+            )
+        runCatching { startActivity(intent) }
+    }
+
+    private fun launchVoiceSearch() {
+        viewModel.clearVoiceSearchError()
+        val intent =
+            buildVoiceSearchIntent(
+                prompt = getString(R.string.cinema_search_voice_prompt),
+                languageTag = Locale.getDefault().toLanguageTag(),
+            )
+        runCatching { voiceSearchLauncher.launch(intent) }
+            .onFailure { viewModel.onVoiceSearchFeedback(VoiceSearchFeedback.Unavailable) }
     }
 
     private fun applyDisplayPreferences() {
@@ -271,24 +383,24 @@ class MainActivity : BaseScreenActivity() {
     ) {
         val mainMenuState by viewModel.uiState.collectAsStateWithLifecycle()
         val onboardingState by viewModel.onboardingState.collectAsStateWithLifecycle()
-        val activeSourceKind by viewModel.activeSourceKind.collectAsStateWithLifecycle()
         val connectedSources by viewModel.connectedSources.collectAsStateWithLifecycle()
-        val moviesState by viewModel.sourceMoviesState.collectAsStateWithLifecycle()
+        val browseRails by viewModel.browseRails.collectAsStateWithLifecycle()
+        val searchRails by viewModel.searchRails.collectAsStateWithLifecycle()
         val activeFilter by viewModel.activeFilter.collectAsStateWithLifecycle()
+        val isSearchMode by viewModel.isSearchMode.collectAsStateWithLifecycle()
+        val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+        val voiceSearchError by viewModel.voiceSearchError.collectAsStateWithLifecycle()
+        val focusedMovieRef by viewModel.focusedMovieRef.collectAsStateWithLifecycle()
+        val pendingFocusFirstSearchResult by viewModel.pendingFocusFirstSearchResult.collectAsStateWithLifecycle()
         val availablePacks by viewModel.availablePacks.collectAsStateWithLifecycle()
         val slideshowPrefs by viewModel.slideshowPrefs.collectAsStateWithLifecycle()
-
-        val activeSource =
-            remember(activeSourceKind, connectedSources) {
-                connectedSources.firstOrNull { it.kind == activeSourceKind }
-                    ?: connectedSources.firstOrNull()
-            }
 
         var updateDialogCopy by remember { mutableStateOf<UpdatePillCopy?>(null) }
         var launchError by remember { mutableStateOf<MovieLaunchError?>(null) }
         val scope = rememberCoroutineScope()
         val context = LocalContext.current
         val reduceMotion = remember(context) { context.animationsDisabled() }
+        val voiceSearchAvailable = remember(context) { isVoiceSearchAvailable(context) }
 
         fun playMovieNow(movie: SourceMovie) {
             scope.launch {
@@ -353,16 +465,32 @@ class MainActivity : BaseScreenActivity() {
                             LobbyUiModel(
                                 mainMenu = mainMenuState,
                                 onboarding = onboardingState,
-                                connectedSources = connectedSources,
-                                activeSource = activeSource,
-                                movies = moviesState,
-                                activeFilter = activeFilter,
+                                library =
+                                    LobbyLibraryState(
+                                        connectedSources = connectedSources,
+                                        browseRails = browseRails,
+                                        activeFilter = activeFilter,
+                                        focusedMovieRef = focusedMovieRef,
+                                        search =
+                                            LobbySearchState(
+                                                isSearchMode = isSearchMode,
+                                                query = searchQuery,
+                                                rails = searchRails,
+                                                voiceAvailable = voiceSearchAvailable,
+                                                voiceError = voiceSearchError,
+                                                pendingFocusFirstResult = pendingFocusFirstSearchResult,
+                                            ),
+                                        localNetworkPermanentlyDenied = localNetworkPermanentlyDenied,
+                                        storagePermanentlyDenied = storagePermanentlyDenied,
+                                    ),
                                 availablePacks = availablePacks,
                             ),
                         artworkLoader = artworkLoader,
                         actions =
                             LobbyActions(
-                                onOpenConnections = { nav.toConnections(finishOnConnect = true) },
+                                onOpenConnections = { sourceKind ->
+                                    nav.toConnections(initialSource = sourceKind, finishOnConnect = true)
+                                },
                                 onOpenSetup = { movie, packKey ->
                                     onNavigate(MainDestination.ShowSetup(movie = movie, initialPackKey = packKey))
                                 },
@@ -382,10 +510,24 @@ class MainActivity : BaseScreenActivity() {
                                     ),
                                 library =
                                     LobbyLibraryActions(
-                                        onSelectSource = { viewModel.selectSource(it) },
                                         onPlayNow = ::playMovieNow,
-                                        onSelectFilter = { viewModel.loadSourceMovies(it) },
-                                        onRetryMovies = ::retryMoviesWithPermissionCheck,
+                                        onMovieFocused = viewModel::onMovieFocused,
+                                        onSelectFilter = viewModel::selectBrowseFilter,
+                                        onLoadMoreBrowse = viewModel::loadMoreBrowse,
+                                        onLoadMoreSearch = viewModel::loadMoreSearch,
+                                        onRetrySource = ::retrySource,
+                                        onRequestLocalNetwork = ::requestLocalNetworkForMovies,
+                                        onOpenAppSettings = ::openAppSettings,
+                                        search =
+                                            LobbySearchActions(
+                                                onOpenSearch = viewModel::openSearch,
+                                                onExitSearch = viewModel::exitSearch,
+                                                onQueryChanged = viewModel::onSearchQueryChanged,
+                                                onSubmitSearch = viewModel::submitSearch,
+                                                onClearQuery = viewModel::clearSearchQuery,
+                                                onLaunchVoiceSearch = ::launchVoiceSearch,
+                                                onConsumePendingSearchResultFocus = viewModel::consumePendingSearchResultFocus,
+                                            ),
                                     ),
                                 notices =
                                     LobbyNoticeActions(
@@ -418,6 +560,7 @@ class MainActivity : BaseScreenActivity() {
                                 onPlayNow = ::playMovieNow,
                                 onPreviewTransition = { previewMovie -> launchTransitionPreview(previewMovie) },
                             ),
+                        artworkRetryKey = artworkRetryKey,
                     )
             }
         }

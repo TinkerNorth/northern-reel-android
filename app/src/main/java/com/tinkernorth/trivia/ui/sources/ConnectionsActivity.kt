@@ -50,6 +50,7 @@ class ConnectionsActivity : BaseScreenActivity() {
                 .fromStorageKey(intent.getStringExtra(TriviaNavigator.EXTRA_INITIAL_SOURCE))
                 ?.takeIf { it.isRealSource }
         val finishOnConnect = intent.getBooleanExtra(TriviaNavigator.EXTRA_FINISH_ON_CONNECT, false)
+        val startReconnect = intent.getBooleanExtra(TriviaNavigator.EXTRA_START_RECONNECT, false)
 
         setTvComposeContent {
             CinemaTheme {
@@ -58,6 +59,7 @@ class ConnectionsActivity : BaseScreenActivity() {
                         viewModel = viewModel,
                         initialSource = initialSource,
                         finishOnConnect = finishOnConnect,
+                        startReconnect = startReconnect,
                         onCheckTriviaServer = ::checkTriviaServerConnection,
                         onSourceReady = ::finish,
                     )

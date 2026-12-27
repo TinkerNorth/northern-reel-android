@@ -6,22 +6,20 @@
     <string name="connections_section_connected">POVEZANO</string>
     <string name="connections_section_add">DODAJ VEZU</string>
     <string name="connections_section_trivia">SERVER KVIZA</string>
-    <string name="connections_set_active">Postavi kao aktivno</string>
     <string name="connections_manage">Upravljaj</string>
     <string name="connections_disconnect_title">Odspojiti %1$s?</string>
     <string name="connections_disconnect_body">Sačuvani podaci za prijavu za ovaj izvor bit će uklonjeni s ovog TV-a.</string>
     <string name="connections_trivia_default_note">%1$s (zadani)</string>
     <plurals name="connections_source_movies_count">
-        <item quantity="one">%1$s · %2$d film</item>
-        <item quantity="few">%1$s · %2$d filma</item>
-        <item quantity="other">%1$s · %2$d filmova</item>
+        <item quantity="one">%1$s · %2$,d film</item>
+        <item quantity="few">%1$s · %2$,d filma</item>
+        <item quantity="other">%1$s · %2$,d filmova</item>
     </plurals>
 
     <!-- Čvorište veza i zajedničke kontrole -->
     <string name="sources_hub_eyebrow">VEZE</string>
     <string name="sources_hub_subtitle">Povežite medijski server, lokalnu pohranu ili katalog za pregled i pokretanje filma.</string>
     <string name="sources_try_demo">Ogledna biblioteka</string>
-    <string name="sources_status_active">AKTIVAN</string>
     <string name="sources_status_connected">POVEZANO</string>
     <string name="sources_status_setup">PODESITI</string>
     <string name="sources_name_local">Lokalno, USB i NAS</string>
@@ -31,7 +29,6 @@
     <string name="sources_desc_kodi">Povežite Kodi na ovom TV-u ili na vašoj lokalnoj mreži.</string>
     <string name="sources_desc_local">Memorija uređaja, USB diskovi, WebDAV dijeljenja i ugrađeni plejer.</string>
     <string name="sources_desc_stremio">Pregledajte Cinemeta ili prilagođene dodatke i otvorite naslove u Stremiu.</string>
-    <string name="sources_manage_active_detail">Aktivna biblioteka filmova za filmsku večer.</string>
     <string name="sources_manage_connected_detail">Povezano i spremno za filmsku večer.</string>
     <string name="sources_reconnect">Ponovo poveži</string>
     <string name="sources_disconnect">Odspoji</string>

@@ -58,6 +58,8 @@ internal data class JellyfinUserPolicyDto(
 @Serializable
 internal data class ItemsResponseDto(
     @SerialName("Items") val items: List<MovieItemDto> = emptyList(),
+    @SerialName("TotalRecordCount") val totalRecordCount: Int? = null,
+    @SerialName("StartIndex") val startIndex: Int? = null,
 )
 
 @Serializable

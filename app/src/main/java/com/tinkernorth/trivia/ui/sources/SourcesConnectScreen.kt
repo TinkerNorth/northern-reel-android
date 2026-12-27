@@ -61,7 +61,6 @@ import com.tinkernorth.trivia.ui.kit.TvPanel
 import com.tinkernorth.trivia.ui.kit.TvSecondaryButton
 import com.tinkernorth.trivia.ui.kit.TvSectionEyebrow
 import com.tinkernorth.trivia.ui.kit.TvStatusBadge
-import com.tinkernorth.trivia.ui.kit.TvTonalButton
 import com.tinkernorth.trivia.ui.menu.JellyfinConnectScreen
 import com.tinkernorth.trivia.ui.settings.ConnectionCheck
 import com.tinkernorth.trivia.ui.settings.connectionStatusOf
@@ -76,7 +75,6 @@ private data class ConnectionsListState(
 )
 
 private data class ConnectionsListActions(
-    val onSelectActive: (MediaSourceKind) -> Unit,
     val onOpenSource: (MediaSourceKind) -> Unit,
     val onRequestDisconnect: (MediaSourceKind) -> Unit,
     val onOpenTriviaServer: () -> Unit,
@@ -101,6 +99,7 @@ fun SourcesConnectScreen(
     modifier: Modifier = Modifier,
     initialSource: MediaSourceKind? = null,
     finishOnConnect: Boolean = false,
+    startReconnect: Boolean = false,
     onCheckTriviaServer: (String) -> Unit = { viewModel.checkTriviaServer(it) },
 ) {
     val summaries by viewModel.sourceSummaries.collectAsStateWithLifecycle()
@@ -113,10 +112,9 @@ fun SourcesConnectScreen(
     val summariesByKind = remember(summaries) { summaries.associateBy { it.kind } }
     val orderedConnected =
         remember(connectedSources) {
-            connectedSources.sortedWith(
-                compareByDescending<SourceSummary> { it.active }
-                    .thenBy { HUB_SOURCE_ORDER.indexOf(it.kind).takeIf { idx -> idx >= 0 } ?: Int.MAX_VALUE },
-            )
+            connectedSources.sortedBy {
+                HUB_SOURCE_ORDER.indexOf(it.kind).takeIf { idx -> idx >= 0 } ?: Int.MAX_VALUE
+            }
         }
     val orderedAvailableKinds =
         remember(availableSources) {
@@ -127,7 +125,9 @@ fun SourcesConnectScreen(
     var selectedSource by remember(initialSource) {
         mutableStateOf(initialSource?.takeIf { it.isRealSource })
     }
-    var reconnecting by remember(initialSource) { mutableStateOf(false) }
+    var reconnecting by remember(initialSource, startReconnect) {
+        mutableStateOf(startReconnect && initialSource?.isRealSource == true)
+    }
     var pendingDisconnect by remember { mutableStateOf<MediaSourceKind?>(null) }
     var showTriviaServerDialog by remember { mutableStateOf(false) }
 
@@ -165,7 +165,6 @@ fun SourcesConnectScreen(
                     ),
                 actions =
                     ConnectionsListActions(
-                        onSelectActive = viewModel::selectActiveSource,
                         onOpenSource = { kind ->
                             reconnecting = false
                             selectedSource = kind
@@ -247,10 +246,6 @@ private fun SourceDetailPane(
             actions =
                 SourceManageActions(
                     onSelectLocalPlayer = viewModel::setLocalPlayerTarget,
-                    onUseSource = {
-                        viewModel.selectActiveSource(summary.kind)
-                        callbacks.onConnected()
-                    },
                     onReconnect = callbacks.onReconnect,
                     onDisconnect = { callbacks.onRequestDisconnect(summary.kind) },
                 ),
@@ -449,7 +444,6 @@ private fun ConnectionsListView(
                         ConnectedSourceCard(
                             summary = summary,
                             primaryActionFocus = if (index == 0) firstItemFocus else null,
-                            onSetActive = { actions.onSelectActive(summary.kind) },
                             onManage = { actions.onOpenSource(summary.kind) },
                             onDisconnect = { actions.onRequestDisconnect(summary.kind) },
                         )
@@ -510,7 +504,6 @@ private fun ConnectionsListView(
 private fun ConnectedSourceCard(
     summary: SourceSummary,
     primaryActionFocus: FocusRequester?,
-    onSetActive: () -> Unit,
     onManage: () -> Unit,
     onDisconnect: () -> Unit,
     modifier: Modifier = Modifier,
@@ -572,13 +565,11 @@ private fun ConnectedSourceCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (summary.active) {
-                    TvStatusBadge(
-                        label = stringResource(R.string.sources_status_active),
-                        color = colors.primary,
-                        fillColor = colors.primaryFill,
-                    )
-                }
+                TvStatusBadge(
+                    label = stringResource(R.string.sources_status_connected),
+                    color = colors.success,
+                    fillColor = colors.successFill,
+                )
             }
             Text(
                 text = detailLine,
@@ -593,23 +584,11 @@ private fun ConnectedSourceCard(
             horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (!summary.active) {
-                TvTonalButton(
-                    text = stringResource(R.string.connections_set_active),
-                    onClick = onSetActive,
-                    modifier =
-                        if (primaryActionFocus != null) {
-                            Modifier.focusRequester(primaryActionFocus)
-                        } else {
-                            Modifier
-                        },
-                )
-            }
             TvSecondaryButton(
                 text = stringResource(R.string.connections_manage),
                 onClick = onManage,
                 modifier =
-                    if (summary.active && primaryActionFocus != null) {
+                    if (primaryActionFocus != null) {
                         Modifier.focusRequester(primaryActionFocus)
                     } else {
                         Modifier

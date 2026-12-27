@@ -754,6 +754,323 @@ class StremioClientTest {
         assertEquals(StremioResult.Error(StremioFailure.InvalidUrl), client.fetchMovies(badCatalog))
     }
 
+    @Test
+    fun `fetchManifest parses extra and legacy extraSupported capabilities including search-only catalogs`() {
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": "com.example.rich",
+                  "name": "Rich Addon",
+                  "catalogs": [
+                    {
+                      "type": "movie",
+                      "id": "search-movies",
+                      "extra": [
+                        {"name": "Search", "isRequired": true},
+                        {"name": "Skip"}
+                      ]
+                    },
+                    {
+                      "type": "movie",
+                      "id": "legacy-top",
+                      "extraSupported": ["skip", "search"]
+                    },
+                    {
+                      "type": "movie",
+                      "id": "genre-locked",
+                      "extraRequired": ["genre"],
+                      "extraSupported": ["skip", "search"]
+                    },
+                    {
+                      "type": "movie",
+                      "id": "flat-list"
+                    },
+                    {
+                      "type": "series",
+                      "id": "series-top",
+                      "extra": [{"name": "skip"}]
+                    }
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val info = (client.fetchManifest(manifestUrl) as StremioResult.Success).value
+        assertEquals(listOf("legacy-top", "flat-list"), info.movieCatalogIds)
+        assertEquals(
+            listOf(
+                StremioCatalogCapability(
+                    id = "search-movies",
+                    supportsSkip = true,
+                    supportsSearch = true,
+                    searchOnly = true,
+                ),
+                StremioCatalogCapability(
+                    id = "legacy-top",
+                    supportsSkip = true,
+                    supportsSearch = true,
+                    searchOnly = false,
+                ),
+                StremioCatalogCapability(
+                    id = "flat-list",
+                    supportsSkip = false,
+                    supportsSearch = false,
+                    searchOnly = false,
+                ),
+            ),
+            info.catalogCapabilities,
+        )
+    }
+
+    @Test
+    fun `fetchMoviesPage paginates skip-capable catalogs with chunk-aligned raw offsets and treats 404 on skip as end`() {
+        val config =
+            StremioConfig(
+                addonManifestUrl = manifestUrl,
+                addonName = "Custom Paged",
+                catalogId = "top",
+                availableMovieCatalogIds = listOf("top"),
+                catalogCapabilities =
+                    listOf(
+                        StremioCatalogCapability(
+                            id = "top",
+                            supportsSkip = true,
+                            supportsSearch = true,
+                            searchOnly = false,
+                        ),
+                    ),
+            )
+
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "metas": [
+                    {"id": "tt0000001", "type": "movie", "name": "One"},
+                    {"id": "tt0000002", "type": "series", "name": "Filtered Series"},
+                    {"id": "tt0000003", "type": "movie", "name": "Two"},
+                    {"id": "tt0000004", "type": "movie", "name": "Three"}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "metas": [
+                    {"id": "tt0000005", "type": "movie", "name": "Four"}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        server.enqueue(MockResponse.Builder().code(404).build())
+
+        val page0 = (client.fetchMoviesPage(config, filter = MediaFilter.ALL, cursor = null, limit = 2) as StremioResult.Success).value
+        assertEquals(listOf("One", "Two", "Three"), page0.items.map { it.name })
+        assertNull(page0.totalCount)
+        assertTrue(page0.hasMore)
+        assertEquals("v1|top|browse|4", page0.nextCursor)
+        assertEquals("/catalog/movie/top.json", server.takeRequest().target)
+
+        val page1 =
+            (client.fetchMoviesPage(config, filter = MediaFilter.ALL, cursor = page0.nextCursor, limit = 2) as StremioResult.Success).value
+        assertEquals(listOf("Four"), page1.items.map { it.name })
+        assertNull(page1.totalCount)
+        assertTrue(page1.hasMore)
+        assertEquals("v1|top|browse|5", page1.nextCursor)
+        assertEquals("/catalog/movie/top/skip=4.json", server.takeRequest().target)
+
+        val page2 =
+            (client.fetchMoviesPage(config, filter = MediaFilter.ALL, cursor = page1.nextCursor, limit = 2) as StremioResult.Success).value
+        assertTrue(page2.items.isEmpty())
+        assertNull(page2.totalCount)
+        assertFalse(page2.hasMore)
+        assertNull(page2.nextCursor)
+        assertEquals("/catalog/movie/top/skip=5.json", server.takeRequest().target)
+
+        val requestsBeforeInvalid = server.requestCount
+        for (badCursor in listOf("", "garbage", "v2|top|browse|4", "v1|top|browse|-1", "v1|top|search|4")) {
+            val terminal = (client.fetchMoviesPage(config, filter = MediaFilter.ALL, cursor = badCursor) as StremioResult.Success).value
+            assertTrue(terminal.items.isEmpty())
+            assertFalse(terminal.hasMore)
+            assertNull(terminal.nextCursor)
+        }
+        assertEquals(requestsBeforeInvalid, server.requestCount)
+    }
+
+    @Test
+    fun `fetchMoviesPage uses dedicated search-only catalog and avoids wasted 404 when search is unsupported`() {
+        val searchOnlyConfig =
+            StremioConfig(
+                addonManifestUrl = manifestUrl,
+                addonName = "Split Catalog Addon",
+                catalogId = "browse",
+                availableMovieCatalogIds = listOf("browse"),
+                catalogCapabilities =
+                    listOf(
+                        StremioCatalogCapability(id = "browse", supportsSkip = true, supportsSearch = false, searchOnly = false),
+                        StremioCatalogCapability(id = "finder", supportsSkip = true, supportsSearch = true, searchOnly = true),
+                    ),
+            )
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "metas": [
+                    {"id": "tt0133093", "type": "movie", "name": "The Matrix"},
+                    {"id": "tt0234215", "type": "movie", "name": "The Matrix Reloaded"}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        server.enqueue(MockResponse.Builder().code(404).build())
+
+        val searchPage0 = (client.fetchMoviesPage(searchOnlyConfig, searchQuery = "Matrix") as StremioResult.Success).value
+        assertEquals(listOf("The Matrix", "The Matrix Reloaded"), searchPage0.items.map { it.name })
+        assertNull(searchPage0.totalCount)
+        assertTrue(searchPage0.hasMore)
+        assertEquals("v1|finder|search|2", searchPage0.nextCursor)
+        assertEquals("/catalog/movie/finder/search=Matrix.json", server.takeRequest().target)
+
+        val searchPage1Result =
+            client.fetchMoviesPage(
+                config = searchOnlyConfig,
+                searchQuery = "Matrix",
+                cursor = searchPage0.nextCursor,
+            )
+        val searchPage1 = (searchPage1Result as StremioResult.Success).value
+        assertTrue(searchPage1.items.isEmpty())
+        assertFalse(searchPage1.hasMore)
+        assertNull(searchPage1.nextCursor)
+        assertEquals("/catalog/movie/finder/search=Matrix&skip=2.json", server.takeRequest().target)
+
+        val noSearchConfig =
+            StremioConfig(
+                addonManifestUrl = manifestUrl,
+                addonName = "Indie Vault",
+                catalogId = "indie",
+                availableMovieCatalogIds = listOf("indie"),
+                catalogCapabilities =
+                    listOf(
+                        StremioCatalogCapability(id = "indie", supportsSkip = false, supportsSearch = false, searchOnly = false),
+                    ),
+            )
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "metas": [
+                    {"id": "tt0133093", "type": "movie", "name": "The Matrix"},
+                    {"id": "tt0816692", "type": "movie", "name": "Interstellar"}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val directClientSearch = (client.fetchMoviesPage(noSearchConfig, searchQuery = "interstellar") as StremioResult.Success).value
+        assertEquals(listOf("Interstellar"), directClientSearch.items.map { it.name })
+        assertEquals(1, directClientSearch.totalCount)
+        assertFalse(directClientSearch.hasMore)
+        assertNull(directClientSearch.nextCursor)
+        assertEquals("/catalog/movie/indie.json", server.takeRequest().target)
+    }
+
+    @Test
+    fun `fetchMoviesPage falls back to Cinemeta defaults and conservative legacy behavior when capabilities are empty`() {
+        val cinemetaConfig =
+            StremioConfig(
+                addonManifestUrl = manifestUrl,
+                addonName = "Cinemeta",
+                catalogId = "top",
+                catalogCapabilities = emptyList(),
+            )
+        server.enqueue(jsonResponse("""{"metas":[{"id":"tt0133093","type":"movie","name":"The Matrix"}]}"""))
+        val browsePage = (client.fetchMoviesPage(cinemetaConfig, filter = MediaFilter.ALL) as StremioResult.Success).value
+        assertTrue(browsePage.hasMore)
+        assertEquals("v1|top|browse|1", browsePage.nextCursor)
+        assertEquals("/catalog/movie/top.json", server.takeRequest().target)
+
+        server.enqueue(jsonResponse("""{"metas":[{"id":"tt1160419","type":"movie","name":"Dune"}]}"""))
+        val cinemetaSearch = (client.fetchMoviesPage(cinemetaConfig, searchQuery = "Dune") as StremioResult.Success).value
+        assertEquals(listOf("Dune"), cinemetaSearch.items.map { it.name })
+        assertFalse(cinemetaSearch.hasMore)
+        assertNull(cinemetaSearch.nextCursor)
+        assertEquals("/catalog/movie/top/search=Dune.json", server.takeRequest().target)
+
+        val legacyCustomConfig =
+            StremioConfig(
+                addonManifestUrl = manifestUrl,
+                addonName = "Legacy Custom",
+                catalogId = "movies",
+                availableMovieCatalogIds = listOf("movies"),
+                catalogCapabilities = emptyList(),
+            )
+        server.enqueue(jsonResponse("""{"metas":[{"id":"tt0078748","type":"movie","name":"Alien"}]}"""))
+        val legacyBrowse = (client.fetchMoviesPage(legacyCustomConfig, filter = MediaFilter.ALL) as StremioResult.Success).value
+        assertEquals(listOf("Alien"), legacyBrowse.items.map { it.name })
+        assertFalse(legacyBrowse.hasMore)
+        assertNull(legacyBrowse.nextCursor)
+        assertEquals("/catalog/movie/movies.json", server.takeRequest().target)
+
+        server.enqueue(MockResponse.Builder().code(404).build())
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "metas": [
+                    {"id":"tt0078748","type":"movie","name":"Alien"},
+                    {"id":"tt0133093","type":"movie","name":"The Matrix"}
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        val legacySearch = (client.fetchMoviesPage(legacyCustomConfig, searchQuery = "Alien") as StremioResult.Success).value
+        assertEquals(listOf("Alien"), legacySearch.items.map { it.name })
+        assertEquals(1, legacySearch.totalCount)
+        assertFalse(legacySearch.hasMore)
+        assertNull(legacySearch.nextCursor)
+        assertEquals("/catalog/movie/movies/search=Alien.json", server.takeRequest().target)
+        assertEquals("/catalog/movie/movies.json", server.takeRequest().target)
+    }
+
+    @Test
+    fun `fetchMoviesPage caps skip advance at MAX_MOVIES_LIMIT when raw metas exceed 500`() {
+        val config =
+            StremioConfig(
+                addonManifestUrl = manifestUrl,
+                addonName = "Large Addon",
+                catalogId = "top",
+                availableMovieCatalogIds = listOf("top"),
+                catalogCapabilities =
+                    listOf(
+                        StremioCatalogCapability(
+                            id = "top",
+                            supportsSkip = true,
+                            supportsSearch = true,
+                            searchOnly = false,
+                        ),
+                    ),
+            )
+        val rawMetas =
+            (1..520).joinToString(",") { index ->
+                """{"id":"tt${index.toString().padStart(7, '0')}","type":"movie","name":"Movie $index"}"""
+            }
+        server.enqueue(jsonResponse("""{"metas":[$rawMetas]}"""))
+
+        val page = (client.fetchMoviesPage(config, filter = MediaFilter.ALL, cursor = null) as StremioResult.Success).value
+        assertEquals(StremioClient.MAX_MOVIES_LIMIT, page.items.size)
+        assertTrue(page.hasMore)
+        assertEquals("v1|top|browse|${StremioClient.MAX_MOVIES_LIMIT}", page.nextCursor)
+    }
+
     private fun jsonResponse(body: String): MockResponse =
         MockResponse
             .Builder()

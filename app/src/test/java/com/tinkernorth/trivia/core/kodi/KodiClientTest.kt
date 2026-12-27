@@ -477,6 +477,180 @@ class KodiClientTest {
         assertTrue(loopbackResult is KodiResult.Success)
     }
 
+    @Test
+    fun `fetchMoviesPage sends start and end limits, parses limits total, and walks multiple pages`() {
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": 1,
+                  "jsonrpc": "2.0",
+                  "result": {
+                    "limits": {"start": 0, "end": 2, "total": 5},
+                    "movies": [
+                      {"movieid": 1, "title": "Alien", "year": 1979},
+                      {"movieid": 2, "title": "Arrival", "year": 2016}
+                    ]
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": 2,
+                  "jsonrpc": "2.0",
+                  "result": {
+                    "limits": {"start": 2, "end": 4, "total": 5},
+                    "movies": [
+                      {"movieid": 3, "title": "Blade Runner", "year": 1982},
+                      {"movieid": 4, "title": "Dune", "year": 2021}
+                    ]
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": 3,
+                  "jsonrpc": "2.0",
+                  "result": {
+                    "limits": {"start": 4, "end": 5, "total": 5},
+                    "movies": [
+                      {"movieid": 5, "title": "Interstellar", "year": 2014}
+                    ]
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val page0 = (client.fetchMoviesPage(sampleConfig(), start = 0, limit = 2) as KodiResult.Success).value
+        assertEquals(listOf("Alien", "Arrival"), page0.items.map { it.name })
+        assertEquals(5, page0.totalCount)
+        assertTrue(page0.hasMore)
+        assertEquals("2", page0.nextCursor)
+        val params0 = takeJsonParams()["limits"]!!.jsonObject
+        assertEquals(0, params0["start"]?.jsonPrimitive?.int)
+        assertEquals(2, params0["end"]?.jsonPrimitive?.int)
+
+        val page1 = (client.fetchMoviesPage(sampleConfig(), start = 2, limit = 2) as KodiResult.Success).value
+        assertEquals(listOf("Blade Runner", "Dune"), page1.items.map { it.name })
+        assertEquals(5, page1.totalCount)
+        assertTrue(page1.hasMore)
+        assertEquals("4", page1.nextCursor)
+        val params1 = takeJsonParams()["limits"]!!.jsonObject
+        assertEquals(2, params1["start"]?.jsonPrimitive?.int)
+        assertEquals(4, params1["end"]?.jsonPrimitive?.int)
+
+        val page2 = (client.fetchMoviesPage(sampleConfig(), start = 4, limit = 2) as KodiResult.Success).value
+        assertEquals(listOf("Interstellar"), page2.items.map { it.name })
+        assertEquals(5, page2.totalCount)
+        assertFalse(page2.hasMore)
+        assertNull(page2.nextCursor)
+        val params2 = takeJsonParams()["limits"]!!.jsonObject
+        assertEquals(4, params2["start"]?.jsonPrimitive?.int)
+        assertEquals(6, params2["end"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun `fetchMoviesPage handles empty library response with omitted movies field`() {
+        server.enqueue(jsonResponse("""{"id":1,"jsonrpc":"2.0","result":{"limits":{"start":0,"end":0,"total":0}}}"""))
+
+        val page = (client.fetchMoviesPage(sampleConfig(), start = 0, limit = 50) as KodiResult.Success).value
+        assertTrue(page.items.isEmpty())
+        assertEquals(0, page.totalCount)
+        assertFalse(page.hasMore)
+        assertNull(page.nextCursor)
+    }
+
+    @Test
+    fun `fetchMoviesPage falls back to raw movie count when limits are omitted`() {
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": 1,
+                  "jsonrpc": "2.0",
+                  "result": {
+                    "movies": [
+                      {"movieid": 1, "title": "Unseen", "playcount": 0},
+                      {"movieid": 2, "title": "Seen", "playcount": 1}
+                    ]
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": 2,
+                  "jsonrpc": "2.0",
+                  "result": {
+                    "movies": [
+                      {"movieid": 3, "title": "Last Unseen", "playcount": 0}
+                    ]
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val page0 =
+            (client.fetchMoviesPage(sampleConfig(), filter = MediaFilter.UNWATCHED, start = 0, limit = 2) as KodiResult.Success).value
+        assertEquals(listOf("Unseen"), page0.items.map { it.name })
+        assertNull(page0.totalCount)
+        assertTrue(page0.hasMore)
+        assertEquals("2", page0.nextCursor)
+
+        val page1 =
+            (client.fetchMoviesPage(sampleConfig(), filter = MediaFilter.UNWATCHED, start = 2, limit = 2) as KodiResult.Success).value
+        assertEquals(listOf("Last Unseen"), page1.items.map { it.name })
+        assertNull(page1.totalCount)
+        assertFalse(page1.hasMore)
+        assertNull(page1.nextCursor)
+    }
+
+    @Test
+    fun `fetchMoviesPage terminates cleanly when nextStart would reach or exceed Int MAX_VALUE`() {
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": 1,
+                  "jsonrpc": "2.0",
+                  "result": {
+                    "movies": [
+                      {"movieid": 1, "title": "One"},
+                      {"movieid": 2, "title": "Two"}
+                    ]
+                  }
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val page =
+            (
+                client.fetchMoviesPage(
+                    config = sampleConfig(),
+                    start = Int.MAX_VALUE - 1,
+                    limit = 2,
+                ) as KodiResult.Success
+            ).value
+
+        assertEquals(listOf("One", "Two"), page.items.map { it.name })
+        assertFalse(page.hasMore)
+        assertNull(page.nextCursor)
+    }
+
     private fun takeJsonParams(): JsonObject {
         val req = server.takeRequest()
         return json.parseToJsonElement(req.body!!.utf8()).jsonObject["params"]!!.jsonObject

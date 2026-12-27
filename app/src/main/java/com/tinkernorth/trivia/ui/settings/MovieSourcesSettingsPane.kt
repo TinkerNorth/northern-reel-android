@@ -57,10 +57,9 @@ internal fun MovieSourcesSettingsPane(
 ) {
     val orderedConnected =
         remember(model.connectedSources) {
-            model.connectedSources.sortedWith(
-                compareByDescending<SourceSummary> { it.active }
-                    .thenBy { HUB_SOURCE_ORDER.indexOf(it.kind).takeIf { idx -> idx >= 0 } ?: Int.MAX_VALUE },
-            )
+            model.connectedSources.sortedBy {
+                HUB_SOURCE_ORDER.indexOf(it.kind).takeIf { idx -> idx >= 0 } ?: Int.MAX_VALUE
+            }
         }
     val remoteAutoPlay = model.slideshowPrefs.jellyfinRemoteAutoPlay
 
@@ -189,13 +188,11 @@ private fun ConnectedLibraryLine(summary: SourceSummary) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (summary.active) {
-                    TvStatusBadge(
-                        label = stringResource(R.string.sources_status_active),
-                        color = colors.primary,
-                        fillColor = colors.primaryFill,
-                    )
-                }
+                TvStatusBadge(
+                    label = stringResource(R.string.sources_status_connected),
+                    color = colors.success,
+                    fillColor = colors.successFill,
+                )
             }
             Text(
                 text = detailLine,
