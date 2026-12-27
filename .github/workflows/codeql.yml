@@ -43,6 +43,19 @@ jobs:
         with:
           cache-read-only: "true"
 
+      # Pre-generate resources, ViewBinding classes, and KSP outputs untraced
+      # (using the read-only Gradle cache) before CodeQL attaches its compiler
+      # tracer, then stop every daemon so the traced Kotlin/Java compilation
+      # below runs fresh inside CodeQL's trace.
+      - name: Pre-generate resources and KSP sources (untraced)
+        run: |
+          ./gradlew :app:kspGithubDebugKotlin :app:kspPlayDebugKotlin
+          ./gradlew --stop
+          for _ in $(seq 1 30); do
+            pgrep -f KotlinCompileDaemon > /dev/null || break
+            sleep 1
+          done
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
