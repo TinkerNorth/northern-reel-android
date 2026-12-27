@@ -1,15 +1,16 @@
 name: Release
 
 # A bare version tag (`X.Y.Z`, no `v`) builds, hardens and publishes a
-# release: the security gates and the CI gates run again against the tagged
-# commit, the GitHub APK and the Google Play AAB are built and signed,
-# scanned with Grype, described by SPDX and CycloneDX SBOMs, signed with
-# cosign and attested with SLSA provenance, and the GitHub Release is
-# published with the version's section of CHANGELOG.md as its notes. A tag
-# whose version has no section there fails before anything is built.
-# Running the workflow by hand on a tag repeats that release; running it on
-# a branch is a dry run that builds, scans, signs and attests as a tag
-# would, keeps everything as workflow artifacts and publishes nothing.
+# release: the security gates and the CI gates run again in parallel against
+# the tagged commit, the GitHub APK and the Google Play AAB are built and
+# signed in parallel (verifying their bundled licence texts directly), scanned
+# with Grype, described by SPDX and CycloneDX SBOMs, signed with cosign and
+# attested with SLSA provenance, and the GitHub Release is published with the
+# version's section of CHANGELOG.md as its notes. A tag whose version has no
+# section there fails before anything is built. Running the workflow by hand
+# on a tag repeats that release; running it on a branch is a dry run that
+# builds, scans, signs and attests as a tag would, keeps everything as
+# workflow artifacts and publishes nothing.
 #
 # Every release also ships latest.json, the schema-1 update manifest the
 # GitHub build of the app fetches from the stable permalink
@@ -49,18 +50,16 @@ name: Release
 #                                 the Play Console before the API can publish.
 #
 # Pin map (verify with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`):
-#   actions/checkout                @ v7.0.1  → 3d3c42e5aac5ba805825da76410c181273ba90b1
-#   actions/setup-java              @ v6.2.0  → 77dd5b2ce225ea11469928ac317850245a74ae78
-#   actions/setup-python            @ v7.1.0  → 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-#   actions/upload-artifact         @ v7.0.2  → cf430e030ddbb5b0abf93d22962f4752f3646cd9
-#   actions/download-artifact       @ v8.0.2  → 9000827ccba6bdab643e8b6fd33ac0654aef8333
-#   gradle/actions/setup-gradle     @ v6.4.1  → 8da46b539cd8fe6ab27ca75128919a18d757604c
-#   anchore/sbom-action             @ v0.24.3 → 66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c
-#   anchore/scan-action             @ v7.4.2  → 27805bf3b4e84b4a5c980df22ed233c00390a439
-#   github/codeql-action/upload-sarif @ v4.39.3 → 33d7b85da1a04171e211befe2c739303b9a4c066
-#   softprops/action-gh-release     @ v3.0.3  → efb35369e0ad2afab669f228072c1b0d510eae64
+#   actions/checkout                  @ v7.0.1  → 3d3c42e5aac5ba805825da76410c181273ba90b1
+#   actions/upload-artifact           @ v7.0.2  → cf430e030ddbb5b0abf93d22962f4752f3646cd9
+#   actions/download-artifact         @ v8.0.2  → 9000827ccba6bdab643e8b6fd33ac0654aef8333
+#   anchore/sbom-action               @ v0.24.3 → 66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c
+#   anchore/scan-action               @ v7.4.2  → 27805bf3b4e84b4a5c980df22ed233c00390a439
+#   github/codeql-action/upload-sarif @ v4.39.7 → 536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+#   softprops/action-gh-release       @ v3.0.3  → efb35369e0ad2afab669f228072c1b0d510eae64
 #   slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml
-#                                   @ v2.1.0  → f7dd8c54c2067bafc12ca7a55595d5ee9b75204a
+#                                     @ v2.1.0  → f7dd8c54c2067bafc12ca7a55595d5ee9b75204a
+#   (./.github/actions/setup-gradle-env pins setup-java, setup-gradle, setup-python)
 #
 # cosign is installed directly from upstream (see the harden job).
 
@@ -88,12 +87,47 @@ concurrency:
 
 jobs:
   notes:
-    name: Release notes from CHANGELOG.md
+    name: Release notes and tag version
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      version_code: ${{ steps.ver.outputs.code }}
+      version_name: ${{ steps.ver.outputs.name }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The tag is the version: X.Y.Z, with versionCode X*10000 + Y*100 + Z
+      # as the build computes it from `git describe`, so Y and Z stay below
+      # 100 or two versions would share a code. A dry run builds what an
+      # untagged tree builds, 0.0.0 with code 1.
+      - name: Compute version from tag
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="0.0.0"
+          code=1
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            name="${GITHUB_REF_NAME}"
+            [[ "$name" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] \
+              || { echo "::error::Tag '$name' is not MAJOR.MINOR.PATCH with a minor and a patch below 100."; exit 1; }
+            code=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
+            [ "$code" -ge 1 ] || { echo "::error::Tag '$name' gives versionCode 0, which Android refuses."; exit 1; }
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Resolved versionCode=$code versionName=$name"
+
+      # Fail fast if a tag is missing its per-locale Play changelogs before
+      # spending minutes building release artifacts.
+      - name: Verify Play release notes match tag version
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          EXPECTED_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: python3 scripts/check_play_metadata.py
 
       # The notes are the version's section, from its heading to the next
       # version, rule or link reference, so the GitHub Release says what the
@@ -152,35 +186,104 @@ jobs:
       action_pin_lint_enabled: true
       allowlist_expiry_enabled: true
 
-  # The fast gates of android-ci.yml, through the script that mirrors them,
-  # so a tag on a commit that never passed CI cannot ship.
-  checks:
-    name: CI gates against the tag
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+  # The fast gates of android-ci.yml fanned out in parallel so a tag on a commit
+  # that never passed CI cannot ship, without waiting on a serial monolith or
+  # rebuilding unsigned release APKs that `build-release` builds signed next.
+  fast-checks:
+    name: CI gates (fixtures, translations, metadata, ktlint, detekt, licences)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
-          java-version: "17"
-          distribution: temurin
+          persist-credentials: false
 
-      # Also validates gradle-wrapper.jar against the published checksums.
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Set up Gradle and Python
+        uses: ./.github/actions/setup-gradle-env
         with:
-          python-version: "3.12"
+          with-python: "true"
 
-      - name: Run the CI gates (scripts/ci_local.sh)
+      - name: API contract fixtures (check_trivia_server.py)
         run: |
-          chmod +x gradlew scripts/ci_local.sh
-          scripts/ci_local.sh --no-instrumented
+          python scripts/check_trivia_server.py --fixtures
+          python -B -m unittest discover -s scripts
+
+      - name: Translations and dashes (check-translations.py)
+        run: python scripts/check-translations.py
+
+      - name: Play listing metadata
+        run: python scripts/check_play_metadata.py
+
+      - name: ktlint + detekt
+        run: ./gradlew :app:ktlintCheck :app:detekt
+
+      - name: Licences lists (checkLicenseManifests)
+        run: ./gradlew :app:checkLicenseManifests
+
+  lint:
+    name: CI gates (Android lint ${{ matrix.flavor }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: github
+            task: lintGithubDebug
+          - flavor: play
+            task: lintPlayDebug
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle-env
+
+      - name: Android lint (${{ matrix.flavor }})
+        run: ./gradlew ":app:${{ matrix.task }}"
+
+  unit-tests:
+    name: CI gates (JVM unit tests ${{ matrix.flavor }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: github
+            task: testGithubDebugUnitTest
+          - flavor: play
+            task: testPlayDebugUnitTest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle-env
+
+      - name: JVM unit tests (${{ matrix.flavor }})
+        run: ./gradlew ":app:${{ matrix.task }}" -Ptrivia.testMaxParallelForks=2
+
+  build-debug:
+    name: CI gates (debug APKs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle-env
+
+      - name: Assemble debug APKs (github + play flavors)
+        run: ./gradlew :app:assembleGithubDebug :app:assemblePlayDebug
 
   required-secrets:
     name: Required release secrets gate
@@ -211,25 +314,34 @@ jobs:
             exit 1
           fi
 
-  release:
-    name: Build + sign APK/AAB
-    needs: [notes, gates, checks, required-secrets]
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    outputs:
-      version_code: ${{ steps.ver.outputs.code }}
+  # Two distribution flavors built and signed in parallel once every security
+  # and CI gate passes: `github` ships the APK published to GitHub Releases,
+  # `play` builds the AAB uploaded to Google Play. With google-services.json
+  # present, the Crashlytics plugin uploads each flavor's R8 mapping as part of
+  # its build.
+  build-release:
+    name: Build + sign (${{ matrix.flavor }})
+    needs: [notes, gates, fast-checks, lint, unit-tests, build-debug, required-secrets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: github
+            task: assembleGithubRelease
+          - flavor: play
+            task: bundlePlayRelease
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
-          java-version: "17"
-          distribution: temurin
+          persist-credentials: false
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Set up Gradle and Python
+        uses: ./.github/actions/setup-gradle-env
+        with:
+          with-python: "true"
 
       - name: Decode keystore (if present)
         id: keystore
@@ -261,96 +373,108 @@ jobs:
             echo "::warning::GOOGLE_SERVICES_JSON_BASE64 not set. Crashlytics will not be wired into this build."
           fi
 
-      # The tag is the version: X.Y.Z, with versionCode X*10000 + Y*100 + Z
-      # as the build computes it from `git describe`, so Y and Z stay below
-      # 100 or two versions would share a code. A dry run builds what an
-      # untagged tree builds, 0.0.0 with code 1.
-      - name: Compute version from tag
-        id: ver
-        shell: bash
-        run: |
-          set -euo pipefail
-          name="0.0.0"
-          code=1
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            name="${GITHUB_REF_NAME}"
-            [[ "$name" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] \
-              || { echo "::error::Tag '$name' is not MAJOR.MINOR.PATCH with a minor and a patch below 100."; exit 1; }
-            code=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
-            [ "$code" -ge 1 ] || { echo "::error::Tag '$name' gives versionCode 0, which Android refuses."; exit 1; }
-          fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "Resolved versionCode=$code versionName=$name"
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      # Two distribution flavors: `github` ships the APK published to GitHub
-      # Releases (its own tip links and update check), `play` builds the AAB
-      # uploaded to Google Play (tips through Play Billing). Only the flavor
-      # each channel needs is built. With google-services.json present, the
-      # Crashlytics plugin uploads each R8 mapping as part of the build.
-      - name: Build release APK (github) + AAB (play)
+      - name: Build release artifact (${{ matrix.flavor }})
         env:
           TRIVIA_KEYSTORE_FILE: ${{ steps.keystore.outputs.path }}
           TRIVIA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           TRIVIA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           TRIVIA_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          TRIVIA_VERSION_CODE: ${{ steps.ver.outputs.code }}
-          TRIVIA_VERSION_NAME: ${{ steps.ver.outputs.name }}
-        run: ./gradlew :app:assembleGithubRelease :app:bundlePlayRelease
+          TRIVIA_VERSION_CODE: ${{ needs.notes.outputs.version_code }}
+          TRIVIA_VERSION_NAME: ${{ needs.notes.outputs.version_name }}
+        run: ./gradlew ":app:${{ matrix.task }}"
 
-      # A missing keystore secret must not leave an unsigned APK under a name
-      # that says it is signed, so a signed run proves its signatures.
-      - name: Verify the signatures
+      # A missing keystore secret must not leave an unsigned artifact under a
+      # name that says it is signed, so a signed run proves its signature.
+      - name: Verify signature (${{ matrix.flavor }})
         if: ${{ steps.keystore.outputs.present == 'true' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          apksigner="$(find "${ANDROID_HOME}/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | sort -V | tail -1)"
-          for apk in app/build/outputs/apk/github/release/*.apk; do
-            "$apksigner" verify --print-certs "$apk"
-          done
-          for aab in app/build/outputs/bundle/playRelease/*.aab; do
-            jarsigner -verify "$aab" | tee "${RUNNER_TEMP}/jarsigner.log"
-            grep -q '^jar verified\.' "${RUNNER_TEMP}/jarsigner.log" \
-              || { echo "::error::$aab is not signed."; exit 1; }
-          done
-
-      - name: Stage artifacts
         env:
-          KEYSTORE_PRESENT: ${{ steps.keystore.outputs.present }}
-          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          FLAVOR: ${{ matrix.flavor }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist
+          if [ "${FLAVOR}" = "github" ]; then
+            apksigner="$(find "${ANDROID_HOME}/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | sort -V | tail -1)"
+            for apk in app/build/outputs/apk/github/release/*.apk; do
+              "$apksigner" verify --print-certs "$apk"
+            done
+          else
+            for aab in app/build/outputs/bundle/playRelease/*.aab; do
+              jarsigner -verify "$aab" | tee "${RUNNER_TEMP}/jarsigner.log"
+              grep -q '^jar verified\.' "${RUNNER_TEMP}/jarsigner.log" \
+                || { echo "::error::$aab is not signed."; exit 1; }
+            done
+          fi
+
+      - name: Verify bundled licence texts and stage (${{ matrix.flavor }})
+        env:
+          FLAVOR: ${{ matrix.flavor }}
+          KEYSTORE_PRESENT: ${{ steps.keystore.outputs.present }}
+          VERSION_NAME: ${{ needs.notes.outputs.version_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p flavor-dist
           suffix=""
           if [ "${KEYSTORE_PRESENT}" != "true" ]; then
             suffix="-unsigned"
           fi
           base="trivia-${VERSION_NAME}${suffix}"
-          apk=$(find app/build/outputs/apk/github/release -maxdepth 1 -name '*.apk' | head -1)
-          aab=$(find app/build/outputs/bundle/playRelease -maxdepth 1 -name '*.aab' | head -1)
-          github_mapping=app/build/outputs/mapping/githubRelease/mapping.txt
-          play_mapping=app/build/outputs/mapping/playRelease/mapping.txt
-          for built in "$apk" "$aab" "$github_mapping" "$play_mapping"; do
-            [ -n "$built" ] && [ -f "$built" ] \
-              || { echo "::error::A release output is missing (${built:-the APK or the AAB})."; exit 1; }
-          done
-          cp "$apk" "dist/${base}.apk"
-          # Stable-name copy: releases/latest/download/trivia.apk is a
-          # permanent link to the newest sideload build. The README links it,
-          # so the name is a public API; it never carries the version or the
-          # -unsigned suffix (tagged builds hard-fail without the keystore).
-          cp "$apk" dist/trivia.apk
-          cp "$aab" "dist/${base}.aab"
-          # R8 mapping files for de-obfuscating stack traces, one per flavor
-          # and named for it: the Play upload below has to pick the play one.
-          cp "$github_mapping" "dist/${base}-github-mapping.txt"
-          cp "$play_mapping" "dist/${base}-play-mapping.txt"
-          ls -l dist/
+          if [ "${FLAVOR}" = "github" ]; then
+            apk=$(find app/build/outputs/apk/github/release -maxdepth 1 -name '*.apk' | head -1)
+            mapping=app/build/outputs/mapping/githubRelease/mapping.txt
+            [ -n "$apk" ] && [ -f "$apk" ] && [ -f "$mapping" ] \
+              || { echo "::error::GitHub release output is missing."; exit 1; }
+            python3 scripts/check_packaged_licenses.py --archive "$apk"
+            cp "$apk" "flavor-dist/${base}.apk"
+            # Stable-name copy: releases/latest/download/trivia.apk is a
+            # permanent link to the newest sideload build. The README links it,
+            # so the name is a public API; it never carries the version or the
+            # -unsigned suffix (tagged builds hard-fail without the keystore).
+            cp "$apk" flavor-dist/trivia.apk
+            cp "$mapping" "flavor-dist/${base}-github-mapping.txt"
+          else
+            aab=$(find app/build/outputs/bundle/playRelease -maxdepth 1 -name '*.aab' | head -1)
+            mapping=app/build/outputs/mapping/playRelease/mapping.txt
+            [ -n "$aab" ] && [ -f "$aab" ] && [ -f "$mapping" ] \
+              || { echo "::error::Play release output is missing."; exit 1; }
+            python3 scripts/check_packaged_licenses.py --archive "$aab"
+            cp "$aab" "flavor-dist/${base}.aab"
+            cp "$mapping" "flavor-dist/${base}-play-mapping.txt"
+          fi
+          ls -l flavor-dist/
+
+      - name: Upload flavor release artifact (${{ matrix.flavor }})
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.flavor }}
+          path: flavor-dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: Stage release artifacts
+    needs: [notes, build-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version_code: ${{ needs.notes.outputs.version_code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download GitHub release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-github
+          path: dist
+
+      - name: Download Play release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-play
+          path: dist
 
       # Update manifest, fetched by the GitHub build of the app from the
       # stable permalink releases/latest/download/latest.json. The client only
@@ -363,7 +487,7 @@ jobs:
       # never be above the version being released.
       - name: Emit update manifest (latest.json)
         env:
-          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          VERSION_NAME: ${{ needs.notes.outputs.version_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -398,6 +522,7 @@ jobs:
               assets: {"trivia.apk": {url: $url, sha256: $sha256, size: $size}}}' \
             > dist/latest.json
           cat dist/latest.json
+          ls -l dist/
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -421,6 +546,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download release artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -456,7 +583,7 @@ jobs:
         # Soft-fail: the grype step above is the gate, this is observability.
         if: ${{ always() && steps.grype.outputs.sarif != '' }}
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: ${{ steps.grype.outputs.sarif }}
           category: release-grype
@@ -651,6 +778,8 @@ jobs:
       - name: Checkout
         if: ${{ steps.gate.outputs.enabled == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download release artifacts
         if: ${{ steps.gate.outputs.enabled == 'true' }}

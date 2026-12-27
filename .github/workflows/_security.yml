@@ -95,6 +95,8 @@ jobs:
         run: |
           set -euo pipefail
           fail=0
+          roots=(.github/workflows)
+          [ -d .github/actions ] && roots+=(.github/actions)
           while IFS= read -r -d '' file; do
             # Strip trailing comments before parsing so `# v1.2.3` tag hints are fine.
             # Match only YAML mapping keys: optional indent, optional list dash, then `uses:`.
@@ -121,7 +123,7 @@ jobs:
                 }
               }
             ' "$file" || fail=1
-          done < <(find .github/workflows -type f \( -name '*.yml' -o -name '*.yaml' \) -print0)
+          done < <(find "${roots[@]}" -type f \( -name '*.yml' -o -name '*.yaml' \) -print0)
           if [ "$fail" -ne 0 ]; then
             echo
             echo "::error::One or more workflow files reference an action without a 40-char SHA pin."

@@ -357,6 +357,14 @@ detekt {
 
 tasks.withType<Test>().configureEach {
     maxHeapSize = "1g"
+    val configuredMaxParallelForks =
+        providers
+            .gradleProperty("trivia.testMaxParallelForks")
+            .orNull
+            ?.toIntOrNull()
+            ?.coerceAtLeast(1)
+    maxParallelForks =
+        configuredMaxParallelForks ?: (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
     // An OOM in a test worker must kill the worker loudly, not wedge the
     // JVM mid-instrumentation and hang the build until a CI timeout.
     jvmArgs("-XX:+ExitOnOutOfMemoryError")

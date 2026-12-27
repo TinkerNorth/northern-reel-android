@@ -378,15 +378,20 @@ report and still exit successfully.
 
 On GitHub:
 
-- `android-ci.yml`, build job: the steps above, with the debug APKs and
-  the lint and test reports kept as artifacts.
-- `android-ci.yml`, instrumented job: the instrumented tests of the
-  `integration` package on a phone emulator.
+- `android-ci.yml`, `build` gate: runs the steps above in parallel across
+  dedicated runners (`fast-checks`, per-flavor `lint` and `unit-tests`,
+  `build-debug`, and per-flavor `build-release`) and aggregates them under
+  the required `build` check, keeping the debug APKs and the lint and test
+  reports as artifacts.
+- `android-ci.yml`, `instrumented` job: the instrumented tests of the
+  `integration` package on a phone emulator (caching the API 35 system
+  image and AVD snapshot).
 - `security.yml` (blocking): action-pin lint, vulnerability allowlist
   expiry, OSV-Scanner and a gitleaks secret scan over the full history;
   on a pull request also GitHub's dependency review.
 - `codeql.yml`: CodeQL for `java-kotlin` (the security-extended and
-  security-and-quality query packs) over a clean, uncached build.
+  security-and-quality query packs) over a fresh, uncached Kotlin/Java
+  compile of both flavors.
 - `release.yml`, on a version tag: see [Releasing](#releasing).
 
 If any blocking step fails, the pull request is blocked.

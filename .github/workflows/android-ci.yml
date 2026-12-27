@@ -1,17 +1,16 @@
 name: Android CI
 
-# The gates of scripts/ci_local.sh, in the same order and with the same
-# commands, on every push to main and every pull request, then the
-# instrumented integration tests on a phone emulator. A change to one file
-# is a change to the other.
+# The gates of scripts/ci_local.sh, fanned out in parallel across runners so
+# pull requests finish quickly without dropping or weakening any check, plus
+# the instrumented integration tests on a phone emulator. The `build` job
+# aggregates every fast gate behind the branch-protection required check name.
 #
 # Pin map (verify with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`):
-#   actions/checkout              @ v7.0.1  → 3d3c42e5aac5ba805825da76410c181273ba90b1
-#   actions/setup-java            @ v6.2.0  → 77dd5b2ce225ea11469928ac317850245a74ae78
-#   actions/setup-python          @ v7.1.0  → 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-#   actions/upload-artifact       @ v7.0.2  → cf430e030ddbb5b0abf93d22962f4752f3646cd9
-#   gradle/actions/setup-gradle   @ v6.4.1  → 8da46b539cd8fe6ab27ca75128919a18d757604c
+#   actions/checkout                       @ v7.0.1  → 3d3c42e5aac5ba805825da76410c181273ba90b1
+#   actions/cache/*                        @ v6.1.0  → 55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+#   actions/upload-artifact                @ v7.0.2  → cf430e030ddbb5b0abf93d22962f4752f3646cd9
 #   reactivecircus/android-emulator-runner @ v2.38.0 → a421e43855164a8197daf9d8d40fe71c6996bb0d
+#   (./.github/actions/setup-gradle-env pins setup-java, setup-gradle, setup-python)
 
 on:
   push:
@@ -21,34 +20,26 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-
+  fast-checks:
+    name: Contract fixtures, translations, metadata, ktlint, detekt, licences
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
-          java-version: "17"
-          distribution: temurin
+          persist-credentials: false
 
-      # Also validates gradle-wrapper.jar against the published checksums.
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Set up Gradle and Python
+        uses: ./.github/actions/setup-gradle-env
         with:
-          python-version: "3.12"
+          with-python: "true"
 
       # The server checker carries its own copy of the content rules; replaying
       # the contract fixtures through it keeps it in step with the app's parser.
@@ -67,9 +58,6 @@ jobs:
       - name: Play listing metadata
         run: python scripts/check_play_metadata.py
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
       - name: ktlint + detekt
         run: ./gradlew :app:ktlintCheck :app:detekt
 
@@ -84,63 +72,194 @@ jobs:
         run: |
           echo "::error::Each flavor's licences screen reads a committed list of the libraries it ships, and a dependency changed without them. Run ./gradlew :app:generateLicenseManifests and commit both licenses.json files (a Dependabot pull request needs this too)."
 
-      - name: Android lint (github + play flavors)
-        run: ./gradlew :app:lintGithubDebug :app:lintPlayDebug
+  lint:
+    name: Android lint (${{ matrix.flavor }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: github
+            task: lintGithubDebug
+          - flavor: play
+            task: lintPlayDebug
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: JVM unit tests (github + play flavors)
-        run: ./gradlew :app:testGithubDebugUnitTest :app:testPlayDebugUnitTest
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle-env
+
+      - name: Android lint (${{ matrix.flavor }})
+        run: ./gradlew ":app:${{ matrix.task }}"
+
+      - name: Upload lint results (${{ matrix.flavor }})
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lint-results-${{ matrix.flavor }}
+          path: app/build/reports/lint-results-*.html
+          retention-days: 7
+
+  unit-tests:
+    name: JVM unit tests (${{ matrix.flavor }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: github
+            task: testGithubDebugUnitTest
+          - flavor: play
+            task: testPlayDebugUnitTest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle-env
+
+      - name: JVM unit tests (${{ matrix.flavor }})
+        run: ./gradlew ":app:${{ matrix.task }}" -Ptrivia.testMaxParallelForks=2
+
+      - name: Upload test results (${{ matrix.flavor }})
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.flavor }}
+          path: app/build/reports/tests/
+          retention-days: 7
+
+  build-debug:
+    name: Assemble debug APKs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle-env
 
       - name: Assemble debug APKs (github + play flavors)
         run: ./gradlew :app:assembleGithubDebug :app:assemblePlayDebug
-
-      # R8 breaks code that is reached by name only when it runs, so both
-      # release builds are made exactly as shipped. No signing variables reach
-      # this job, so the APKs are unsigned.
-      - name: Assemble minified release APKs, unsigned (github + play flavors)
-        run: ./gradlew :app:assembleGithubRelease :app:assemblePlayRelease
-
-      - name: Release APK licence texts
-        run: python scripts/check_packaged_licenses.py
 
       - name: Upload debug APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-apk
           path: app/build/outputs/apk/*/debug/*.apk
+          if-no-files-found: error
           retention-days: 14
 
-      - name: Upload lint results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: lint-results
-          path: app/build/reports/lint-results-*.html
-          retention-days: 7
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-results
-          path: app/build/reports/tests/
-          retention-days: 7
-
-  instrumented:
-    name: Integration tests (phone emulator)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+  build-release:
+    name: Assemble minified release APK (${{ matrix.flavor }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: github
+            task: assembleGithubRelease
+          - flavor: play
+            task: assemblePlayRelease
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
-          java-version: "17"
-          distribution: temurin
+          persist-credentials: false
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Set up Gradle and Python
+        uses: ./.github/actions/setup-gradle-env
+        with:
+          with-python: "true"
+
+      # R8 breaks code that is reached by name only when it runs, so both
+      # release builds are made exactly as shipped. No signing variables reach
+      # this job, so the APKs are unsigned.
+      - name: Assemble minified release APK, unsigned (${{ matrix.flavor }})
+        run: ./gradlew ":app:${{ matrix.task }}"
+
+      - name: Release APK licence texts (${{ matrix.flavor }})
+        run: python scripts/check_packaged_licenses.py "${{ matrix.flavor }}"
+
+  # Branch-protection required check gate aggregating every parallel build, test,
+  # lint, and format leg. Job id and displayed name stay `build` verbatim.
+  build:
+    needs: [fast-checks, lint, unit-tests, build-debug, build-release]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify all build, test, lint, and format legs passed
+        env:
+          FAST_CHECKS: ${{ needs.fast-checks.result }}
+          LINT: ${{ needs.lint.result }}
+          UNIT_TESTS: ${{ needs.unit-tests.result }}
+          BUILD_DEBUG: ${{ needs.build-debug.result }}
+          BUILD_RELEASE: ${{ needs.build-release.result }}
+        run: |
+          set -euo pipefail
+          failed=0
+          for entry in \
+            "fast-checks:$FAST_CHECKS" \
+            "lint:$LINT" \
+            "unit-tests:$UNIT_TESTS" \
+            "build-debug:$BUILD_DEBUG" \
+            "build-release:$BUILD_RELEASE"; do
+            name="${entry%%:*}"
+            result="${entry##*:}"
+            echo "${name}: ${result}"
+            if [ "$result" != "success" ]; then
+              echo "::error::Gate '${name}' did not succeed (result: ${result})"
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+  instrumented:
+    name: Integration tests (phone emulator)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle-env
+
+      - name: Resolve emulator environment
+        id: emu-env
+        run: |
+          echo "android_home=${ANDROID_HOME}" >> "$GITHUB_OUTPUT"
+          cpu_vendor="$(awk -F: '/vendor_id/{gsub(/ /,"",$2); print $2; exit}' /proc/cpuinfo || echo unknown)"
+          echo "cpu_vendor=${cpu_vendor}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Android API 35 system image
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.emu-env.outputs.android_home }}/system-images/android-35/google_apis/x86_64
+          key: android-sysimg-35-google_apis-x86_64-v1
+
+      - name: Restore Android API 35 AVD snapshot
+        id: avd-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-35-google_apis-x86_64-pixel_6-4c-3g-${{ steps.emu-env.outputs.cpu_vendor }}-v1
 
       - name: Enable KVM
         run: |
@@ -149,11 +268,58 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
       - name: Build app + test APKs
         run: ./gradlew :app:assembleGithubDebug :app:assembleGithubDebugAndroidTest
+
+      - name: Stop build daemons before starting emulator
+        # Frees Gradle and Kotlin compiler heaps before QEMU boots on the 16 GB runner.
+        run: |
+          ./gradlew --stop
+          for _ in $(seq 1 30); do
+            pgrep -f KotlinCompileDaemon > /dev/null || break
+            sleep 1
+          done
+
+      - name: Create API 35 AVD snapshot on cache miss
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          avd-name: trivia-api35
+          cores: 4
+          ram-size: 3072M
+          force-avd-creation: false
+          disable-animations: true
+          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect
+          script: adb shell settings put global hide_error_dialogs 1
+
+      # android-emulator-runner returns right after `adb emu kill` without waiting
+      # for QEMU to finish flushing the QuickBoot snapshot and releasing AVD locks.
+      - name: Wait for AVD snapshot flush before saving cache
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        run: |
+          for _ in $(seq 1 60); do
+            pgrep -f 'qemu-system' > /dev/null || break
+            sleep 1
+          done
+          if pgrep -f 'qemu-system' > /dev/null; then
+            echo "::error::QEMU did not exit cleanly after saving the AVD snapshot."
+            exit 1
+          fi
+
+      - name: Save pristine API 35 AVD snapshot
+        if: >-
+          steps.avd-cache.outputs.cache-hit != 'true' &&
+          !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-35-google_apis-x86_64-pixel_6-4c-3g-${{ steps.emu-env.outputs.cpu_vendor }}-v1
 
       # The integration package checks what Android itself does with the app's
       # HTTP client, a session's media and the segmentation runtime, which no
@@ -166,6 +332,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          avd-name: trivia-api35
+          cores: 4
+          ram-size: 3072M
+          force-avd-creation: false
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect
           script: >-
