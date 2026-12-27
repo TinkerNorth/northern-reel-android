@@ -79,6 +79,31 @@ class PlexClientTest {
     }
 
     @Test
+    fun `PlexUrlNormalizer requiresLocalNetworkPermission detects private-IP plex direct and local DNS hosts`() {
+        assertTrue(
+            PlexUrlNormalizer.requiresLocalNetworkPermission("https://192-168-1-50.abcdef123456.plex.direct:32400"),
+        )
+        assertTrue(
+            PlexUrlNormalizer.requiresLocalNetworkPermission("https://10-0-0-12.abcdef123456.plex.direct:32400"),
+        )
+        assertTrue(PlexUrlNormalizer.requiresLocalNetworkPermission("http://plex.lan:32400"))
+        assertTrue(PlexUrlNormalizer.requiresLocalNetworkPermission("https://plex.home.arpa"))
+        assertTrue(PlexUrlNormalizer.requiresLocalNetworkPermission("http://plex.home:32400"))
+        assertTrue(PlexUrlNormalizer.requiresLocalNetworkPermission("https://plex.internal"))
+        assertTrue(PlexUrlNormalizer.requiresLocalNetworkPermission("http://nas:32400"))
+
+        assertFalse(
+            PlexUrlNormalizer.requiresLocalNetworkPermission("https://203-0-113-10.abcdef123456.plex.direct:32400"),
+        )
+        assertFalse(
+            PlexUrlNormalizer.requiresLocalNetworkPermission("https://127-0-0-1.abcdef123456.plex.direct:32400"),
+        )
+        assertFalse(PlexUrlNormalizer.requiresLocalNetworkPermission("http://127.0.0.1:32400"))
+        assertFalse(PlexUrlNormalizer.requiresLocalNetworkPermission("http://localhost:32400"))
+        assertFalse(PlexUrlNormalizer.requiresLocalNetworkPermission("https://plex.example.com"))
+    }
+
+    @Test
     fun `PlexDeepLinks builds preplay URI and strictly localhost 127_0_0_1 32500 Companion playMedia URL`() {
         assertEquals(
             "plex://preplay/?metadataKey=%2Flibrary%2Fmetadata%2F4242&server=machine-xyz",
@@ -259,6 +284,110 @@ class PlexClientTest {
         assertEquals("account-tok", req.headers["X-Plex-Token"])
     }
 
+    @Test
+    fun `fetchServers appends synthesized http fallback URI behind local HTTPS plex direct connection`() {
+        plexTvServer.enqueue(
+            jsonResponse(
+                """
+                [
+                  {
+                    "name": "Home NAS",
+                    "provides": "server",
+                    "clientIdentifier": "home-srv-direct",
+                    "accessToken": "home-tok",
+                    "owned": true,
+                    "connections": [
+                      {
+                        "protocol": "https",
+                        "address": "192.168.1.50",
+                        "port": 32400,
+                        "uri": "https://192-168-1-50.abcdef123456.plex.direct:32400",
+                        "local": true,
+                        "relay": false
+                      },
+                      {
+                        "protocol": "https",
+                        "address": "203.0.113.10",
+                        "port": 32400,
+                        "uri": "https://203-0-113-10.abcdef123456.plex.direct:32400",
+                        "local": false,
+                        "relay": false
+                      }
+                    ]
+                  }
+                ]
+                """.trimIndent(),
+            ),
+        )
+
+        val result = client.fetchServers("account-tok", TEST_CLIENT_ID) as PlexResult.Success
+        val server = result.value.single()
+
+        assertTrue(server.hasLocalConnection)
+        assertEquals("https://192-168-1-50.abcdef123456.plex.direct:32400", server.bestUri)
+        assertEquals(
+            listOf(
+                "https://192-168-1-50.abcdef123456.plex.direct:32400",
+                "http://192.168.1.50:32400",
+                "https://203-0-113-10.abcdef123456.plex.direct:32400",
+            ),
+            server.allUris,
+        )
+    }
+
+    @Test
+    fun `fetchServers sets hasLocalConnection true for local plex direct and false for remote only`() {
+        plexTvServer.enqueue(
+            jsonResponse(
+                """
+                [
+                  {
+                    "name": "Local Direct Plex",
+                    "provides": "server",
+                    "clientIdentifier": "srv-local-direct",
+                    "accessToken": "tok-local",
+                    "owned": true,
+                    "connections": [
+                      {
+                        "protocol": "https",
+                        "address": "192.168.1.88",
+                        "port": 32400,
+                        "uri": "https://192-168-1-88.abcdef123456.plex.direct:32400",
+                        "local": true,
+                        "relay": false
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Remote Shared Plex",
+                    "provides": "server",
+                    "clientIdentifier": "srv-remote-only",
+                    "accessToken": "tok-remote",
+                    "owned": false,
+                    "connections": [
+                      {
+                        "protocol": "https",
+                        "address": "198.51.100.12",
+                        "port": 32400,
+                        "uri": "https://198-51-100-12.abcdef123456.plex.direct:32400",
+                        "local": false,
+                        "relay": false
+                      }
+                    ]
+                  }
+                ]
+                """.trimIndent(),
+            ),
+        )
+
+        val servers = (client.fetchServers("account-tok", TEST_CLIENT_ID) as PlexResult.Success).value
+        val localServer = servers.first { it.machineIdentifier == "srv-local-direct" }
+        val remoteServer = servers.first { it.machineIdentifier == "srv-remote-only" }
+
+        assertTrue(localServer.hasLocalConnection)
+        assertFalse(remoteServer.hasLocalConnection)
+    }
+
     // ── Direct Server API: probe, sections, movies ───────────────────────────
 
     @Test
@@ -282,6 +411,54 @@ class PlexClientTest {
         val anonProbe = client.probeServer(serverBaseUrl, null, TEST_CLIENT_ID) as PlexResult.Success
         assertEquals("plex-id-1", anonProbe.value.machineIdentifier)
         assertEquals("/identity", mediaServer.takeRequest().target)
+    }
+
+    @Test
+    fun `probeServer falls back to identity endpoint when root returns HTTP 401 or 403`() {
+        for (statusCode in listOf(401, 403)) {
+            mediaServer.enqueue(MockResponse.Builder().code(statusCode).build())
+            mediaServer.enqueue(
+                jsonResponse(
+                    """{"MediaContainer":{"machineIdentifier":"plex-id-$statusCode","friendlyName":"Shared Plex","version":"1.41.0"}}""",
+                ),
+            )
+
+            val result = client.probeServer(serverBaseUrl, "shared-tok", TEST_CLIENT_ID)
+
+            assertEquals(
+                PlexResult.Success(PlexServerIdentity("plex-id-$statusCode", "Shared Plex", "1.41.0")),
+                result,
+            )
+            assertEquals("/", mediaServer.takeRequest().target)
+            assertEquals("/identity", mediaServer.takeRequest().target)
+        }
+    }
+
+    @Test
+    fun `probeServer follows same-origin 308 redirect`() {
+        mediaServer.enqueue(
+            MockResponse
+                .Builder()
+                .code(308)
+                .addHeader("Location", "/plex/")
+                .build(),
+        )
+        mediaServer.enqueue(
+            jsonResponse(
+                """{"MediaContainer":{"machineIdentifier":"plex-redir-1","friendlyName":"Proxy Plex","version":"1.41.0"}}""",
+            ),
+        )
+
+        val result = client.probeServer(serverBaseUrl, "srv-tok", TEST_CLIENT_ID)
+
+        assertEquals(
+            PlexResult.Success(PlexServerIdentity("plex-redir-1", "Proxy Plex", "1.41.0")),
+            result,
+        )
+        assertEquals("/", mediaServer.takeRequest().target)
+        val redirectedReq = mediaServer.takeRequest()
+        assertEquals("/plex/", redirectedReq.target)
+        assertEquals("srv-tok", redirectedReq.headers["X-Plex-Token"])
     }
 
     @Test
@@ -358,12 +535,12 @@ class PlexClientTest {
         )
         assertEquals(
             "$serverBaseUrl/photo/:/transcode?width=480&height=720&minSize=1&upscale=1" +
-                "&url=%2Flibrary%2Fmetadata%2F101%2Fthumb%2F1710&X-Plex-Token=plex-tok-99",
+                "&url=%2Flibrary%2Fmetadata%2F101%2Fthumb%2F1710",
             dune.primaryImageUrl,
         )
         assertEquals(
             "$serverBaseUrl/photo/:/transcode?width=1920&height=1080&minSize=1&upscale=1" +
-                "&url=%2Flibrary%2Fmetadata%2F101%2Fart%2F1710&X-Plex-Token=plex-tok-99",
+                "&url=%2Flibrary%2Fmetadata%2F101%2Fart%2F1710",
             dune.backdropImageUrl,
         )
 
@@ -393,6 +570,21 @@ class PlexClientTest {
         client.fetchMovies(config, filter = MediaFilter.FAVORITES)
         val favoritesTarget = mediaServer.takeRequest().target
         assertTrue(favoritesTarget, favoritesTarget.contains("sort=audienceRating:desc"))
+    }
+
+    @Test
+    fun `fetchMovies omits X-Plex-Token from primaryImageUrl and backdropImageUrl`() {
+        mediaServer.enqueue(jsonResponse(samplePrimarySectionJson()))
+
+        val movies = (client.fetchMovies(sampleConfig(movieSectionKeys = listOf("1"))) as PlexResult.Success).value
+        val dune = movies.first { it.id == "101" }
+        val primaryUrl = checkNotNull(dune.primaryImageUrl)
+        val backdropUrl = checkNotNull(dune.backdropImageUrl)
+
+        assertFalse(primaryUrl, primaryUrl.contains("X-Plex-Token", ignoreCase = true))
+        assertFalse(primaryUrl, primaryUrl.contains("plex-tok-99"))
+        assertFalse(backdropUrl, backdropUrl.contains("X-Plex-Token", ignoreCase = true))
+        assertFalse(backdropUrl, backdropUrl.contains("plex-tok-99"))
     }
 
     // ── Local Plex Companion Auto-Play ───────────────────────────────────────

@@ -3,12 +3,15 @@
 
 package com.tinkernorth.trivia.ui.menu
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,9 +38,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tinkernorth.trivia.R
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
+import com.tinkernorth.trivia.core.sources.SourceMoviesState
+import com.tinkernorth.trivia.source.localmedia.DeviceVideoScanner
 import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
 import com.tinkernorth.trivia.source.store.SlideshowPreferencesStore
+import com.tinkernorth.trivia.source.system.LOCAL_NETWORK_PERMISSION
+import com.tinkernorth.trivia.source.system.hasLocalNetworkPermission
 import com.tinkernorth.trivia.ui.common.BaseScreenActivity
 import com.tinkernorth.trivia.ui.common.HandoffMovieRef
 import com.tinkernorth.trivia.ui.common.TransitionPreviewArgs
@@ -84,6 +93,16 @@ class MainActivity : BaseScreenActivity() {
     private val viewModel: MainMenuViewModel by viewModels()
     private val nav by lazy { TriviaNavigator(this) }
     private var destinationState by mutableStateOf<MainDestination>(MainDestination.Home)
+    private var artworkRetryKey by mutableIntStateOf(0)
+    private var requestedLocalNetForPacks = false
+    private var pendingLocalNetRefreshPacks = false
+    private var pendingLocalNetRetryMovies = false
+
+    private val localNetworkPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission(), ::onLocalNetworkPermissionResult)
+
+    private val storagePermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission(), ::onStoragePermissionResult)
 
     private val clockChanges =
         object : BroadcastReceiver() {
@@ -131,13 +150,71 @@ class MainActivity : BaseScreenActivity() {
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         viewModel.onClockChanged()
-        viewModel.ensurePacksLoaded()
+        if (viewModel.triviaServerNeedsLocalNetworkPermission && !hasLocalNetworkPermission(this)) {
+            if (!requestedLocalNetForPacks) {
+                requestedLocalNetForPacks = true
+                pendingLocalNetRefreshPacks = true
+                localNetworkPermission.launch(LOCAL_NETWORK_PERMISSION)
+            }
+        } else {
+            viewModel.ensurePacksLoaded()
+        }
         viewModel.ensureMoviesLoaded()
     }
 
     override fun onStop() {
         unregisterReceiver(clockChanges)
         super.onStop()
+    }
+
+    private fun onLocalNetworkPermissionResult(granted: Boolean) {
+        val retryPacks = pendingLocalNetRefreshPacks
+        val retryMovies = pendingLocalNetRetryMovies
+        pendingLocalNetRefreshPacks = false
+        pendingLocalNetRetryMovies = false
+        if (granted) {
+            artworkRetryKey += 1
+            viewModel.refreshPacks()
+            if (retryMovies || viewModel.activeSourceNeedsLocalNetworkPermission) {
+                viewModel.loadSourceMovies()
+            } else {
+                viewModel.ensureMoviesLoaded()
+            }
+        } else {
+            if (retryPacks) viewModel.refreshPacks()
+            if (retryMovies) viewModel.loadSourceMovies()
+        }
+    }
+
+    private fun onStoragePermissionResult(granted: Boolean) {
+        if (granted || DeviceVideoScanner.hasStoragePermission(this)) {
+            artworkRetryKey += 1
+        }
+        viewModel.loadSourceMovies()
+    }
+
+    private fun refreshPacksWithPermissionCheck() {
+        if (viewModel.triviaServerNeedsLocalNetworkPermission && !hasLocalNetworkPermission(this)) {
+            requestedLocalNetForPacks = true
+            pendingLocalNetRefreshPacks = true
+            localNetworkPermission.launch(LOCAL_NETWORK_PERMISSION)
+        } else {
+            viewModel.refreshPacks()
+        }
+    }
+
+    private fun retryMoviesWithPermissionCheck() {
+        val failedReason = (viewModel.sourceMoviesState.value as? SourceMoviesState.Failed)?.reason
+        when {
+            failedReason == SourceLoadFailureReason.LocalNetworkRequired && !hasLocalNetworkPermission(this) -> {
+                pendingLocalNetRetryMovies = true
+                localNetworkPermission.launch(LOCAL_NETWORK_PERMISSION)
+            }
+            failedReason == SourceLoadFailureReason.StoragePermissionRequired && !DeviceVideoScanner.hasStoragePermission(this) -> {
+                storagePermission.launch(requiredVideoStoragePermission())
+            }
+            else -> viewModel.loadSourceMovies()
+        }
     }
 
     private fun applyDisplayPreferences() {
@@ -308,7 +385,7 @@ class MainActivity : BaseScreenActivity() {
                                         onSelectSource = { viewModel.selectSource(it) },
                                         onPlayNow = ::playMovieNow,
                                         onSelectFilter = { viewModel.loadSourceMovies(it) },
-                                        onRetryMovies = { viewModel.loadSourceMovies() },
+                                        onRetryMovies = ::retryMoviesWithPermissionCheck,
                                     ),
                                 notices =
                                     LobbyNoticeActions(
@@ -318,6 +395,7 @@ class MainActivity : BaseScreenActivity() {
                                         onDismissUpdate = { viewModel.skipUpdate() },
                                     ),
                             ),
+                        artworkRetryKey = artworkRetryKey,
                     )
                 is MainDestination.ShowSetup ->
                     ShowSetupScreen(
@@ -329,7 +407,7 @@ class MainActivity : BaseScreenActivity() {
                         artworkLoader = artworkLoader,
                         actions =
                             ShowSetupActions(
-                                onRefreshPacks = { viewModel.refreshPacks() },
+                                onRefreshPacks = ::refreshPacksWithPermissionCheck,
                                 onSelectTheme = { viewModel.setSlideTheme(it) },
                                 onSetTransitionEnabled = { viewModel.setTransitionEnabled(it) },
                                 onChangeMovie = { onNavigate(MainDestination.Home) },
@@ -424,3 +502,10 @@ class MainActivity : BaseScreenActivity() {
         private const val NAV_FADE_MS = 220
     }
 }
+
+private fun requiredVideoStoragePermission(): String =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Manifest.permission.READ_MEDIA_VIDEO
+    } else {
+        Manifest.permission.READ_EXTERNAL_STORAGE
+    }

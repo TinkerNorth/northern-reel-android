@@ -163,6 +163,47 @@ class EmbyClientTest {
     }
 
     @Test
+    fun `authenticateByName falls back from emby path to root path on HTTP 404`() {
+        server.enqueue(MockResponse.Builder().code(404).build())
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "User": {"Id": "u-root", "Name": "Sam"},
+                  "AccessToken": "emby-root-token",
+                  "ServerId": "srv-root",
+                  "ServerName": "Root Emby"
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val result = client.authenticateByName(baseUrl, "Sam", "s3cr3t", TEST_DEVICE_ID)
+
+        assertEquals(
+            EmbyResult.Success(
+                EmbyServerConfig(
+                    serverUrl = baseUrl,
+                    serverName = "Root Emby",
+                    serverId = "srv-root",
+                    userId = "u-root",
+                    userName = "Sam",
+                    accessToken = "emby-root-token",
+                    deviceId = TEST_DEVICE_ID,
+                ),
+            ),
+            result,
+        )
+        val firstReq = server.takeRequest()
+        assertEquals("POST", firstReq.method)
+        assertEquals("/emby/Users/AuthenticateByName", firstReq.target)
+        val fallbackReq = server.takeRequest()
+        assertEquals("POST", fallbackReq.method)
+        assertEquals("/Users/AuthenticateByName", fallbackReq.target)
+        assertEquals("""{"Username":"Sam","Pw":"s3cr3t"}""", fallbackReq.body?.utf8())
+    }
+
+    @Test
     fun `authenticateWithApiKey sends X-Emby-Token, prefers active admin user, and pairs public server info`() {
         server.enqueue(
             jsonResponse(
@@ -357,6 +398,135 @@ class EmbyClientTest {
         server.enqueue(jsonResponse("""{"Items":[]}"""))
         client.fetchMovies(sampleConfig(), filter = MediaFilter.FAVORITES)
         assertTrue(server.takeRequest().target.contains("IsFavorite=true"))
+    }
+
+    @Test
+    fun `fetchMovies omits MediaSources from Fields query parameter while keeping MediaStreams`() {
+        server.enqueue(jsonResponse("""{"Items":[]}"""))
+
+        val result = client.fetchMovies(sampleConfig())
+
+        assertTrue(result is EmbyResult.Success)
+        val target = server.takeRequest().target
+        val fields =
+            target
+                .substringAfter("Fields=", missingDelimiterValue = "")
+                .substringBefore("&")
+                .replace("%2C", ",", ignoreCase = true)
+                .split(",")
+        assertTrue(target, "MediaStreams" in fields)
+        assertFalse(target, "MediaSources" in fields)
+    }
+
+    @Test
+    fun `fetchMovies parses null values in ProviderIds and ImageTags without failing`() {
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "Items": [
+                    {
+                      "Id": "mov-null-maps",
+                      "Name": "Null Map Cinema",
+                      "ProductionYear": 2025,
+                      "ProviderIds": {"Imdb": "tt123", "Tmdb": null},
+                      "ImageTags": {"Primary": "p1", "Thumb": null}
+                    }
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val result = client.fetchMovies(sampleConfig())
+
+        assertTrue("Expected Success, got $result", result is EmbyResult.Success)
+        val movie = (result as EmbyResult.Success).value.single()
+        assertEquals("mov-null-maps", movie.id)
+        assertEquals("tt123", movie.imdbId)
+        assertEquals(
+            "$baseUrl/emby/Items/mov-null-maps/Images/Primary?fillWidth=480&quality=90&tag=p1",
+            movie.primaryImageUrl,
+        )
+    }
+
+    @Test
+    fun `fetchMovies falls back from emby path to root path on HTTP 404`() {
+        server.enqueue(MockResponse.Builder().code(404).build())
+        server.enqueue(
+            jsonResponse(
+                """{"Items":[{"Id":"mov-root","Name":"Root Movie","ProductionYear":2023}]}""",
+            ),
+        )
+
+        val result = client.fetchMovies(sampleConfig())
+
+        assertTrue("Expected Success, got $result", result is EmbyResult.Success)
+        val movie = (result as EmbyResult.Success).value.single()
+        assertEquals("mov-root", movie.id)
+        assertEquals("Root Movie", movie.name)
+        assertEquals(2023, movie.year)
+
+        val firstReq = server.takeRequest()
+        assertTrue(firstReq.target, firstReq.target.startsWith("/emby/Users/user-1/Items?"))
+        val fallbackReq = server.takeRequest()
+        assertTrue(fallbackReq.target, fallbackReq.target.startsWith("/Users/user-1/Items?"))
+        assertEquals("tok-123", fallbackReq.headers["X-Emby-Token"])
+    }
+
+    @Test
+    fun `getPublicServerInfo follows same-origin 308 redirect`() {
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .code(308)
+                .addHeader("Location", "/proxy/emby/System/Info/Public")
+                .build(),
+        )
+        server.enqueue(
+            jsonResponse("""{"Id":"emby-redir-308","ServerName":"Redirected Emby","Version":"4.8.11"}"""),
+        )
+
+        val result = client.getPublicServerInfo(baseUrl)
+
+        assertEquals(
+            EmbyResult.Success(
+                EmbyPublicServerInfo(
+                    id = "emby-redir-308",
+                    serverName = "Redirected Emby",
+                    version = "4.8.11",
+                ),
+            ),
+            result,
+        )
+        assertEquals("/emby/System/Info/Public", server.takeRequest().target)
+        assertEquals("/proxy/emby/System/Info/Public", server.takeRequest().target)
+    }
+
+    @Test
+    fun `authenticateByName refuses cross-origin 307 and 308 redirects without forwarding password body`() {
+        val otherServer = MockWebServer()
+        otherServer.start()
+        try {
+            val otherUrl = otherServer.url("/emby/Users/AuthenticateByName").toString()
+            for (statusCode in listOf(307, 308)) {
+                server.enqueue(
+                    MockResponse
+                        .Builder()
+                        .code(statusCode)
+                        .addHeader("Location", otherUrl)
+                        .build(),
+                )
+
+                val result = client.authenticateByName(baseUrl, "Sam", "s3cr3t", TEST_DEVICE_ID)
+
+                assertEquals(EmbyResult.Error(EmbyFailure.InvalidUrl), result)
+                assertEquals("/emby/Users/AuthenticateByName", server.takeRequest().target)
+                assertEquals(0, otherServer.requestCount)
+            }
+        } finally {
+            otherServer.close()
+        }
     }
 
     @Test

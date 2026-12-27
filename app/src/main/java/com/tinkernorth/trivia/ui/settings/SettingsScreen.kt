@@ -115,6 +115,8 @@ data class SettingsScreenActions(
     val onChangeTriviaServer: (String) -> ServerAddress,
     val onUseDefaultServer: () -> Unit,
     val onCheckConnection: () -> Unit,
+    val onCheckServerAddress: (String) -> Unit = { onCheckConnection() },
+    val onClearConnectionCheck: () -> Unit = {},
     val onSetMusicLevel: (MusicLevel) -> Unit,
     val onSetSecondsPerSlide: (Int?) -> Unit,
     val onSetSlideTheme: (SlideThemeChoice) -> Unit,
@@ -295,8 +297,11 @@ fun SettingsScreen(
                             actions.onUseDefaultServer()
                             showServerDialog = false
                         },
-                        onDismiss = { showServerDialog = false },
-                        onCheckConnection = actions.onCheckConnection,
+                        onDismiss = {
+                            actions.onClearConnectionCheck()
+                            showServerDialog = false
+                        },
+                        onCheckConnection = actions.onCheckServerAddress,
                     ),
             )
         }

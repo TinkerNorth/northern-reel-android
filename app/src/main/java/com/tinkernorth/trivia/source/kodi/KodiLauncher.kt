@@ -34,7 +34,7 @@ import javax.inject.Singleton
  * - When `serverUrl` targets this Android TV box (loopback or a local interface address), brings
  *   `org.xbmc.kodi` to the foreground via `getLeanbackLaunchIntentForPackage` /
  *   `getLaunchIntentForPackage` (`FLAG_ACTIVITY_NEW_TASK`) and sends `Player.Open` with retries
- *   at `0ms`, `1.2s`, and `2.5s` while Kodi's HTTP server warms up.
+ *   at `0ms`, `1.2s`, `2.5s`, `4s`, `6s`, and `8s` while Kodi's HTTP server warms up.
  * - When `serverUrl` targets a remote LAN Kodi host (such as an HTPC or LibreELEC box), sends
  *   `Player.Open` directly over LAN JSON-RPC without requiring Kodi to be installed on this TV.
  */
@@ -202,8 +202,8 @@ class KodiLauncher internal constructor(
         const val KODI_PACKAGE_NAME = "org.xbmc.kodi"
         const val PLAYER_NAME = "Kodi"
 
-        // Cumulative retry timestamps (0ms, 1.2s, 2.5s) while local Kodi initializes its HTTP server.
-        internal val DEFAULT_LOCAL_RETRY_SCHEDULE_MS = listOf(0L, 1_200L, 2_500L)
+        // Cumulative retry timestamps (0ms..8s) while local Kodi cold-starts and initializes its HTTP server.
+        internal val DEFAULT_LOCAL_RETRY_SCHEDULE_MS = listOf(0L, 1_200L, 2_500L, 4_000L, 6_000L, 8_000L)
         internal val DEFAULT_REMOTE_RETRY_SCHEDULE_MS = listOf(0L, 1_200L)
 
         private const val TAG = "KodiLauncher"

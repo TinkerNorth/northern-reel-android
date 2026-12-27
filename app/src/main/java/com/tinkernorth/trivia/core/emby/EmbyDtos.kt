@@ -58,12 +58,12 @@ internal data class EmbyMovieItemDto(
     @SerialName("CommunityRating") val communityRating: Double? = null,
     @SerialName("Overview") val overview: String? = null,
     @SerialName("Genres") val genres: List<String>? = null,
-    @SerialName("ImageTags") val imageTags: Map<String, String>? = null,
+    @SerialName("ImageTags") val imageTags: Map<String, String?>? = null,
     @SerialName("BackdropImageTags") val backdropImageTags: List<String>? = null,
     @SerialName("UserData") val userData: EmbyMovieUserDataDto? = null,
     @SerialName("MediaStreams") val mediaStreams: List<EmbyMediaStreamDto>? = null,
     @SerialName("MediaSources") val mediaSources: List<EmbyMediaSourceDto>? = null,
-    @SerialName("ProviderIds") val providerIds: Map<String, String>? = null,
+    @SerialName("ProviderIds") val providerIds: Map<String, String?>? = null,
 )
 
 @Serializable
@@ -127,10 +127,9 @@ internal fun EmbyMovieItemDto.toSourceMovie(
     val imdbId =
         providerIds
             ?.entries
-            ?.firstOrNull { it.key.equals(PROVIDER_IMDB_KEY, ignoreCase = true) }
+            ?.firstOrNull { it.key.equals(PROVIDER_IMDB_KEY, ignoreCase = true) && !it.value.isNullOrBlank() }
             ?.value
             ?.trim()
-            ?.takeIf { it.isNotEmpty() }
     return SourceMovie(
         id = itemId,
         sourceKind = MediaSourceKind.EMBY,

@@ -3,9 +3,11 @@
 
 package com.tinkernorth.trivia.core.localmedia
 
+import com.tinkernorth.trivia.core.net.TestTls
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.tls.HandshakeCertificates
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,7 +15,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.net.InetAddress
+import java.net.Socket
+import java.net.URI
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.SSLSession
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 
 class WebDavClientTest {
     private val server = MockWebServer()
@@ -236,6 +245,192 @@ class WebDavClientTest {
             WebDavResult.Error(WebDavFailure.LocalNetworkRequired),
             blockedClient.probeFolder("http://192.168.1.50:5005/movies"),
         )
+    }
+
+    @Test
+    fun `url normalizer requires local network permission for local DNS suffixes and single-label hosts`() {
+        val localLanUrls =
+            listOf(
+                "http://nas.lan/movies",
+                "http://nas.home.arpa/movies",
+                "http://nas.home/movies",
+                "http://nas.internal/movies",
+                "http://synology/movies",
+            )
+        for (url in localLanUrls) {
+            assertTrue(
+                "Expected requiresLocalNetworkPermission to be true for $url",
+                WebDavUrlNormalizer.requiresLocalNetworkPermission(url),
+            )
+        }
+
+        assertFalse(WebDavUrlNormalizer.requiresLocalNetworkPermission("http://localhost:5005/movies"))
+        assertFalse(WebDavUrlNormalizer.requiresLocalNetworkPermission("http://127.0.0.1:5005/movies"))
+    }
+
+    @Test
+    fun `blocks https to http redirect downgrades with InvalidUrl`() {
+        val secureServer = MockWebServer()
+        secureServer.useHttps(TestTls.server.sslSocketFactory())
+        secureServer.start()
+        try {
+            val secureFolderUrl = secureServer.url("/movies").toString().trimEnd('/')
+            val plainTargetUrl = server.url("/movies/").toString()
+            secureServer.enqueue(
+                MockResponse
+                    .Builder()
+                    .code(302)
+                    .addHeader("Location", plainTargetUrl)
+                    .build(),
+            )
+            server.enqueue(mockResponse(207, SAMPLE_MULTISTATUS_XML))
+
+            val tlsClient = createTlsClient()
+            val result = tlsClient.probeFolder(secureFolderUrl, username = "nas", password = "secret")
+
+            assertEquals(WebDavResult.Error(WebDavFailure.InvalidUrl), result)
+            assertEquals(0, server.requestCount)
+        } finally {
+            secureServer.close()
+        }
+    }
+
+    @Test
+    fun `preserves Authorization header across same-host http to https redirect upgrade`() {
+        val secureServer = MockWebServer()
+        secureServer.useHttps(TestTls.server.sslSocketFactory())
+        secureServer.start()
+        try {
+            val secureTargetUrl = secureServer.url("/movies/").toString()
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .code(301)
+                    .addHeader("Location", secureTargetUrl)
+                    .build(),
+            )
+            secureServer.enqueue(mockResponse(207, SAMPLE_MULTISTATUS_XML))
+
+            val tlsClient = createTlsClient()
+            val result = tlsClient.probeFolder(folderUrl, username = "nas", password = "secret")
+
+            assertTrue("Expected WebDavResult.Success but got $result", result is WebDavResult.Success)
+            val expectedAuth = WebDavBasicAuth.encodeHeaderOrNull("nas", "secret")
+            val initialRequest = server.takeRequest(1, TimeUnit.SECONDS)!!
+            val upgradedRequest = secureServer.takeRequest(1, TimeUnit.SECONDS)!!
+            assertEquals(expectedAuth, initialRequest.headers["Authorization"])
+            assertEquals(expectedAuth, upgradedRequest.headers["Authorization"])
+        } finally {
+            secureServer.close()
+        }
+    }
+
+    @Test
+    fun `resolveHref percent-encodes unencoded square brackets for valid artwork URIs`() {
+        val base = "http://192.168.1.50:5005/movies/"
+        val expected = "http://192.168.1.50:5005/movies/%5BYTS%5D%20Movie%20%5B1080p%5D.jpg"
+
+        val relativeResolved = WebDavClient.resolveHref(base, "[YTS] Movie [1080p].jpg")
+        assertEquals(expected, relativeResolved)
+        assertEquals(expected, URI(requireNotNull(relativeResolved)).toURL().toString())
+
+        val absolutePathResolved = WebDavClient.resolveHref(base, "/movies/[YTS] Movie [1080p].jpg")
+        assertEquals(expected, absolutePathResolved)
+        assertEquals(expected, URI(requireNotNull(absolutePathResolved)).toURL().toString())
+    }
+
+    @Test
+    fun `closes underlying raw and SSL sockets when TLS handshake fails`() {
+        val secureServer = MockWebServer()
+        secureServer.useHttps(TestTls.server.sslSocketFactory())
+        secureServer.start()
+        try {
+            val secureFolderUrl = secureServer.url("/movies").toString().trimEnd('/')
+            val untrustedFactory = HandshakeCertificates.Builder().build().sslSocketFactory()
+            val trackingFactory = TrackingSslSocketFactory(untrustedFactory)
+            val untrustedClient =
+                WebDavClient(
+                    appVersion = "1.0.0-test",
+                    localNetworkAllowed = { true },
+                    connectTimeoutMs = 2_000,
+                    readTimeoutMs = 2_000,
+                    sslSocketFactory = trackingFactory,
+                    hostnameVerifier = HostnameVerifier { host, session -> acceptTestHost(host, session) },
+                )
+
+            val result = untrustedClient.probeFolder(secureFolderUrl)
+
+            val isUnreachable = result is WebDavResult.Error && result.failure is WebDavFailure.Unreachable
+            assertTrue("Expected Unreachable on TLS handshake failure, got $result", isUnreachable)
+            assertEquals(1, trackingFactory.rawSockets.size)
+            assertEquals(1, trackingFactory.sslSockets.size)
+            assertTrue("Underlying raw socket must be closed", trackingFactory.rawSockets.single().isClosed)
+            assertTrue("SSL socket must be closed", trackingFactory.sslSockets.single().isClosed)
+        } finally {
+            secureServer.close()
+        }
+    }
+
+    private fun createTlsClient(): WebDavClient =
+        WebDavClient(
+            appVersion = "1.0.0-test",
+            localNetworkAllowed = { true },
+            connectTimeoutMs = 2_000,
+            readTimeoutMs = 2_000,
+            sslSocketFactory = TestTls.trustingClient.sslSocketFactory(),
+            hostnameVerifier = HostnameVerifier { host, session -> acceptTestHost(host, session) },
+        )
+
+    private fun acceptTestHost(
+        hostname: String,
+        session: SSLSession,
+    ): Boolean = hostname.equals("localhost", ignoreCase = true) && session.isValid
+
+    private class TrackingSslSocketFactory(
+        private val delegate: SSLSocketFactory,
+    ) : SSLSocketFactory() {
+        val rawSockets = mutableListOf<Socket>()
+        val sslSockets = mutableListOf<SSLSocket>()
+
+        override fun getDefaultCipherSuites(): Array<String> = delegate.defaultCipherSuites
+
+        override fun getSupportedCipherSuites(): Array<String> = delegate.supportedCipherSuites
+
+        override fun createSocket(
+            socket: Socket,
+            host: String,
+            port: Int,
+            autoClose: Boolean,
+        ): Socket {
+            rawSockets += socket
+            val created = delegate.createSocket(socket, host, port, autoClose) as SSLSocket
+            sslSockets += created
+            return created
+        }
+
+        override fun createSocket(
+            host: String,
+            port: Int,
+        ): Socket = delegate.createSocket(host, port)
+
+        override fun createSocket(
+            host: String,
+            port: Int,
+            localHost: InetAddress,
+            localPort: Int,
+        ): Socket = delegate.createSocket(host, port, localHost, localPort)
+
+        override fun createSocket(
+            host: InetAddress,
+            port: Int,
+        ): Socket = delegate.createSocket(host, port)
+
+        override fun createSocket(
+            address: InetAddress,
+            port: Int,
+            localAddress: InetAddress,
+            localPort: Int,
+        ): Socket = delegate.createSocket(address, port, localAddress, localPort)
     }
 
     private fun mockResponse(

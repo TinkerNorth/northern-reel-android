@@ -11,11 +11,15 @@ import com.tinkernorth.trivia.core.localmedia.WebDavClient
 import com.tinkernorth.trivia.core.localmedia.WebDavFailure
 import com.tinkernorth.trivia.core.localmedia.WebDavProbeInfo
 import com.tinkernorth.trivia.core.localmedia.WebDavResult
+import com.tinkernorth.trivia.core.net.hostOf
+import com.tinkernorth.trivia.core.net.splitUriReference
 import com.tinkernorth.trivia.core.sources.LocalPlayerTarget
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.di.IoDispatcher
@@ -28,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -182,6 +187,14 @@ class LocalMediaRepository
             filter: MediaFilter,
             searchQuery: String?,
         ): Result<List<SourceMovie>> {
+            if (config.deviceScanEnabled && !config.hasWebDav() && !deviceVideoScanner.hasStoragePermission()) {
+                return Result.failure(
+                    SourceLoadException(
+                        ERROR_STORAGE_PERMISSION_REQUIRED,
+                        SourceLoadFailureReason.StoragePermissionRequired,
+                    ),
+                )
+            }
             val deviceEntries =
                 if (config.deviceScanEnabled) {
                     deviceVideoScanner.scanVideos().map { TimestampedMovie(it.movie, it.dateAddedEpochMs) }
@@ -201,7 +214,7 @@ class LocalMediaRepository
                         webDavResult.value.map { TimestampedMovie(it.movie, it.lastModifiedEpochMs) }
                     is WebDavResult.Error -> {
                         if (deviceEntries.isEmpty()) {
-                            return Result.failure(IllegalStateException(messageForFailure(webDavResult.failure)))
+                            return Result.failure(exceptionForFailure(webDavResult.failure))
                         }
                         Log.w(TAG, "WebDAV folder load failed (${webDavResult.failure}); returning local device videos")
                         emptyList()
@@ -294,6 +307,7 @@ class LocalMediaRepository
         private companion object {
             const val TAG = "LocalMediaRepository"
             const val ERROR_NOT_ENABLED = "Local storage and WebDAV source is not enabled"
+            const val ERROR_STORAGE_PERMISSION_REQUIRED = "Storage access is required to scan local and USB videos"
         }
     }
 
@@ -332,10 +346,57 @@ private fun uriMatchesPrefix(
     uri: String,
     prefix: String,
 ): Boolean {
-    if (!uri.startsWith(prefix)) return false
-    if (prefix.endsWith('/') || uri.length == prefix.length) return true
-    return uri[prefix.length] in PREFIX_BOUNDARIES
+    val normalizedUri = normalizeOriginForPrefixMatch(uri) ?: return false
+    val normalizedPrefix = normalizeOriginForPrefixMatch(prefix) ?: return false
+    if (!normalizedUri.startsWith(normalizedPrefix)) return false
+    return normalizedPrefix.endsWith('/') ||
+        normalizedUri.length == normalizedPrefix.length ||
+        normalizedUri[normalizedPrefix.length] in PREFIX_BOUNDARIES
 }
+
+private fun normalizeOriginForPrefixMatch(rawUrl: String): String? {
+    val parts = splitUriReference(rawUrl)
+    val scheme = parts.scheme?.lowercase(Locale.US)
+    val isHttpScheme = scheme == HTTP_SCHEME || scheme == HTTPS_SCHEME
+    val authority = parts.authority
+    val host = authority?.let(::hostOf)?.lowercase(Locale.US)?.removeSuffix(".")
+    if (!isHttpScheme || authority == null || '@' in authority || host.isNullOrEmpty()) return null
+    val explicitPort = extractPortForMatch(authority) ?: return null
+    val defaultPort = if (scheme == HTTPS_SCHEME) DEFAULT_HTTPS_PORT else DEFAULT_HTTP_PORT
+    val effectivePort = if (explicitPort == NO_PORT || explicitPort == defaultPort) NO_PORT else explicitPort
+    val formattedHost = if (':' in host) "[$host]" else host
+    val normalizedAuthority = if (effectivePort == NO_PORT) formattedHost else "$formattedHost:$effectivePort"
+    val path = parts.path.ifEmpty { "/" }
+    val querySuffix = parts.query?.let { "?$it" }.orEmpty()
+    return "$scheme://$normalizedAuthority$path$querySuffix"
+}
+
+private fun extractPortForMatch(authority: String): Int? {
+    val afterHost = if (authority.startsWith('[')) authority.substringAfter(']') else authority
+    if (':' !in afterHost) return NO_PORT
+    val rawPort = afterHost.substringAfter(':')
+    if (rawPort.isEmpty()) return NO_PORT
+    return rawPort.toIntOrNull()?.takeIf { it in MIN_PORT..MAX_PORT }
+}
+
+private fun exceptionForFailure(failure: WebDavFailure): SourceLoadException =
+    SourceLoadException(
+        message = messageForFailure(failure),
+        reason = failureReasonFor(failure),
+    )
+
+private fun failureReasonFor(failure: WebDavFailure): SourceLoadFailureReason =
+    when (failure) {
+        WebDavFailure.LocalNetworkRequired -> SourceLoadFailureReason.LocalNetworkRequired
+        WebDavFailure.Unauthorized -> SourceLoadFailureReason.Unauthorized
+        WebDavFailure.InvalidUrl,
+        WebDavFailure.NotFound,
+        is WebDavFailure.Http,
+        is WebDavFailure.Unreachable,
+        WebDavFailure.InvalidResponse,
+        WebDavFailure.Timeout,
+        -> SourceLoadFailureReason.Other
+    }
 
 private fun messageForFailure(failure: WebDavFailure): String =
     when (failure) {
@@ -350,3 +411,10 @@ private fun messageForFailure(failure: WebDavFailure): String =
     }
 
 private val PREFIX_BOUNDARIES = setOf('/', '?', '#')
+private const val HTTP_SCHEME = "http"
+private const val HTTPS_SCHEME = "https"
+private const val DEFAULT_HTTP_PORT = 80
+private const val DEFAULT_HTTPS_PORT = 443
+private const val NO_PORT = -1
+private const val MIN_PORT = 1
+private const val MAX_PORT = 65_535

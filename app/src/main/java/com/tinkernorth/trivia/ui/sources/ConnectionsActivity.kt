@@ -31,10 +31,13 @@ class ConnectionsActivity : BaseScreenActivity() {
     @Inject lateinit var slideshowPreferences: SlideshowPreferencesStore
 
     private val viewModel: SourcesConnectViewModel by viewModels()
+    private var pendingTriviaCheckAddress: String? = null
 
     private val localNetworkPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-            viewModel.checkTriviaServer()
+            val pending = pendingTriviaCheckAddress
+            pendingTriviaCheckAddress = null
+            viewModel.checkTriviaServer(pending)
         }
 
     @OptIn(ExperimentalFoundationApi::class)
@@ -77,11 +80,12 @@ class ConnectionsActivity : BaseScreenActivity() {
         )
     }
 
-    private fun checkTriviaServerConnection() {
-        if (viewModel.triviaServerNeedsLocalNetworkPermission && !hasLocalNetworkPermission(this)) {
+    private fun checkTriviaServerConnection(rawAddress: String) {
+        if (viewModel.triviaAddressNeedsLocalNetworkPermission(rawAddress) && !hasLocalNetworkPermission(this)) {
+            pendingTriviaCheckAddress = rawAddress
             localNetworkPermission.launch(LOCAL_NETWORK_PERMISSION)
         } else {
-            viewModel.checkTriviaServer()
+            viewModel.checkTriviaServer(rawAddress)
         }
     }
 }

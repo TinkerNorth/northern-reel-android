@@ -3,21 +3,45 @@
 
 package com.tinkernorth.trivia.ui.menu
 
+import android.content.Context
 import com.tinkernorth.trivia.architecture.testing.MainDispatcherRule
 import com.tinkernorth.trivia.composer.MainMenuComposer
+import com.tinkernorth.trivia.core.content.APP_JSON
+import com.tinkernorth.trivia.core.sources.MediaFilter
+import com.tinkernorth.trivia.core.sources.MediaSourceKind
+import com.tinkernorth.trivia.core.sources.MediaSourceProvider
+import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
+import com.tinkernorth.trivia.core.sources.SourceMovie
+import com.tinkernorth.trivia.core.sources.SourceMoviesState
+import com.tinkernorth.trivia.core.sources.SourceSummary
+import com.tinkernorth.trivia.source.catalog.CatalogFetch
+import com.tinkernorth.trivia.source.catalog.CatalogGateway
+import com.tinkernorth.trivia.source.catalog.CatalogProblem
+import com.tinkernorth.trivia.source.catalog.CatalogSource
+import com.tinkernorth.trivia.source.catalog.CatalogState
 import com.tinkernorth.trivia.source.session.CoordinatorRig
 import com.tinkernorth.trivia.source.session.NIGHT_CATALOG
 import com.tinkernorth.trivia.source.session.NIGHT_ENTRY
+import com.tinkernorth.trivia.source.session.SavedPackStore
 import com.tinkernorth.trivia.source.session.SessionCoordinator
 import com.tinkernorth.trivia.source.session.SessionPhase
 import com.tinkernorth.trivia.source.session.phase
 import com.tinkernorth.trivia.source.session.slide
+import com.tinkernorth.trivia.source.sources.MediaSourceHub
 import com.tinkernorth.trivia.source.store.DonatePillStore
+import com.tinkernorth.trivia.source.store.OnboardingStore
+import com.tinkernorth.trivia.source.store.ServerStore
+import com.tinkernorth.trivia.source.store.SlideshowPreferencesStore
 import com.tinkernorth.trivia.source.store.mapBackedPrefs
 import com.tinkernorth.trivia.source.update.FakeUpdateNotices
 import com.tinkernorth.trivia.ui.common.EnglishStrings
 import com.tinkernorth.trivia.ui.common.resolve
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -201,6 +225,176 @@ class MainMenuViewModelTest {
 
             assertEquals(1, updates.skips)
         }
+
+    @Test
+    fun `ensurePacksLoaded retries catalog refresh after a failed load`() =
+        runTest {
+            val gateway =
+                ScriptedCatalogGateway(
+                    ArrayDeque(
+                        listOf(
+                            CatalogFetch.Failed(CatalogProblem.Unreachable),
+                            CatalogFetch.Fresh(NIGHT_CATALOG),
+                        ),
+                    ),
+                )
+            val rig = CoordinatorRig(this, folder.newFolder())
+            val coordinator = rig.coordinator()
+            val reminder = DonatePillStore(mapBackedPrefs().first)
+            val composer = MainMenuComposer(rig.store.state, backgroundScope, reminder.state)
+            val serverStore = ServerStore(mapBackedPrefs().first, allowCleartext = false)
+            val catalogSource = CatalogSource(serverStore, gateway, backgroundScope)
+            val dependencies =
+                MainMenuDependencies(
+                    mediaSourceHub = MediaSourceHub(mapBackedPrefs().first, emptySet(), backgroundScope),
+                    catalogSource = catalogSource,
+                    savedPackStore =
+                        SavedPackStore(
+                            directory = { folder.newFolder() },
+                            json = APP_JSON,
+                            holdFile = { source, target -> source.copyTo(target) },
+                        ),
+                    serverStore = serverStore,
+                    slideshowPreferences = SlideshowPreferencesStore(mapBackedPrefs().first),
+                    onboardingStore = OnboardingStore(mapBackedPrefs().first),
+                )
+            val viewModel = MainMenuViewModel(composer, coordinator, reminder, updates, dependencies) { clockMs }
+
+            assertEquals(CatalogState.Idle, catalogSource.state.value)
+
+            viewModel.ensurePacksLoaded()
+            runCurrent()
+            assertEquals(CatalogState.Failed(CatalogProblem.Unreachable), catalogSource.state.value)
+            assertEquals(1, gateway.requested.size)
+
+            viewModel.ensurePacksLoaded()
+            runCurrent()
+            assertEquals(2, gateway.requested.size)
+            assertEquals(CatalogState.Ready(NIGHT_CATALOG), catalogSource.state.value)
+
+            viewModel.ensurePacksLoaded()
+            runCurrent()
+            assertEquals(2, gateway.requested.size)
+        }
+
+    @Test
+    fun `active connected source in Idle state automatically triggers movie loading`() =
+        runTest {
+            val expectedMovie = fakeMovie("p1", MediaSourceKind.PLEX, "Arrival")
+            val plex = FakeMovieProvider(MediaSourceKind.PLEX, Result.success(listOf(expectedMovie)))
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(plex), backgroundScope)
+            assertEquals(SourceMoviesState.Idle, hub.moviesState.value)
+
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+
+            val expectedReady = SourceMoviesState.Ready(sourceKind = MediaSourceKind.PLEX, movies = listOf(expectedMovie))
+            assertEquals(expectedReady, viewModel.sourceMoviesState.value)
+            assertFalse(viewModel.activeSourceNeedsLocalNetworkPermission)
+        }
+
+    @Test
+    fun `activeSourceNeedsLocalNetworkPermission reflects LocalNetworkRequired load failure`() =
+        runTest {
+            val failure = SourceLoadException("Allow local network", SourceLoadFailureReason.LocalNetworkRequired)
+            val plex = FakeMovieProvider(MediaSourceKind.PLEX, Result.failure(failure))
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(plex), backgroundScope)
+
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+
+            assertTrue(viewModel.activeSourceNeedsLocalNetworkPermission)
+        }
+
+    private fun TestScope.viewModelWithHub(hub: MediaSourceHub): MainMenuViewModel {
+        val rig = CoordinatorRig(this, folder.newFolder())
+        val coordinator = rig.coordinator()
+        val reminder = DonatePillStore(mapBackedPrefs().first)
+        val composer = MainMenuComposer(rig.store.state, backgroundScope, reminder.state)
+        val serverStore = ServerStore(mapBackedPrefs().first, allowCleartext = false)
+        val gateway = ScriptedCatalogGateway(ArrayDeque())
+        val catalogSource = CatalogSource(serverStore, gateway, backgroundScope)
+        val dependencies =
+            MainMenuDependencies(
+                mediaSourceHub = hub,
+                catalogSource = catalogSource,
+                savedPackStore =
+                    SavedPackStore(
+                        directory = { folder.newFolder() },
+                        json = APP_JSON,
+                        holdFile = { source, target -> source.copyTo(target) },
+                    ),
+                serverStore = serverStore,
+                slideshowPreferences = SlideshowPreferencesStore(mapBackedPrefs().first),
+                onboardingStore = OnboardingStore(mapBackedPrefs().first),
+            )
+        return MainMenuViewModel(composer, coordinator, reminder, updates, dependencies) { clockMs }
+    }
+
+    private fun fakeMovie(
+        id: String,
+        kind: MediaSourceKind,
+        name: String,
+    ): SourceMovie =
+        SourceMovie(
+            id = id,
+            sourceKind = kind,
+            name = name,
+            year = 2020,
+            runtimeTicks = null,
+            officialRating = null,
+            communityRating = null,
+            overview = null,
+            genres = emptyList(),
+            primaryImageUrl = null,
+            backdropImageUrl = null,
+            videoBadge = null,
+            audioBadge = null,
+            played = false,
+        )
+
+    private class FakeMovieProvider(
+        override val kind: MediaSourceKind,
+        private val result: Result<List<SourceMovie>>,
+    ) : MediaSourceProvider {
+        private val summaryFlow =
+            MutableStateFlow(
+                SourceSummary(
+                    kind = kind,
+                    connected = true,
+                    active = false,
+                    subtitle = "Plex",
+                    serverName = "Living Room Plex",
+                ),
+            )
+        override val connectionSummary: StateFlow<SourceSummary> = summaryFlow.asStateFlow()
+
+        override suspend fun loadMovies(
+            filter: MediaFilter,
+            searchQuery: String?,
+        ): Result<List<SourceMovie>> = result
+
+        override fun launchMovie(
+            context: Context,
+            movie: SourceMovie,
+            remoteAutoPlay: Boolean,
+        ): SourceLaunchResult = SourceLaunchResult.Launched(kind, "Plex")
+
+        override fun disconnect() {
+            summaryFlow.value = summaryFlow.value.copy(connected = false, subtitle = null, serverName = null)
+        }
+    }
+
+    private class ScriptedCatalogGateway(
+        private val answers: ArrayDeque<CatalogFetch>,
+    ) : CatalogGateway {
+        val requested = mutableListOf<String>()
+
+        override suspend fun fetchCatalog(catalogUrl: String): CatalogFetch {
+            requested += catalogUrl
+            return answers.removeFirst()
+        }
+    }
 }
 
 // The position's words are joined by non-breaking spaces (MainMenuUiStateTest pins why).

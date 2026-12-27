@@ -45,8 +45,10 @@ class StremioClient internal constructor(
                 is StremioResult.Success -> norm.value
                 is StremioResult.Error -> return norm
             }
-        return executeGet(normalized.manifestUrl).flatMap { body ->
-            decodeManifest(normalized, body)
+        return executeGet(normalized.manifestUrl).flatMap { fetched ->
+            val effectiveUrl =
+                StremioUrlNormalizer.normalizeOrNull(fetched.finalUrl, localNetworkAllowed()) ?: normalized
+            decodeManifest(effectiveUrl, fetched.body)
         }
     }
 
@@ -177,8 +179,8 @@ class StremioClient internal constructor(
         addonBaseUrl: String,
         url: String,
     ): StremioResult<List<SourceMovie>> =
-        executeGet(url).flatMap { body ->
-            decodeCatalogMovies(addonBaseUrl, body)
+        executeGet(url).flatMap { fetched ->
+            decodeCatalogMovies(addonBaseUrl, fetched.body)
         }
 
     private fun decodeManifest(
@@ -193,7 +195,7 @@ class StremioClient internal constructor(
         val movieCatalogIds =
             dto.catalogs
                 .orEmpty()
-                .filter { it.type.equals(STREMIO_MOVIE_TYPE, ignoreCase = true) }
+                .filter { it.type.equals(STREMIO_MOVIE_TYPE, ignoreCase = true) && !it.hasRequiredExtra() }
                 .mapNotNull { it.id?.trim()?.takeIf(::isValidCatalogId) }
                 .distinct()
         if (movieCatalogIds.isEmpty()) {
@@ -235,11 +237,14 @@ class StremioClient internal constructor(
             null
         }
 
-    private fun executeGet(initialUrl: String): StremioResult<String> {
+    private fun executeGet(initialUrl: String): StremioResult<FetchedDocument> {
         var currentUrl = initialUrl
         repeat(MAX_REDIRECTS + 1) { hop ->
             when (val step = executeSingleGet(currentUrl)) {
-                is GetStep.Completed -> return step.result
+                is GetStep.Completed ->
+                    return step.result.flatMap { body ->
+                        StremioResult.Success(FetchedDocument(finalUrl = currentUrl, body = body))
+                    }
                 is GetStep.Redirect -> {
                     if (hop >= MAX_REDIRECTS) {
                         return StremioResult.Error(StremioFailure.Unreachable(ERROR_TOO_MANY_REDIRECTS))
@@ -406,6 +411,11 @@ class StremioClient internal constructor(
             is StremioResult.Success -> transform(value)
             is StremioResult.Error -> this
         }
+
+    private data class FetchedDocument(
+        val finalUrl: String,
+        val body: String,
+    )
 
     private sealed interface GetStep {
         data class Completed(

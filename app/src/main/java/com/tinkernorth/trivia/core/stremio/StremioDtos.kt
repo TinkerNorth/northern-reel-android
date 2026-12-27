@@ -19,11 +19,23 @@ internal data class StremioManifestDto(
 )
 
 @Serializable
+internal data class StremioCatalogExtraDto(
+    val name: String? = null,
+    val isRequired: Boolean? = null,
+)
+
+@Serializable
 internal data class StremioCatalogDescriptorDto(
     val type: String? = null,
     val id: String? = null,
     val name: String? = null,
-)
+    val extra: List<StremioCatalogExtraDto>? = null,
+    val extraRequired: List<String>? = null,
+) {
+    fun hasRequiredExtra(): Boolean =
+        extra.orEmpty().any { it.isRequired == true } ||
+            extraRequired.orEmpty().any { it.isNotBlank() }
+}
 
 @Serializable
 internal data class StremioCatalogResponseDto(

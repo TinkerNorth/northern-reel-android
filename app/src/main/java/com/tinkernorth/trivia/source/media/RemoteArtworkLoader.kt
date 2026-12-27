@@ -11,15 +11,26 @@ import android.graphics.ColorSpace
 import android.os.Build
 import android.util.Log
 import androidx.collection.LruCache
+import com.tinkernorth.trivia.core.jellyfin.JellyfinUrlNormalizer
 import com.tinkernorth.trivia.core.media.isWithinPixelLimits
 import com.tinkernorth.trivia.core.media.sampleSizeFor
 import com.tinkernorth.trivia.core.net.BYTES_PER_MB
+import com.tinkernorth.trivia.core.net.UriParts
+import com.tinkernorth.trivia.core.net.hostOf
+import com.tinkernorth.trivia.core.net.isDowngrade
+import com.tinkernorth.trivia.core.net.isWellFormedAuthority
+import com.tinkernorth.trivia.core.net.resolveReference
+import com.tinkernorth.trivia.core.net.splitUriReference
+import com.tinkernorth.trivia.core.net.toUriString
 import com.tinkernorth.trivia.core.session.sha256Hex
 import com.tinkernorth.trivia.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -49,11 +60,13 @@ class RemoteArtworkLoader internal constructor(
     private val decodeAsset: (String, Int, Int) -> Bitmap?,
     private val decodeFile: (File, Int, Int) -> Bitmap?,
     private val decodeVideoThumbnail: (String, Int, Int, Map<String, String>) -> Bitmap? = { _, _, _, _ -> null },
+    private val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + io),
 ) {
     @Inject
     constructor(
         @ApplicationContext context: Context,
         @IoDispatcher io: CoroutineDispatcher,
+        appScope: CoroutineScope,
     ) : this(
         memoryCacheBytes = artworkCacheBytes(memoryClassOf(context)),
         io = io,
@@ -63,10 +76,11 @@ class RemoteArtworkLoader internal constructor(
         decodeVideoThumbnail = { targetUrl, maxW, maxH, headers ->
             LocalVideoThumbnailDecoder.decodeLocalOrVideoBitmap(context, targetUrl, maxW, maxH, headers)
         },
+        appScope = appScope,
     )
 
     private val memoryCache = ArtworkMemoryCache(memoryCacheBytes)
-    private val inFlight = ConcurrentHashMap<CacheKey, CompletableDeferred<Bitmap?>>()
+    private val inFlight = ConcurrentHashMap<CacheKey, Deferred<Bitmap?>>()
     private val urlHeaders = ConcurrentHashMap<String, Map<String, String>>()
     private val diskLock = Any()
 
@@ -106,7 +120,11 @@ class RemoteArtworkLoader internal constructor(
         val matches =
             urlHeaders.entries
                 .filter { (prefix, _) -> urlMatchesHeaderPrefix(url, prefix) }
-                .sortedBy { (prefix, _) -> prefix.length }
+                .sortedWith(
+                    compareBy<Map.Entry<String, Map<String, String>>> { (prefix, _) ->
+                        urlTailOf(splitUriReference(prefix)).length
+                    }.thenBy { (prefix, _) -> prefix.length },
+                )
         if (matches.isEmpty()) return emptyMap()
         val merged = LinkedHashMap<String, String>()
         for ((_, headers) in matches) {
@@ -130,24 +148,25 @@ class RemoteArtworkLoader internal constructor(
         val targetHeight = maxHeight.coerceAtLeast(1)
         val key = CacheKey(normalized, targetWidth, targetHeight)
         cachedBitmap(key)?.let { return it }
+        return sharedLoadFor(key).await()
+    }
 
-        val deferred = CompletableDeferred<Bitmap?>()
-        val existing = inFlight.putIfAbsent(key, deferred)
-        if (existing != null) return existing.await()
-
-        var result: Bitmap? = null
-        return try {
-            result =
-                withContext(io) {
-                    cachedBitmap(key) ?: fetchAndDecode(normalized, targetWidth, targetHeight)?.also { bitmap ->
-                        memoryCache.put(key, bitmap)
-                    }
+    private fun sharedLoadFor(key: CacheKey): Deferred<Bitmap?> {
+        inFlight[key]?.let { return it }
+        val created =
+            appScope.async(io, start = CoroutineStart.LAZY) {
+                cachedBitmap(key) ?: fetchAndDecode(key.url, key.maxWidth, key.maxHeight)?.also { bitmap ->
+                    memoryCache.put(key, bitmap)
                 }
-            result
-        } finally {
-            deferred.complete(result)
-            inFlight.remove(key, deferred)
+            }
+        val existing = inFlight.putIfAbsent(key, created)
+        if (existing != null) {
+            created.cancel()
+            return existing
         }
+        created.invokeOnCompletion { inFlight.remove(key, created) }
+        created.start()
+        return created
     }
 
     /** Returns an already-decoded bitmap from memory without blocking or doing IO. */
@@ -208,10 +227,69 @@ class RemoteArtworkLoader internal constructor(
         val cacheFolder = diskCacheDir()
         val cacheFile = File(cacheFolder, artworkDiskCacheName(url))
         decodeCachedFile(cacheFile, maxWidth, maxHeight)?.let { return it }
-        val downloaded = downloadArtworkToCache(url, cacheFile, headers = headersForUrl(url))
+        val downloaded = downloadArtworkToCache(url, cacheFile, cacheFolder)
         if (!downloaded) return null
-        trimDiskCache(cacheFolder)
         return decodeFile(cacheFile, maxWidth, maxHeight)
+    }
+
+    private fun downloadArtworkToCache(
+        url: String,
+        cacheFile: File,
+        cacheFolder: File,
+        maxBytes: Long = MAX_REMOTE_ARTWORK_BYTES,
+        timeoutMs: Int = NETWORK_TIMEOUT_MS,
+    ): Boolean {
+        if (!isAllowedRemoteUrl(url)) return false
+        val parent = cacheFile.parentFile
+        if (parent != null && !parent.isDirectory && !parent.mkdirs()) return false
+        val partial = File(cacheFile.path + ".${UUID.randomUUID()}$PARTIAL_SUFFIX")
+        val downloaded = streamToPartial(url, partial, maxBytes, timeoutMs, headersForUrl(url))
+        val committed =
+            if (downloaded) {
+                commitPartialToCache(partial, cacheFile, cacheFolder)
+            } else {
+                false
+            }
+        if (!committed) partial.delete()
+        return committed
+    }
+
+    private fun commitPartialToCache(
+        partial: File,
+        cacheFile: File,
+        cacheFolder: File,
+    ): Boolean =
+        synchronized(diskLock) {
+            if (cacheFile.exists()) cacheFile.delete()
+            val renamed = partial.renameTo(cacheFile)
+            if (renamed) trimDiskCacheLocked(cacheFolder)
+            renamed
+        }
+
+    private fun streamToPartial(
+        initialUrl: String,
+        partial: File,
+        maxBytes: Long,
+        timeoutMs: Int,
+        initialHeaders: Map<String, String>,
+    ): Boolean {
+        var currentUrl = initialUrl
+        var currentHeaders = initialHeaders
+        for (hop in 0..MAX_REDIRECTS) {
+            val parsedUrl = if (isAllowedRemoteUrl(currentUrl)) parseRemoteUrl(currentUrl) else null
+            if (parsedUrl == null) return false
+            when (val outcome = executeHop(parsedUrl, partial, maxBytes, timeoutMs, currentHeaders)) {
+                is HopOutcome.Done -> return outcome.success
+                is HopOutcome.Redirect -> {
+                    val nextUrl = if (hop < MAX_REDIRECTS) resolveRedirectTarget(currentUrl, outcome.location) else null
+                    if (nextUrl == null) return false
+                    val preserveHeaders = sameOrigin(currentUrl, nextUrl) || isSameHostHttpsUpgrade(currentUrl, nextUrl)
+                    currentHeaders = if (preserveHeaders) headersForUrl(nextUrl).ifEmpty { currentHeaders } else emptyMap()
+                    currentUrl = nextUrl
+                }
+            }
+        }
+        return false
     }
 
     private fun loadVideoThumb(
@@ -224,8 +302,10 @@ class RemoteArtworkLoader internal constructor(
         val cacheFile = File(cacheFolder, artworkDiskCacheName(url))
         decodeCachedFile(cacheFile, maxWidth, maxHeight)?.let { return it }
         val extracted = decodeVideoThumbnail(target, maxWidth, maxHeight, headersForUrl(target)) ?: return null
-        if (LocalVideoThumbnailDecoder.saveBitmapToDiskCache(extracted, cacheFile)) {
-            trimDiskCache(cacheFolder)
+        synchronized(diskLock) {
+            if (LocalVideoThumbnailDecoder.saveBitmapToDiskCache(extracted, cacheFile)) {
+                trimDiskCacheLocked(cacheFolder)
+            }
         }
         return extracted
     }
@@ -244,17 +324,25 @@ class RemoteArtworkLoader internal constructor(
         return null
     }
 
-    private fun trimDiskCache(cacheFolder: File) {
-        synchronized(diskLock) {
-            val files = cacheFolder.listFiles()?.filter(File::isFile).orEmpty()
-            var totalBytes = files.sumOf(File::length)
-            if (totalBytes <= MAX_DISK_CACHE_BYTES) return
-            for (file in files.sortedBy(File::lastModified)) {
-                if (totalBytes <= MAX_DISK_CACHE_BYTES) break
-                val size = file.length()
-                if (file.delete()) totalBytes -= size
-            }
+    private fun trimDiskCacheLocked(cacheFolder: File) {
+        val files = cacheFolder.listFiles()?.filter { it.isFile && !it.name.endsWith(PARTIAL_SUFFIX) }.orEmpty()
+        var totalBytes = files.sumOf(File::length)
+        if (totalBytes <= MAX_DISK_CACHE_BYTES) return
+        for (file in files.sortedBy(File::lastModified)) {
+            if (totalBytes <= MAX_DISK_CACHE_BYTES) break
+            val size = file.length()
+            if (file.delete()) totalBytes -= size
         }
+    }
+
+    private sealed interface HopOutcome {
+        data class Done(
+            val success: Boolean,
+        ) : HopOutcome
+
+        data class Redirect(
+            val location: String,
+        ) : HopOutcome
     }
 
     private data class CacheKey(
@@ -329,37 +417,42 @@ class RemoteArtworkLoader internal constructor(
                 null
             }
 
-        private fun streamToPartial(
+        private fun executeHop(
             parsedUrl: URL,
             partial: File,
             maxBytes: Long,
             timeoutMs: Int,
             headers: Map<String, String>,
-        ): Boolean {
+        ): HopOutcome {
             var connection: HttpURLConnection? = null
             return try {
                 connection =
                     (parsedUrl.openConnection() as? HttpURLConnection)?.apply {
                         connectTimeout = timeoutMs
                         readTimeout = timeoutMs
-                        instanceFollowRedirects = true
+                        instanceFollowRedirects = false
                         requestMethod = "GET"
                         for ((headerName, headerValue) in headers) {
                             setRequestProperty(headerName, headerValue)
                         }
                     }
-                val active = connection
-                if (active == null || active.responseCode !in HTTP_OK_START..HTTP_OK_END) {
-                    false
-                } else {
-                    active.inputStream.use { input -> copyCapped(input, partial, maxBytes) }
+                val active = connection ?: return HopOutcome.Done(false)
+                val status = active.responseCode
+                when {
+                    status in HTTP_OK_START..HTTP_OK_END ->
+                        HopOutcome.Done(active.inputStream.use { input -> copyCapped(input, partial, maxBytes) })
+                    status in HTTP_REDIRECT_CODES -> {
+                        val location = active.getHeaderField(HEADER_LOCATION)?.trim()?.takeIf { it.isNotEmpty() }
+                        if (location != null) HopOutcome.Redirect(location) else HopOutcome.Done(false)
+                    }
+                    else -> HopOutcome.Done(false)
                 }
             } catch (e: IOException) {
                 Log.w(TAG, "Artwork download failed", e)
-                false
+                HopOutcome.Done(false)
             } catch (e: SecurityException) {
                 Log.w(TAG, "Artwork download refused", e)
-                false
+                HopOutcome.Done(false)
             } finally {
                 connection?.disconnect()
             }
@@ -385,27 +478,44 @@ class RemoteArtworkLoader internal constructor(
             return total > 0L
         }
 
-        private fun downloadArtworkToCache(
-            url: String,
-            cacheFile: File,
-            maxBytes: Long = MAX_REMOTE_ARTWORK_BYTES,
-            timeoutMs: Int = NETWORK_TIMEOUT_MS,
-            headers: Map<String, String> = emptyMap(),
+        internal fun isAllowedRemoteUrl(url: String): Boolean {
+            val origin = normalizedHttpOrigin(splitUriReference(url)) ?: return false
+            return origin.scheme == HTTPS_SCHEME || JellyfinUrlNormalizer.isCleartextHostAllowed(url)
+        }
+
+        internal fun isSameHostHttpsUpgrade(
+            fromUrl: String,
+            toUrl: String,
         ): Boolean {
-            val parsedUrl = parseRemoteUrl(url) ?: return false
-            val parent = cacheFile.parentFile
-            if (parent != null && !parent.isDirectory && !parent.mkdirs()) return false
-            val partial = File(cacheFile.path + ".${UUID.randomUUID()}.part")
-            val downloaded = streamToPartial(parsedUrl, partial, maxBytes, timeoutMs, headers)
-            val committed =
-                if (downloaded) {
-                    if (cacheFile.exists()) cacheFile.delete()
-                    partial.renameTo(cacheFile)
-                } else {
-                    false
-                }
-            if (!committed) partial.delete()
-            return committed
+            val fromOrigin = normalizedHttpOrigin(splitUriReference(fromUrl))
+            val toOrigin = normalizedHttpOrigin(splitUriReference(toUrl))
+            return fromOrigin != null &&
+                toOrigin != null &&
+                fromOrigin.scheme == HTTP_SCHEME &&
+                toOrigin.scheme == HTTPS_SCHEME &&
+                fromOrigin.host == toOrigin.host
+        }
+
+        private fun sameOrigin(
+            firstUrl: String,
+            secondUrl: String,
+        ): Boolean {
+            val firstOrigin = normalizedHttpOrigin(splitUriReference(firstUrl))
+            val secondOrigin = normalizedHttpOrigin(splitUriReference(secondUrl))
+            return firstOrigin != null && firstOrigin == secondOrigin
+        }
+
+        internal fun resolveRedirectTarget(
+            currentUrl: String,
+            location: String,
+        ): String? {
+            val resolved = resolveReference(splitUriReference(currentUrl), splitUriReference(location))
+            val targetUrl = resolved.toUriString()
+            val allowed =
+                isRemoteArtworkUrl(targetUrl) &&
+                    !isDowngrade(currentUrl, targetUrl) &&
+                    isAllowedRemoteUrl(targetUrl)
+            return targetUrl.takeIf { allowed }
         }
     }
 }
@@ -429,19 +539,82 @@ internal fun urlMatchesHeaderPrefix(
     url: String,
     prefix: String,
 ): Boolean {
-    if (!url.startsWith(prefix)) return false
-    if (prefix.endsWith('/') || url.length == prefix.length) return true
-    return url[prefix.length] in HEADER_PREFIX_BOUNDARIES
+    val urlParts = splitUriReference(url)
+    val prefixParts = splitUriReference(prefix)
+    val urlOrigin = normalizedHttpOrigin(urlParts)
+    val prefixOrigin = normalizedHttpOrigin(prefixParts)
+    if (urlOrigin != null && prefixOrigin != null) {
+        return urlOrigin == prefixOrigin && tailMatchesPrefix(urlTailOf(urlParts), urlTailOf(prefixParts))
+    }
+    return tailMatchesPrefix(url, prefix)
 }
 
 internal fun artworkDiskCacheName(url: String): String = "${sha256Hex(url.toByteArray())}$CACHE_FILE_SUFFIX"
 
+private data class NormalizedOrigin(
+    val scheme: String,
+    val host: String,
+    val port: Int,
+)
+
+private fun normalizedHttpOrigin(parts: UriParts): NormalizedOrigin? {
+    val scheme = parts.scheme?.lowercase()
+    val defaultPort =
+        when (scheme) {
+            HTTP_SCHEME -> HTTP_DEFAULT_PORT
+            HTTPS_SCHEME -> HTTPS_DEFAULT_PORT
+            else -> null
+        }
+    val authority = parts.authority?.takeIf { isWellFormedAuthority(it) }
+    val host = authority?.let(::hostOf)?.lowercase()
+    val port = if (authority != null && defaultPort != null) portOfAuthority(authority, defaultPort) else null
+    return if (scheme != null && host != null && port != null) {
+        NormalizedOrigin(scheme = scheme, host = host, port = port)
+    } else {
+        null
+    }
+}
+
+private fun portOfAuthority(
+    authority: String,
+    defaultPort: Int,
+): Int? {
+    val hostAndPort = authority.substringAfterLast('@')
+    val afterHost = if (hostAndPort.startsWith('[')) hostAndPort.substringAfter(']') else hostAndPort
+    val portText = afterHost.substringAfter(':', missingDelimiterValue = "")
+    return if (portText.isEmpty()) defaultPort else portText.toIntOrNull()
+}
+
+private fun urlTailOf(parts: UriParts): String =
+    buildString {
+        append(parts.path)
+        parts.query?.let { append('?').append(it) }
+        parts.fragment?.let { append('#').append(it) }
+    }
+
+private fun tailMatchesPrefix(
+    value: String,
+    prefix: String,
+): Boolean {
+    if (prefix.isEmpty()) return value.isEmpty() || value[0] in HEADER_PREFIX_BOUNDARIES
+    if (!value.startsWith(prefix)) return false
+    if (prefix.endsWith('/') || value.length == prefix.length) return true
+    return value[prefix.length] in HEADER_PREFIX_BOUNDARIES
+}
+
 private const val TAG = "RemoteArtworkLoader"
 private const val DISK_CACHE_DIR = "jellyfin_art"
 private const val ASSET_URL_PREFIX = "asset:///"
+private const val HTTP_SCHEME = "http"
+private const val HTTPS_SCHEME = "https"
 private const val HTTP_PREFIX = "http://"
 private const val HTTPS_PREFIX = "https://"
+private const val HTTP_DEFAULT_PORT = 80
+private const val HTTPS_DEFAULT_PORT = 443
 private const val CACHE_FILE_SUFFIX = ".img"
+private const val PARTIAL_SUFFIX = ".part"
+private const val HEADER_LOCATION = "Location"
+private const val MAX_REDIRECTS = 3
 private const val DEFAULT_MAX_WIDTH = 1920
 private const val DEFAULT_MAX_HEIGHT = 1080
 private const val NETWORK_TIMEOUT_MS = 8_000
@@ -452,4 +625,5 @@ private const val MEMORY_DIVISOR = 6
 private const val COPY_BUFFER_BYTES = 16 * 1024
 private const val HTTP_OK_START = 200
 private const val HTTP_OK_END = 299
+private val HTTP_REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
 private val HEADER_PREFIX_BOUNDARIES = setOf('/', '?', '#')

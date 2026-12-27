@@ -4,6 +4,7 @@
 package com.tinkernorth.trivia.source.plex
 
 import android.content.Context
+import com.tinkernorth.trivia.core.net.BYTES_PER_MB
 import com.tinkernorth.trivia.core.plex.DiscoveredPlexServer
 import com.tinkernorth.trivia.core.plex.PlexClient
 import com.tinkernorth.trivia.core.plex.PlexFailure
@@ -13,8 +14,11 @@ import com.tinkernorth.trivia.core.plex.PlexServerConfig
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
+import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
 import com.tinkernorth.trivia.source.sources.MediaSourceHub
 import com.tinkernorth.trivia.source.store.mapBackedPrefs
 import com.tinkernorth.trivia.source.store.verifyOnlyPrefsFile
@@ -34,12 +38,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlexRepositoryTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val json =
         Json {
             ignoreUnknownKeys = true
@@ -317,6 +327,7 @@ class PlexRepositoryTest {
             val env = createEnv(dispatcher)
 
             mediaServer.enqueue(MockResponse.Builder().code(401).build())
+            mediaServer.enqueue(MockResponse.Builder().code(401).build())
             val server =
                 PlexResourceServer(
                     name = "Protected Plex",
@@ -328,7 +339,105 @@ class PlexRepositoryTest {
                 )
 
             assertEquals(PlexResult.Error(PlexFailure.Unauthorized), env.repository.connectResourceServer(server))
-            assertEquals(1, mediaServer.requestCount)
+            assertEquals(2, mediaServer.requestCount)
+            assertEquals("/", mediaServer.takeRequest().target)
+            assertEquals("/identity", mediaServer.takeRequest().target)
+        }
+
+    @Test
+    fun `loadMovies refreshes movie sections on HTTP 404, updates PlexStore, and returns movies from new section`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher)
+            val staleConfig =
+                PlexServerConfig(
+                    serverUrl = mediaBaseUrl,
+                    serverName = "Theater Plex",
+                    machineIdentifier = "srv-machine-77",
+                    authToken = "srv-tok",
+                    clientIdentifier = env.store.clientIdentifier(),
+                    movieSectionKeys = listOf("99"),
+                )
+            env.store.saveConnection(staleConfig)
+
+            mediaServer.enqueue(MockResponse.Builder().code(404).build())
+            mediaServer.enqueue(
+                jsonResponse(
+                    """
+                    {
+                      "MediaContainer": {
+                        "Directory": [
+                          {"key": "7", "type": "movie", "title": "4K Movies"},
+                          {"key": "8", "type": "show", "title": "TV"}
+                        ]
+                      }
+                    }
+                    """.trimIndent(),
+                ),
+            )
+            mediaServer.enqueue(jsonResponse(sampleSingleMovieJson()))
+
+            val result = env.repository.loadMovies(MediaFilter.ALL)
+
+            assertTrue("Expected success after section refresh, got $result", result.isSuccess)
+            val movie = result.getOrThrow().single()
+            assertEquals("777", movie.id)
+            assertEquals("Interstellar", movie.name)
+
+            val updatedState = env.store.state.value as PlexConnectionState.Connected
+            assertEquals(listOf("7"), updatedState.config.movieSectionKeys)
+
+            val staleReq = mediaServer.takeRequest()
+            assertTrue(staleReq.target, staleReq.target.startsWith("/library/sections/99/all?"))
+            assertEquals("/library/sections", mediaServer.takeRequest().target)
+            val refreshedReq = mediaServer.takeRequest()
+            assertTrue(refreshedReq.target, refreshedReq.target.startsWith("/library/sections/7/all?"))
+        }
+
+    @Test
+    fun `repository registers and clears X-Plex-Token artwork headers across restore, connect, and disconnect`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val (context, _) = mapBackedPrefs()
+            val persistedStore = PlexStore(context, json)
+            val restoredConfig =
+                PlexServerConfig(
+                    serverUrl = mediaBaseUrl,
+                    serverName = "Persisted Plex",
+                    machineIdentifier = "plex-restore-1",
+                    authToken = "restored-plex-tok",
+                    clientIdentifier = persistedStore.clientIdentifier(),
+                    movieSectionKeys = listOf("1"),
+                )
+            persistedStore.saveConnection(restoredConfig)
+
+            val env = createEnv(dispatcher, existingStore = PlexStore(context, json))
+            val artworkUrl = "$mediaBaseUrl/photo/:/transcode?width=480&height=720&url=%2Flibrary%2Fmetadata%2F1%2Fthumb"
+            assertEquals(
+                mapOf(PlexClient.HEADER_PLEX_TOKEN to "restored-plex-tok"),
+                env.artworkLoader.headersForUrl(artworkUrl),
+            )
+
+            mediaServer.enqueue(
+                jsonResponse("""{"MediaContainer":{"machineIdentifier":"plex-manual-2","friendlyName":"Rotated Plex"}}"""),
+            )
+            mediaServer.enqueue(
+                jsonResponse("""{"MediaContainer":{"Directory":[{"key":"2","type":"movie","title":"Movies"}]}}"""),
+            )
+            val connectResult = env.repository.connectManualServer(mediaBaseUrl, "manual-plex-tok")
+            assertTrue(connectResult is PlexResult.Success)
+            assertEquals(
+                mapOf(PlexClient.HEADER_PLEX_TOKEN to "manual-plex-tok"),
+                env.artworkLoader.headersForUrl(artworkUrl),
+            )
+
+            mediaServer.enqueue(MockResponse.Builder().code(401).build())
+            val unauthorized = env.repository.loadMovies(MediaFilter.ALL)
+            val failure = unauthorized.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.Unauthorized, failure?.reason)
+
+            env.repository.disconnect()
+            assertEquals(emptyMap<String, String>(), env.artworkLoader.headersForUrl(artworkUrl))
         }
 
     // ── Launcher fallback & MediaSourceHub integration ───────────────────────
@@ -409,6 +518,7 @@ class PlexRepositoryTest {
     private fun TestScope.createEnv(
         dispatcher: CoroutineDispatcher,
         discoveredServers: List<DiscoveredPlexServer> = emptyList(),
+        existingStore: PlexStore? = null,
         launchDelegate: PlexLauncher.LaunchDelegate =
             object : PlexLauncher.LaunchDelegate {
                 override fun tryLaunchPreplay(
@@ -420,8 +530,7 @@ class PlexRepositoryTest {
                     PlexLauncher.LaunchPackageOutcome.Launched
             },
     ): TestEnv {
-        val (context, _) = mapBackedPrefs()
-        val store = PlexStore(context, json)
+        val store = existingStore ?: PlexStore(mapBackedPrefs().first, json)
         val client =
             PlexClient(
                 json = json,
@@ -445,6 +554,14 @@ class PlexRepositoryTest {
                 companionBaseUrl = companionBaseUrl,
                 launchDelegate = launchDelegate,
             )
+        val artworkLoader =
+            RemoteArtworkLoader(
+                memoryCacheBytes = 4 * BYTES_PER_MB,
+                io = dispatcher,
+                diskCacheDir = { File(folder.root, "plex_art") },
+                decodeAsset = { _, _, _ -> null },
+                decodeFile = { _, _, _ -> null },
+            )
         val repository =
             PlexRepository(
                 store = store,
@@ -453,13 +570,15 @@ class PlexRepositoryTest {
                 launcher = launcher,
                 appScope = backgroundScope,
                 io = dispatcher,
+                artworkLoader = artworkLoader,
             )
-        return TestEnv(repository, store)
+        return TestEnv(repository, store, artworkLoader)
     }
 
     private data class TestEnv(
         val repository: PlexRepository,
         val store: PlexStore,
+        val artworkLoader: RemoteArtworkLoader,
     )
 
     private fun sampleResourceListJson(

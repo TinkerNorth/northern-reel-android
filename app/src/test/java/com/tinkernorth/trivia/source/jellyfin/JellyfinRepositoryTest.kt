@@ -11,16 +11,27 @@ import com.tinkernorth.trivia.core.jellyfin.JellyfinMovie
 import com.tinkernorth.trivia.core.jellyfin.JellyfinMovieFilter
 import com.tinkernorth.trivia.core.jellyfin.JellyfinResult
 import com.tinkernorth.trivia.core.jellyfin.JellyfinServerConfig
+import com.tinkernorth.trivia.core.net.BYTES_PER_MB
+import com.tinkernorth.trivia.core.sources.MediaFilter
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
+import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
+import com.tinkernorth.trivia.source.sources.JellyfinSourceAdapter
 import com.tinkernorth.trivia.source.store.mapBackedPrefs
 import com.tinkernorth.trivia.source.store.verifyOnlyPrefsFile
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,10 +39,18 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class JellyfinRepositoryTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val json =
         Json {
             ignoreUnknownKeys = true
@@ -454,33 +473,171 @@ class JellyfinRepositoryTest {
             )
         }
 
+    @Test
+    fun `JellyfinSourceAdapter connectionSummary updates synchronously after loginWithPassword and disconnect`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createRepository(dispatcher)
+            val adapter = JellyfinSourceAdapter(env.repository, backgroundScope)
+            assertFalse(adapter.connectionSummary.value.connected)
+
+            server.enqueue(
+                jsonResponse(
+                    """{"User":{"Id":"u-sync","Name":"Sam"},"AccessToken":"tok-sync","ServerId":"srv-sync"}""",
+                ),
+            )
+            server.enqueue(jsonResponse("""{"Id":"srv-sync","ServerName":"Sync Cinema"}"""))
+
+            val loginResult = env.repository.loginWithPassword(baseUrl, "Sam", "secret")
+            assertTrue(loginResult is JellyfinResult.Success)
+            assertTrue(adapter.connectionSummary.value.connected)
+            assertEquals("Sync Cinema", adapter.connectionSummary.value.serverName)
+            assertEquals("Sam", adapter.connectionSummary.value.subtitle)
+
+            env.repository.disconnect()
+            assertFalse(adapter.connectionSummary.value.connected)
+            assertNull(adapter.connectionSummary.value.serverName)
+        }
+
+    @Test
+    fun `cancelling loadMovies while HTTP response is pending does not strand movies in Loading`() =
+        runTest {
+            val env = createRepository(Dispatchers.IO, readTimeoutMs = 5_000)
+            val config =
+                JellyfinServerConfig(
+                    serverUrl = baseUrl,
+                    serverName = "Slow Cinema",
+                    serverId = "srv-cancel",
+                    userId = "user-cancel",
+                    userName = "Alex",
+                    accessToken = "tok-cancel",
+                    deviceId = env.store.deviceId(),
+                )
+            env.store.saveConnection(config)
+
+            val requestStarted = CountDownLatch(1)
+            val releaseResponse = CountDownLatch(1)
+            server.dispatcher = blockingItemsDispatcher(requestStarted, releaseResponse)
+
+            val loadJob = launch { env.repository.loadMovies(JellyfinMovieFilter.ALL) }
+            try {
+                runCurrent()
+                assertTrue(requestStarted.await(5, TimeUnit.SECONDS))
+                assertEquals(JellyfinMoviesState.Loading, env.repository.movies.value)
+
+                loadJob.cancel()
+            } finally {
+                releaseResponse.countDown()
+            }
+            loadJob.join()
+
+            assertFalse(
+                "Cancelled loadMovies must not strand movies in Loading",
+                env.repository.movies.value == JellyfinMoviesState.Loading,
+            )
+        }
+
+    @Test
+    fun `repository registers and clears Authorization artwork headers across restore, login, demo mode, and disconnect`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val (context, _) = mapBackedPrefs()
+            val persistedStore = JellyfinStore(context, json)
+            val restoredConfig =
+                JellyfinServerConfig(
+                    serverUrl = baseUrl,
+                    serverName = "Persisted Cinema",
+                    serverId = "srv-restore",
+                    userId = "u-restore",
+                    userName = "Alex",
+                    accessToken = "restored-jf-tok",
+                    deviceId = persistedStore.deviceId(),
+                )
+            persistedStore.saveConnection(restoredConfig)
+
+            val env = createRepository(dispatcher, existingStore = JellyfinStore(context, json))
+            val artworkUrl = "$baseUrl/Items/mov-1/Images/Primary?fillWidth=800"
+            val restoredHeader = env.artworkLoader.headersForUrl(artworkUrl)[JellyfinClient.HEADER_AUTHORIZATION].orEmpty()
+            assertTrue(restoredHeader, restoredHeader.contains("""Token="restored-jf-tok""""))
+
+            server.enqueue(
+                jsonResponse("""{"User":{"Id":"u-pw","Name":"Sam"},"AccessToken":"pw-jf-tok","ServerId":"srv-pw"}"""),
+            )
+            server.enqueue(jsonResponse("""{"Id":"srv-pw","ServerName":"Updated Cinema"}"""))
+            assertTrue(env.repository.loginWithPassword(baseUrl, "Sam", "secret") is JellyfinResult.Success)
+            val updatedHeader = env.artworkLoader.headersForUrl(artworkUrl)[JellyfinClient.HEADER_AUTHORIZATION].orEmpty()
+            assertTrue(updatedHeader, updatedHeader.contains("""Token="pw-jf-tok""""))
+
+            val adapter = JellyfinSourceAdapter(env.repository, backgroundScope)
+            server.enqueue(MockResponse.Builder().code(401).build())
+            val unauthorized = adapter.loadMovies(MediaFilter.ALL)
+            val failure = unauthorized.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.Unauthorized, failure?.reason)
+
+            env.repository.useDemoLibrary()
+            assertEquals(emptyMap<String, String>(), env.artworkLoader.headersForUrl(artworkUrl))
+
+            server.enqueue(
+                jsonResponse("""{"User":{"Id":"u-pw","Name":"Sam"},"AccessToken":"pw-jf-tok-2","ServerId":"srv-pw"}"""),
+            )
+            server.enqueue(jsonResponse("""{"Id":"srv-pw","ServerName":"Updated Cinema"}"""))
+            assertTrue(env.repository.loginWithPassword(baseUrl, "Sam", "secret") is JellyfinResult.Success)
+            val reconnectedHeader = env.artworkLoader.headersForUrl(artworkUrl)[JellyfinClient.HEADER_AUTHORIZATION].orEmpty()
+            assertTrue(reconnectedHeader, reconnectedHeader.contains("""Token="pw-jf-tok-2""""))
+
+            env.repository.disconnect()
+            assertEquals(emptyMap<String, String>(), env.artworkLoader.headersForUrl(artworkUrl))
+        }
+
+    private fun blockingItemsDispatcher(
+        requestStarted: CountDownLatch,
+        releaseResponse: CountDownLatch,
+    ): Dispatcher =
+        object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                requestStarted.countDown()
+                releaseResponse.await(5, TimeUnit.SECONDS)
+                return jsonResponse("""{"Items":[]}""")
+            }
+        }
+
     private fun kotlinx.coroutines.test.TestScope.createRepository(
         dispatcher: kotlinx.coroutines.CoroutineDispatcher,
         discoveredServers: List<DiscoveredJellyfinServer> = emptyList(),
+        existingStore: JellyfinStore? = null,
+        readTimeoutMs: Int = 1_000,
     ): TestEnv {
-        val (context, _) = mapBackedPrefs()
-        val store = JellyfinStore(context, json)
+        val store = existingStore ?: JellyfinStore(mapBackedPrefs().first, json)
         val client =
             JellyfinClient(
                 json = json,
                 appVersion = "1.0.0",
                 localNetworkAllowed = { true },
                 connectTimeoutMs = 2_000,
-                readTimeoutMs = 1_000,
+                readTimeoutMs = readTimeoutMs,
             )
         val discovery =
             object : JellyfinDiscoveryGateway {
                 override suspend fun discover(timeoutMs: Long): List<DiscoveredJellyfinServer> = discoveredServers
             }
         val launcher = JellyfinLauncher(client, this, dispatcher)
-        val repository = JellyfinRepository(store, client, discovery, launcher, dispatcher)
+        val artworkLoader =
+            RemoteArtworkLoader(
+                memoryCacheBytes = 4 * BYTES_PER_MB,
+                io = dispatcher,
+                diskCacheDir = { File(folder.root, "jellyfin_art") },
+                decodeAsset = { _, _, _ -> null },
+                decodeFile = { _, _, _ -> null },
+            )
+        val repository = JellyfinRepository(store, client, discovery, launcher, dispatcher, artworkLoader)
         assertNotNull(repository)
-        return TestEnv(repository, store)
+        return TestEnv(repository, store, artworkLoader)
     }
 
     private data class TestEnv(
         val repository: JellyfinRepository,
         val store: JellyfinStore,
+        val artworkLoader: RemoteArtworkLoader,
     )
 
     private fun jsonResponse(body: String): MockResponse =

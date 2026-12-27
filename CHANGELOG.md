@@ -11,6 +11,20 @@ release.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Movie libraries no longer get stuck loading after connecting.** Connecting
+  or switching Jellyfin, Plex, Emby, Kodi, local/USB/WebDAV, or Stremio now
+  runs the library fetch independently of the Connections screen, eliminates
+  startup races when activating a source, and refreshes cleanly on reconnect.
+- **More reliable media server and trivia server connections.** Fixed
+  reverse-proxy redirect handling, Jellyfin and Emby movie payload limits and
+  null metadata fields, Jellyfin API-key admin selection and expired Quick
+  Connect codes, Plex LAN fallback and library section refresh, Kodi and
+  WebDAV local DNS handling and WebDAV redirects, Stremio custom addon
+  catalog filtering, Trivia server typed-address checks, and concurrent
+  artwork loading.
+
 ## [1.2.0] - 2026-12-22
 
 Northern Reel now installs from Google Play on phones and tablets too,

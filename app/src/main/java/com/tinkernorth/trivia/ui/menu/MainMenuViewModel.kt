@@ -16,6 +16,7 @@ import com.tinkernorth.trivia.core.slideshow.SlideThemeChoice
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
 import com.tinkernorth.trivia.core.sources.SourceSummary
@@ -50,7 +51,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -146,9 +146,18 @@ class MainMenuViewModel internal constructor(
     init {
         mediaSourceHub?.let { hub ->
             viewModelScope.launch {
-                hub.activeSourceKind
-                    .drop(1)
-                    .collect { mutableFilter.value = MediaFilter.ALL }
+                combine(
+                    hub.activeSourceKind,
+                    hub.connectedRealSources,
+                    hub.moviesState,
+                ) { activeKind, connected, moviesState ->
+                    val hasActiveConnected = activeKind != null && connected.any { it.kind == activeKind }
+                    hasActiveConnected && moviesState is SourceMoviesState.Idle
+                }.collect { shouldLoad ->
+                    if (shouldLoad) {
+                        hub.ensureMoviesLoaded(hub.activeFilter.value)
+                    }
+                }
             }
         }
     }
@@ -186,7 +195,8 @@ class MainMenuViewModel internal constructor(
     val sourceMoviesState: StateFlow<SourceMoviesState> =
         mediaSourceHub?.moviesState ?: MutableStateFlow(SourceMoviesState.Idle)
 
-    val activeFilter: StateFlow<MediaFilter> = mutableFilter.asStateFlow()
+    val activeFilter: StateFlow<MediaFilter> =
+        mediaSourceHub?.activeFilter ?: mutableFilter.asStateFlow()
 
     val slideshowPrefs: StateFlow<SlideshowPreferences> =
         slideshowPreferences?.state ?: MutableStateFlow(SlideshowPreferences())
@@ -220,6 +230,13 @@ class MainMenuViewModel internal constructor(
             return needsLocalNetworkPermission(catalogUrl)
         }
 
+    /** True when the active movie source failed because Android 17+ local network permission is required. */
+    val activeSourceNeedsLocalNetworkPermission: Boolean
+        get() {
+            val failed = sourceMoviesState.value as? SourceMoviesState.Failed ?: return false
+            return failed.reason == SourceLoadFailureReason.LocalNetworkRequired
+        }
+
     fun onClockChanged() {
         clockChanged.value = nowMs()
     }
@@ -249,10 +266,11 @@ class MainMenuViewModel internal constructor(
     /** Skip this version on the update notice: that release is no longer offered. */
     fun skipUpdate() = updates.skipAvailableVersion()
 
-    /** Loads the trivia server catalogue once if it has not been requested yet. */
+    /** Loads the trivia server catalogue when idle or retries after a prior failure. */
     fun ensurePacksLoaded() {
         val source = catalogSource ?: return
-        if (source.state.value is CatalogState.Idle) {
+        val current = source.state.value
+        if (current is CatalogState.Idle || current is CatalogState.Failed) {
             source.refresh()
         }
     }
@@ -312,30 +330,24 @@ class MainMenuViewModel internal constructor(
         return hub.launchMovie(context = context, movie = movie, remoteAutoPlay = remoteAutoPlay)
     }
 
-    /** Selects [kind] as the active media source in [MediaSourceHub] and loads its movies. */
+    /** Selects [kind] as the active media source in [MediaSourceHub] and loads its movies on hub scope. */
     fun selectSource(kind: MediaSourceKind) {
         if (!kind.isRealSource) return
         val hub = mediaSourceHub ?: return
-        mutableFilter.value = MediaFilter.ALL
         hub.selectSource(kind)
-        viewModelScope.launch { hub.loadMovies(MediaFilter.ALL) }
+        hub.refreshMovies(MediaFilter.ALL)
     }
 
-    /** Loads movies from the active media source using [filter]. */
-    fun loadSourceMovies(filter: MediaFilter = mutableFilter.value) {
+    /** Loads movies from the active media source on hub scope using [filter]. */
+    fun loadSourceMovies(filter: MediaFilter = activeFilter.value) {
         val hub = mediaSourceHub ?: return
-        mutableFilter.value = filter
-        viewModelScope.launch { hub.loadMovies(filter) }
+        hub.refreshMovies(filter)
     }
 
     /** Ensures movies are populated whenever a connected real media source is active. */
     fun ensureMoviesLoaded() {
         val hub = mediaSourceHub ?: return
-        val activeKind = hub.activeSourceKind.value ?: return
-        val activeSummary = hub.sourceSummaries.value.firstOrNull { it.kind == activeKind }
-        if (activeSummary?.connected == true && hub.moviesState.value is SourceMoviesState.Idle) {
-            viewModelScope.launch { hub.loadMovies(mutableFilter.value) }
-        }
+        hub.ensureMoviesLoaded(hub.activeFilter.value)
     }
 
     private companion object {

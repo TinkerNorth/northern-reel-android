@@ -3,6 +3,11 @@
 
 package com.tinkernorth.trivia.core.jellyfin
 
+import com.tinkernorth.trivia.core.net.UriParts
+import com.tinkernorth.trivia.core.net.hostOf
+import com.tinkernorth.trivia.core.net.resolveReference
+import com.tinkernorth.trivia.core.net.splitUriReference
+import com.tinkernorth.trivia.core.net.toUriString
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
@@ -11,6 +16,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URI
+import java.net.URISyntaxException
 import java.net.URLEncoder
 
 /**
@@ -156,10 +162,14 @@ class JellyfinClient internal constructor(
             method = METHOD_GET,
             authHeader = header,
         ).flatMap { users ->
-            val activeUser =
-                users.firstOrNull { dto ->
+            val activeUsers =
+                users.filter { dto ->
                     !dto.id.isNullOrBlank() && dto.policy?.isDisabled != true
-                } ?: return@flatMap JellyfinResult.Error(JellyfinFailure.InvalidResponse)
+                }
+            val activeUser =
+                activeUsers.firstOrNull { it.policy?.isAdministrator == true }
+                    ?: activeUsers.firstOrNull()
+                    ?: return@flatMap JellyfinResult.Error(JellyfinFailure.InvalidResponse)
             val publicInfo = (getPublicServerInfo(base) as? JellyfinResult.Success)?.value
             val fallbackName = JellyfinUrlNormalizer.extractNormalizedHost(base) ?: DEFAULT_SERVER_NAME
             JellyfinResult.Success(
@@ -242,6 +252,14 @@ class JellyfinClient internal constructor(
             allowEmptyBody = true,
         ).flatMap { JellyfinResult.Success(Unit) }
     }
+
+    /** Formats the authenticated Jellyfin `Authorization` header for [config] using this client's app version. */
+    internal fun authorizationHeaderFor(config: JellyfinServerConfig): String =
+        buildAuthorizationHeader(
+            deviceId = config.deviceId,
+            appVersion = appVersion,
+            accessToken = config.accessToken,
+        )
 
     private fun buildServerConfig(
         base: String,
@@ -362,30 +380,147 @@ class JellyfinClient internal constructor(
         allowEmptyBody: Boolean = false,
         mapUnauthorizedAsQuickConnectDisabled: Boolean = false,
     ): JellyfinResult<String> {
+        var request =
+            RawRequest(
+                url = url,
+                method = method,
+                authHeader = authHeader,
+                requestBody = requestBody,
+                allowEmptyBody = allowEmptyBody,
+                mapUnauthorizedAsQuickConnectDisabled = mapUnauthorizedAsQuickConnectDisabled,
+            )
+        repeat(MAX_REDIRECTS + 1) { hop ->
+            when (val step = executeSingleRaw(request)) {
+                is RequestStep.Completed -> return step.result
+                is RequestStep.Redirect -> {
+                    val next =
+                        if (hop >= MAX_REDIRECTS) {
+                            JellyfinResult.Error(JellyfinFailure.Unreachable(ERROR_TOO_MANY_REDIRECTS))
+                        } else {
+                            resolveNextRedirect(request, step)
+                        }
+                    when (next) {
+                        is JellyfinResult.Success -> request = next.value
+                        is JellyfinResult.Error -> return next
+                    }
+                }
+            }
+        }
+        return JellyfinResult.Error(JellyfinFailure.Unreachable(ERROR_TOO_MANY_REDIRECTS))
+    }
+
+    private fun executeSingleRaw(request: RawRequest): RequestStep {
         var connection: HttpURLConnection? = null
         return try {
-            val targetUrl = URI(url).toURL()
+            val targetUrl = URI(request.url).toURL()
             val conn = (targetUrl.openConnection() as HttpURLConnection)
             connection = conn
-            prepareConnection(conn, method, authHeader, requestBody)
-            readResponse(conn, allowEmptyBody, mapUnauthorizedAsQuickConnectDisabled)
+            prepareConnection(conn, request.method, request.authHeader, request.requestBody)
+            readStep(conn, request.allowEmptyBody, request.mapUnauthorizedAsQuickConnectDisabled)
         } catch (_: SocketTimeoutException) {
-            JellyfinResult.Error(JellyfinFailure.Timeout)
+            RequestStep.Completed(JellyfinResult.Error(JellyfinFailure.Timeout))
+        } catch (_: URISyntaxException) {
+            RequestStep.Completed(JellyfinResult.Error(JellyfinFailure.InvalidUrl))
         } catch (e: SecurityException) {
             val failure =
-                if (JellyfinUrlNormalizer.requiresLocalNetworkPermission(url)) {
+                if (JellyfinUrlNormalizer.requiresLocalNetworkPermission(request.url)) {
                     JellyfinFailure.LocalNetworkRequired
                 } else {
                     JellyfinFailure.Unreachable(e.message ?: e::class.java.simpleName)
                 }
-            JellyfinResult.Error(failure)
+            RequestStep.Completed(JellyfinResult.Error(failure))
         } catch (e: IOException) {
-            JellyfinResult.Error(JellyfinFailure.Unreachable(e.message ?: e::class.java.simpleName))
+            RequestStep.Completed(JellyfinResult.Error(JellyfinFailure.Unreachable(e.message ?: e::class.java.simpleName)))
         } catch (e: IllegalArgumentException) {
-            JellyfinResult.Error(JellyfinFailure.Unreachable(e.message ?: e::class.java.simpleName))
+            RequestStep.Completed(JellyfinResult.Error(JellyfinFailure.Unreachable(e.message ?: e::class.java.simpleName)))
         } finally {
             connection?.disconnect()
         }
+    }
+
+    private fun resolveNextRedirect(
+        current: RawRequest,
+        step: RequestStep.Redirect,
+    ): JellyfinResult<RawRequest> {
+        val resolved =
+            resolveRedirectParts(current.url, step.location)
+                ?: return JellyfinResult.Error(JellyfinFailure.InvalidUrl)
+        val nextUrl = resolved.toUriString()
+        val preserveAuth = shouldPreserveAuth(current.url, nextUrl)
+        if (isSchemeDowngrade(current.url, nextUrl) || (!preserveAuth && current.requestBody != null)) {
+            return JellyfinResult.Error(JellyfinFailure.InvalidUrl)
+        }
+        val validationUrl = resolved.copy(query = null, fragment = null).toUriString()
+        if (validateTarget(validationUrl) == null) {
+            return failureForTarget(validationUrl)
+        }
+        val preserveMethod = step.status == HTTP_TEMPORARY_REDIRECT || step.status == HTTP_PERMANENT_REDIRECT
+        val nextMethod = if (preserveMethod) current.method else METHOD_GET
+        val nextBody = if (preserveMethod) current.requestBody else null
+        val nextAuth = if (preserveAuth) current.authHeader else null
+        return JellyfinResult.Success(
+            current.copy(
+                url = nextUrl,
+                method = nextMethod,
+                authHeader = nextAuth,
+                requestBody = nextBody,
+            ),
+        )
+    }
+
+    private fun resolveRedirectParts(
+        currentUrl: String,
+        location: String,
+    ): UriParts? {
+        if (location.any { it <= ' ' || it == '\u007F' }) return null
+        val resolved = resolveReference(splitUriReference(currentUrl), splitUriReference(location))
+        val scheme = resolved.scheme?.lowercase()
+        val validScheme = scheme == HTTP_SCHEME || scheme == HTTPS_SCHEME
+        return if (validScheme && !resolved.authority.isNullOrBlank()) resolved else null
+    }
+
+    private fun isSchemeDowngrade(
+        fromUrl: String,
+        toUrl: String,
+    ): Boolean =
+        fromUrl.startsWith(HTTPS_PREFIX, ignoreCase = true) &&
+            toUrl.startsWith(HTTP_PREFIX, ignoreCase = true)
+
+    private fun shouldPreserveAuth(
+        fromUrl: String,
+        toUrl: String,
+    ): Boolean {
+        val from = extractOrigin(fromUrl) ?: return false
+        val to = extractOrigin(toUrl) ?: return false
+        if (from.host != to.host) return false
+        val sameOrigin = from.scheme == to.scheme && from.port == to.port
+        val sameHostHttpsUpgrade = from.scheme == HTTP_SCHEME && to.scheme == HTTPS_SCHEME
+        return sameOrigin || sameHostHttpsUpgrade
+    }
+
+    private fun extractOrigin(url: String): UrlOrigin? {
+        val parts = splitUriReference(url)
+        val scheme = parts.scheme?.lowercase()
+        val authority = parts.authority
+        val host = authority?.let(::hostOf)?.lowercase()?.removeSuffix(".")
+        val port = if (scheme != null && authority != null) effectivePort(scheme, authority) else null
+        return if (scheme != null && host != null && port != null) {
+            UrlOrigin(scheme = scheme, host = host, port = port)
+        } else {
+            null
+        }
+    }
+
+    private fun effectivePort(
+        scheme: String,
+        authority: String,
+    ): Int? {
+        val hostAndPort = authority.substringAfterLast('@')
+        val afterHost = if (hostAndPort.startsWith('[')) hostAndPort.substringAfter(']') else hostAndPort
+        val defaultPort = if (scheme == HTTPS_SCHEME) DEFAULT_HTTPS_PORT else DEFAULT_EXPLICIT_HTTP_PORT
+        if (':' !in afterHost) return defaultPort
+        val rawPort = afterHost.substringAfter(':')
+        return if (rawPort.isEmpty()) defaultPort else rawPort.toIntOrNull()
     }
 
     private fun prepareConnection(
@@ -417,25 +552,36 @@ class JellyfinClient internal constructor(
         }
     }
 
-    private fun readResponse(
+    private fun readStep(
         connection: HttpURLConnection,
         allowEmptyBody: Boolean,
         mapUnauthorizedAsQuickConnectDisabled: Boolean,
-    ): JellyfinResult<String> {
+    ): RequestStep {
         val status = connection.responseCode
+        if (status in REDIRECT_STATUSES) {
+            val location = connection.getHeaderField(HEADER_LOCATION)?.trim()?.takeIf { it.isNotEmpty() }
+            drainQuietly(connection.errorStream)
+            return if (location != null) {
+                RequestStep.Redirect(status, location)
+            } else {
+                RequestStep.Completed(JellyfinResult.Error(mapHttpStatus(status, mapUnauthorizedAsQuickConnectDisabled)))
+            }
+        }
         if (status !in HTTP_OK_MIN..HTTP_OK_MAX) {
             drainQuietly(connection.errorStream)
-            return JellyfinResult.Error(mapHttpStatus(status, mapUnauthorizedAsQuickConnectDisabled))
+            return RequestStep.Completed(JellyfinResult.Error(mapHttpStatus(status, mapUnauthorizedAsQuickConnectDisabled)))
         }
         if (allowEmptyBody && status == HttpURLConnection.HTTP_NO_CONTENT) {
-            return JellyfinResult.Success("")
+            return RequestStep.Completed(JellyfinResult.Success(""))
         }
         val body = connection.inputStream.use { input -> readBodyCapped(input, MAX_RESPONSE_BYTES) }
-        return if (body == null) {
-            JellyfinResult.Error(JellyfinFailure.InvalidResponse)
-        } else {
-            JellyfinResult.Success(body)
-        }
+        val result =
+            if (body == null) {
+                JellyfinResult.Error(JellyfinFailure.InvalidResponse)
+            } else {
+                JellyfinResult.Success(body)
+            }
+        return RequestStep.Completed(result)
     }
 
     private fun mapHttpStatus(
@@ -518,9 +664,36 @@ class JellyfinClient internal constructor(
             is JellyfinResult.Error -> this
         }
 
+    private data class RawRequest(
+        val url: String,
+        val method: String,
+        val authHeader: String?,
+        val requestBody: String?,
+        val allowEmptyBody: Boolean,
+        val mapUnauthorizedAsQuickConnectDisabled: Boolean,
+    )
+
+    private data class UrlOrigin(
+        val scheme: String,
+        val host: String,
+        val port: Int,
+    )
+
+    private sealed interface RequestStep {
+        data class Completed(
+            val result: JellyfinResult<String>,
+        ) : RequestStep
+
+        data class Redirect(
+            val status: Int,
+            val location: String,
+        ) : RequestStep
+    }
+
     companion object {
         const val CLIENT_NAME = "Northern Reel"
         const val DEVICE_NAME = "Android TV"
+        const val HEADER_AUTHORIZATION = "Authorization"
         const val DEFAULT_MOVIES_LIMIT = 120
         const val MAX_MOVIES_LIMIT = 500
         internal const val DEFAULT_CONNECT_TIMEOUT_MS = 8_000
@@ -555,16 +728,33 @@ class JellyfinClient internal constructor(
         private const val METHOD_POST = "POST"
         private const val HEADER_ACCEPT = "Accept"
         private const val HEADER_CONTENT_TYPE = "Content-Type"
-        private const val HEADER_AUTHORIZATION = "Authorization"
         private const val HEADER_USER_AGENT = "User-Agent"
+        private const val HEADER_LOCATION = "Location"
         private const val CONTENT_TYPE_JSON = "application/json"
         private const val CONTENT_TYPE_JSON_UTF8 = "application/json; charset=utf-8"
+        private const val HTTP_SCHEME = "http"
+        private const val HTTPS_SCHEME = "https"
         private const val HTTP_PREFIX = "http://"
+        private const val HTTPS_PREFIX = "https://"
+        private const val DEFAULT_EXPLICIT_HTTP_PORT = 80
+        private const val DEFAULT_HTTPS_PORT = 443
         private const val HTTP_OK_MIN = 200
         private const val HTTP_OK_MAX = 299
+        private const val HTTP_TEMPORARY_REDIRECT = 307
+        private const val HTTP_PERMANENT_REDIRECT = 308
+        private val REDIRECT_STATUSES =
+            setOf(
+                HttpURLConnection.HTTP_MOVED_PERM,
+                HttpURLConnection.HTTP_MOVED_TEMP,
+                HttpURLConnection.HTTP_SEE_OTHER,
+                HTTP_TEMPORARY_REDIRECT,
+                HTTP_PERMANENT_REDIRECT,
+            )
+        private const val MAX_REDIRECTS = 3
+        private const val ERROR_TOO_MANY_REDIRECTS = "Too many redirects"
         private const val ACTIVE_SESSIONS_WINDOW_SECONDS = 180
         private const val MOVIE_FIELDS =
-            "Overview,Genres,MediaSources,MediaStreams,OfficialRating,CommunityRating,RunTimeTicks,ProductionYear"
+            "Overview,Genres,MediaStreams,OfficialRating,CommunityRating,RunTimeTicks,ProductionYear"
         private const val MAX_RESPONSE_BYTES = 8 * 1024 * 1024
         private const val COPY_BUFFER_BYTES = 16 * 1024
         private const val DRAIN_BUFFER_BYTES = 2048

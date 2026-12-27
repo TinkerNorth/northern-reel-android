@@ -15,6 +15,8 @@ import com.tinkernorth.trivia.core.net.BYTES_PER_MB
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
 import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
@@ -38,6 +40,7 @@ import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -232,7 +235,78 @@ class KodiRepositoryTest {
             assertEquals(KodiResult.Error(KodiFailure.InvalidUrl), repository.connect("ftp://bad-scheme"))
         }
 
+    @Test
+    fun `connectionSummary updates synchronously after connect and disconnect`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher, kodiInstalled = true)
+
+            assertFalse(env.repository.connectionSummary.value.connected)
+
+            enqueuePingAndInfo(name = "Kodi", major = 21, minor = 1)
+            val result = env.repository.connect(serverUrl = baseUrl, username = "kodi", password = "secret")
+            assertTrue(result is KodiResult.Success)
+            assertTrue(env.repository.connectionSummary.value.connected)
+            assertEquals("Kodi 21.1", env.repository.connectionSummary.value.serverName)
+
+            env.repository.disconnect()
+            assertFalse(env.repository.connectionSummary.value.connected)
+            assertNull(env.repository.connectionSummary.value.serverName)
+        }
+
+    @Test
+    fun `loadMovies wraps Unauthorized and LocalNetworkRequired failures in typed SourceLoadException`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher, kodiInstalled = true)
+            env.store.saveConnection(KodiServerConfig(serverUrl = baseUrl, serverName = "Kodi 21.1"))
+
+            server.enqueue(MockResponse.Builder().code(401).build())
+            val unauthorized = env.repository.loadMovies(MediaFilter.ALL)
+            assertTrue(unauthorized.isFailure)
+            val unauthorizedError = unauthorized.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.Unauthorized, unauthorizedError?.reason)
+
+            val gatedClient =
+                KodiClient(
+                    json = json,
+                    appVersion = "1.0.0",
+                    localNetworkAllowed = { false },
+                    connectTimeoutMs = 2_000,
+                    readTimeoutMs = 1_000,
+                )
+            val (gatedContext, _) = mapBackedPrefs()
+            val gatedStore = KodiStore(gatedContext, json)
+            gatedStore.saveConnection(KodiServerConfig(serverUrl = "http://192.168.1.50:8080", serverName = "Kodi LAN"))
+            val gatedRepo =
+                KodiRepository(
+                    store = gatedStore,
+                    client = gatedClient,
+                    launcher = env.launcher,
+                    artworkLoader = env.artworkLoader,
+                    appScope = backgroundScope,
+                    io = dispatcher,
+                )
+            val lanBlocked = gatedRepo.loadMovies(MediaFilter.ALL)
+            assertTrue(lanBlocked.isFailure)
+            val lanError = lanBlocked.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.LocalNetworkRequired, lanError?.reason)
+        }
+
     // ── KodiLauncher (local TV with retry + remote LAN HTPC) ─────────────────
+
+    @Test
+    fun `default local retry schedule spans at least 6000ms for cold Kodi startup`() {
+        val schedule = KodiLauncher.DEFAULT_LOCAL_RETRY_SCHEDULE_MS
+        assertTrue("Expected non-empty retry schedule", schedule.isNotEmpty())
+        assertEquals(0L, schedule.first())
+        assertEquals(schedule.sorted(), schedule)
+        val totalSpanMs = schedule.last() - schedule.first()
+        assertTrue(
+            "Expected local retry schedule to span at least 6000ms, was ${totalSpanMs}ms ($schedule)",
+            totalSpanMs >= MIN_LOCAL_RETRY_SPAN_MS,
+        )
+    }
 
     @Test
     fun `local launch brings kodi app to foreground and retries Player_Open at 0ms, 1_2s, and 2_5s`() =
@@ -534,4 +608,8 @@ class KodiRepositoryTest {
         val artworkLoader: RemoteArtworkLoader,
         val repository: KodiRepository,
     )
+
+    private companion object {
+        const val MIN_LOCAL_RETRY_SPAN_MS = 6_000L
+    }
 }

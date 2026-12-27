@@ -15,16 +15,18 @@ import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.di.IoDispatcher
 import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -51,14 +53,8 @@ class KodiRepository
 
         val connectionState: StateFlow<KodiConnectionState> = store.state
 
-        override val connectionSummary: StateFlow<SourceSummary> =
-            store.state
-                .map(::summaryFor)
-                .stateIn(
-                    scope = appScope,
-                    started = SharingStarted.Eagerly,
-                    initialValue = summaryFor(store.state.value),
-                )
+        private val mutableConnectionSummary = MutableStateFlow(summaryFor(store.state.value))
+        override val connectionSummary: StateFlow<SourceSummary> = mutableConnectionSummary.asStateFlow()
 
         private val artworkHeaderLock = Any()
         private var registeredArtworkPrefix: String? = null
@@ -66,6 +62,11 @@ class KodiRepository
         init {
             (store.state.value as? KodiConnectionState.Connected)?.let { connected ->
                 syncArtworkHeaders(previousUrl = null, config = connected.config)
+            }
+            appScope.launch {
+                store.state.collect { state ->
+                    mutableConnectionSummary.value = summaryFor(state)
+                }
             }
         }
 
@@ -113,6 +114,7 @@ class KodiRepository
                         )
                     val previousUrl = (store.state.value as? KodiConnectionState.Connected)?.config?.serverUrl
                     store.saveConnection(config)
+                    mutableConnectionSummary.value = summaryFor(store.state.value)
                     syncArtworkHeaders(previousUrl = previousUrl, config = config)
                     KodiResult.Success(config)
                 }
@@ -143,7 +145,7 @@ class KodiRepository
                 }
             return when (result) {
                 is KodiResult.Success -> Result.success(result.value)
-                is KodiResult.Error -> Result.failure(IllegalStateException(messageForFailure(result.failure)))
+                is KodiResult.Error -> Result.failure(exceptionForFailure(result.failure))
             }
         }
 
@@ -170,6 +172,7 @@ class KodiRepository
                 registeredArtworkPrefix = null
             }
             store.disconnect()
+            mutableConnectionSummary.value = summaryFor(store.state.value)
         }
 
         private fun syncArtworkHeaders(
@@ -218,6 +221,25 @@ private fun summaryFor(state: KodiConnectionState): SourceSummary =
                 subtitle = null,
                 serverName = null,
             )
+    }
+
+private fun exceptionForFailure(failure: KodiFailure): SourceLoadException =
+    SourceLoadException(
+        message = messageForFailure(failure),
+        reason = failureReasonFor(failure),
+    )
+
+private fun failureReasonFor(failure: KodiFailure): SourceLoadFailureReason =
+    when (failure) {
+        KodiFailure.LocalNetworkRequired -> SourceLoadFailureReason.LocalNetworkRequired
+        KodiFailure.Unauthorized -> SourceLoadFailureReason.Unauthorized
+        KodiFailure.InvalidUrl,
+        is KodiFailure.Unreachable,
+        is KodiFailure.Http,
+        is KodiFailure.RpcError,
+        KodiFailure.InvalidResponse,
+        KodiFailure.Timeout,
+        -> SourceLoadFailureReason.Other
     }
 
 private fun messageForFailure(failure: KodiFailure): String =

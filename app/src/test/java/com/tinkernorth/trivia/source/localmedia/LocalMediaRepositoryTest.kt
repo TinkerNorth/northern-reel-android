@@ -13,6 +13,8 @@ import com.tinkernorth.trivia.core.sources.LocalPlayerTarget
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
 import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
@@ -331,10 +333,185 @@ class LocalMediaRepositoryTest {
             )
         }
 
+    @Test
+    fun `connecting only WebDAV leaves device scan disabled, uses NAS label, and surfaces WebDAV errors`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val usbMovie =
+                ScannedDeviceVideo(
+                    movie =
+                        SourceMovie(
+                            id = "device:201",
+                            sourceKind = MediaSourceKind.LOCAL_MEDIA,
+                            name = "Local USB Film",
+                            year = 2022,
+                            runtimeTicks = SourceMovie.minutesToTicks(110),
+                            officialRating = null,
+                            communityRating = null,
+                            overview = null,
+                            genres = emptyList(),
+                            primaryImageUrl = "video-thumb://content://media/external/video/media/201",
+                            backdropImageUrl = null,
+                            videoBadge = "1080p",
+                            audioBadge = null,
+                            played = false,
+                            externalPlaybackUri = "content://media/external/video/media/201",
+                        ),
+                    dateAddedEpochMs = 1_710_000_000_000L,
+                )
+            val env = createEnv(dispatcher = dispatcher, deviceVideos = listOf(usbMovie))
+
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            val connectResult =
+                env.repository.connectWebDav(
+                    url = webDavFolderUrl,
+                    username = "nas",
+                    password = "secret",
+                    label = "Living Room NAS",
+                )
+            val connectedConfig = (connectResult as WebDavResult.Success).value
+            assertFalse(connectedConfig.deviceScanEnabled)
+            assertFalse(env.store.state.value.config.deviceScanEnabled)
+
+            val summary = env.repository.connectionSummary.value
+            assertTrue(summary.connected)
+            assertEquals("Living Room NAS", summary.serverName)
+            assertFalse(summary.serverName == "Local & NAS")
+
+            server.enqueue(mockResponse(500, "Server Error"))
+            val loadResult = env.repository.loadMovies(filter = MediaFilter.ALL)
+            assertTrue("Expected WebDAV error to surface, got $loadResult", loadResult.isFailure)
+        }
+
+    @Test
+    fun `launchMovie attaches WebDAV auth header across host case and explicit default port variations`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher = dispatcher)
+            val launchContext = mockk<Context>(relaxed = true)
+            val expectedAuth = WebDavBasicAuth.encodeHeaderOrNull("nas", "secret")
+
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            assertTrue(env.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+
+            val upperHostUri = "HTTP://LOCALHOST:${server.port}/nas/movies/Dune.Part.Two.2024.2160p.mkv"
+            val caseVariantMovie = sampleWebDavMovie(id = "webdav:case", playbackUri = upperHostUri)
+            val caseResult = env.repository.launchMovie(launchContext, caseVariantMovie, remoteAutoPlay = true)
+            assertEquals(
+                SourceLaunchResult.Launched(MediaSourceKind.LOCAL_MEDIA, LocalPlayerTarget.BUILT_IN.displayLabel),
+                caseResult,
+            )
+            assertEquals(expectedAuth, env.launchDelegate.lastBuiltInAuthHeader)
+
+            env.store.saveWebDav(
+                normalizedUrl = "http://nas.local/nas/movies",
+                username = "nas",
+                password = "secret",
+                label = "Living Room NAS",
+            )
+            val explicitHttpPortMovie =
+                sampleWebDavMovie(
+                    id = "webdav:http-port",
+                    playbackUri = "http://NAS.LOCAL:80/nas/movies/Alien.1979.mkv",
+                )
+            env.repository.launchMovie(launchContext, explicitHttpPortMovie, remoteAutoPlay = true)
+            assertEquals(expectedAuth, env.launchDelegate.lastBuiltInAuthHeader)
+
+            env.store.saveWebDav(
+                normalizedUrl = "http://nas.local:80/nas/movies",
+                username = "nas",
+                password = "secret",
+                label = "Living Room NAS",
+            )
+            val implicitHttpPortMovie =
+                sampleWebDavMovie(
+                    id = "webdav:http-implicit",
+                    playbackUri = "http://nas.local/nas/movies/Alien.1979.mkv",
+                )
+            env.repository.launchMovie(launchContext, implicitHttpPortMovie, remoteAutoPlay = true)
+            assertEquals(expectedAuth, env.launchDelegate.lastBuiltInAuthHeader)
+
+            env.store.saveWebDav(
+                normalizedUrl = "https://nas.example.com/nas/movies",
+                username = "nas",
+                password = "secret",
+                label = "Cloud NAS",
+            )
+            val explicitHttpsPortMovie =
+                sampleWebDavMovie(
+                    id = "webdav:https-port",
+                    playbackUri = "HTTPS://NAS.EXAMPLE.COM:443/nas/movies/Alien.1979.mkv",
+                )
+            env.repository.launchMovie(launchContext, explicitHttpsPortMovie, remoteAutoPlay = true)
+            assertEquals(expectedAuth, env.launchDelegate.lastBuiltInAuthHeader)
+
+            val wrongHostMovie =
+                sampleWebDavMovie(
+                    id = "webdav:other-host",
+                    playbackUri = "https://other.example.com:443/nas/movies/Alien.1979.mkv",
+                )
+            env.repository.launchMovie(launchContext, wrongHostMovie, remoteAutoPlay = true)
+            assertNull(env.launchDelegate.lastBuiltInAuthHeader)
+        }
+
+    @Test
+    fun `device-only library returns StoragePermissionRequired SourceLoadException when storage permission is denied`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher = dispatcher, hasStoragePermission = false)
+            env.repository.enableDeviceLibrary()
+
+            val result = env.repository.loadMovies(filter = MediaFilter.ALL)
+
+            assertTrue("Expected failure when storage permission is denied", result.isFailure)
+            val error = result.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.StoragePermissionRequired, error?.reason)
+        }
+
+    @Test
+    fun `loadMovies wraps WebDAV Unauthorized failure in typed SourceLoadException`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher = dispatcher)
+
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            assertTrue(env.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+
+            server.enqueue(mockResponse(401, "Unauthorized"))
+            val result = env.repository.loadMovies(filter = MediaFilter.ALL)
+
+            assertTrue("Expected failure on 401", result.isFailure)
+            val error = result.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.Unauthorized, error?.reason)
+        }
+
+    private fun sampleWebDavMovie(
+        id: String,
+        playbackUri: String,
+    ): SourceMovie =
+        SourceMovie(
+            id = id,
+            sourceKind = MediaSourceKind.LOCAL_MEDIA,
+            name = "Feature Film",
+            year = 2024,
+            runtimeTicks = null,
+            officialRating = null,
+            communityRating = null,
+            overview = null,
+            genres = emptyList(),
+            primaryImageUrl = null,
+            backdropImageUrl = null,
+            videoBadge = "4K",
+            audioBadge = null,
+            played = false,
+            externalPlaybackUri = playbackUri,
+        )
+
     private fun TestScope.createEnv(
         dispatcher: CoroutineDispatcher,
         deviceVideos: List<ScannedDeviceVideo> = emptyList(),
         installedPackages: Set<String> = emptySet(),
+        hasStoragePermission: Boolean = true,
     ): TestEnv {
         val (storeCtx, _) = mapBackedPrefs()
         val (prefsCtx, _) = mapBackedPrefs()
@@ -359,6 +536,8 @@ class LocalMediaRepositoryTest {
             )
         val scanner =
             object : DeviceVideoScannerGateway {
+                override fun hasStoragePermission(): Boolean = hasStoragePermission
+
                 override fun scanVideos(): List<ScannedDeviceVideo> = deviceVideos
             }
         val repository =

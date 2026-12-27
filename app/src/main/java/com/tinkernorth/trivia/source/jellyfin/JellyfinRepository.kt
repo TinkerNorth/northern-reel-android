@@ -13,13 +13,16 @@ import com.tinkernorth.trivia.core.jellyfin.JellyfinResult
 import com.tinkernorth.trivia.core.jellyfin.JellyfinServerConfig
 import com.tinkernorth.trivia.core.jellyfin.PublicServerInfo
 import com.tinkernorth.trivia.core.jellyfin.QuickConnectState
+import com.tinkernorth.trivia.core.sources.MediaSourceKind
+import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.di.IoDispatcher
+import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,102 +48,125 @@ sealed interface JellyfinMoviesState {
  * Demo mode, movie browsing, and playback hand-off to Jellyfin Android TV.
  */
 @Singleton
-class JellyfinRepository
+class JellyfinRepository internal constructor(
+    private val store: JellyfinStore,
+    private val client: JellyfinClient,
+    private val discovery: JellyfinDiscoveryGateway,
+    private val launcher: JellyfinLauncher,
+    private val io: CoroutineDispatcher,
+    private val artworkLoader: RemoteArtworkLoader? = null,
+) {
     @Inject
     constructor(
-        private val store: JellyfinStore,
-        private val client: JellyfinClient,
-        private val discovery: JellyfinDiscoveryGateway,
-        private val launcher: JellyfinLauncher,
-        @param:IoDispatcher private val io: CoroutineDispatcher,
-    ) {
-        val connectionState: StateFlow<JellyfinConnectionState> = store.state
+        store: JellyfinStore,
+        client: JellyfinClient,
+        discovery: JellyfinDiscoveryGateway,
+        launcher: JellyfinLauncher,
+        artworkLoader: RemoteArtworkLoader,
+        @IoDispatcher io: CoroutineDispatcher,
+    ) : this(store, client, discovery, launcher, io, artworkLoader)
 
-        private val mutableMovies = MutableStateFlow<JellyfinMoviesState>(JellyfinMoviesState.Idle)
-        val movies: StateFlow<JellyfinMoviesState> = mutableMovies.asStateFlow()
+    val connectionState: StateFlow<JellyfinConnectionState> = store.state
 
-        private val mutableDiscoveredServers = MutableStateFlow<List<DiscoveredJellyfinServer>>(emptyList())
-        val discoveredServers: StateFlow<List<DiscoveredJellyfinServer>> = mutableDiscoveredServers.asStateFlow()
+    private val mutableConnectionSummary = MutableStateFlow(summaryForJellyfin(store.state.value))
+    internal val connectionSummary: StateFlow<SourceSummary> = mutableConnectionSummary.asStateFlow()
 
-        private val mutableDiscovering = MutableStateFlow(false)
-        val discovering: StateFlow<Boolean> = mutableDiscovering.asStateFlow()
+    private val mutableMovies = MutableStateFlow<JellyfinMoviesState>(JellyfinMoviesState.Idle)
+    val movies: StateFlow<JellyfinMoviesState> = mutableMovies.asStateFlow()
 
-        private val loadGeneration = AtomicLong(0L)
+    private val mutableDiscoveredServers = MutableStateFlow<List<DiscoveredJellyfinServer>>(emptyList())
+    val discoveredServers: StateFlow<List<DiscoveredJellyfinServer>> = mutableDiscoveredServers.asStateFlow()
 
-        /** Broadcasts a UDP LAN discovery scan and updates [discoveredServers] and [discovering]. */
-        suspend fun discoverServers(timeoutMs: Long = DEFAULT_DISCOVERY_TIMEOUT_MS): List<DiscoveredJellyfinServer> {
-            mutableDiscovering.value = true
-            return try {
-                val found = discovery.discover(timeoutMs)
-                mutableDiscoveredServers.value = found
-                found
-            } finally {
-                mutableDiscovering.value = false
-            }
+    private val mutableDiscovering = MutableStateFlow(false)
+    val discovering: StateFlow<Boolean> = mutableDiscovering.asStateFlow()
+
+    private val moviesLock = Any()
+    private var loadGeneration = 0L
+    private val artworkHeaderLock = Any()
+    private var registeredArtworkPrefix: String? = null
+
+    init {
+        val initialConfig = (store.state.value as? JellyfinConnectionState.Connected)?.config
+        syncArtworkHeaders(initialConfig)
+    }
+
+    /** Broadcasts a UDP LAN discovery scan and updates [discoveredServers] and [discovering]. */
+    suspend fun discoverServers(timeoutMs: Long = DEFAULT_DISCOVERY_TIMEOUT_MS): List<DiscoveredJellyfinServer> {
+        mutableDiscovering.value = true
+        return try {
+            val found = discovery.discover(timeoutMs)
+            mutableDiscoveredServers.value = found
+            found
+        } finally {
+            mutableDiscovering.value = false
+        }
+    }
+
+    /** Probes `/System/Info/Public` on [url] to validate reachability and fetch the server name. */
+    suspend fun probeServer(url: String): JellyfinResult<PublicServerInfo> =
+        withContext(io) {
+            client.getPublicServerInfo(url)
         }
 
-        /** Probes `/System/Info/Public` on [url] to validate reachability and fetch the server name. */
-        suspend fun probeServer(url: String): JellyfinResult<PublicServerInfo> =
-            withContext(io) {
-                client.getPublicServerInfo(url)
-            }
-
-        /** Verifies Quick Connect is enabled on [serverUrl] and initiates a pairing code. */
-        suspend fun startQuickConnect(serverUrl: String): JellyfinResult<QuickConnectState> =
-            withContext(io) {
-                when (val enabled = client.isQuickConnectEnabled(serverUrl)) {
-                    is JellyfinResult.Error -> enabled
-                    is JellyfinResult.Success -> {
-                        if (!enabled.value) {
-                            JellyfinResult.Error(JellyfinFailure.QuickConnectDisabled)
-                        } else {
-                            client.initiateQuickConnect(serverUrl, store.deviceId())
-                        }
+    /** Verifies Quick Connect is enabled on [serverUrl] and initiates a pairing code. */
+    suspend fun startQuickConnect(serverUrl: String): JellyfinResult<QuickConnectState> =
+        withContext(io) {
+            when (val enabled = client.isQuickConnectEnabled(serverUrl)) {
+                is JellyfinResult.Error -> enabled
+                is JellyfinResult.Success -> {
+                    if (!enabled.value) {
+                        JellyfinResult.Error(JellyfinFailure.QuickConnectDisabled)
+                    } else {
+                        client.initiateQuickConnect(serverUrl, store.deviceId())
                     }
                 }
             }
+        }
 
-        /** Performs a single poll of the Quick Connect pairing session identified by [secret]. */
-        suspend fun pollQuickConnectOnce(
-            serverUrl: String,
-            secret: String,
-        ): JellyfinResult<QuickConnectState> =
-            withContext(io) {
-                client.pollQuickConnect(serverUrl, secret, store.deviceId())
-            }
+    /** Performs a single poll of the Quick Connect pairing session identified by [secret]. */
+    suspend fun pollQuickConnectOnce(
+        serverUrl: String,
+        secret: String,
+    ): JellyfinResult<QuickConnectState> =
+        withContext(io) {
+            client.pollQuickConnect(serverUrl, secret, store.deviceId())
+        }
 
-        /** Completes an approved Quick Connect login and persists the resulting connection. */
-        suspend fun completeQuickConnect(
-            serverUrl: String,
-            secret: String,
-        ): JellyfinResult<JellyfinServerConfig> =
-            withContext(io) {
-                client.authenticateWithQuickConnect(serverUrl, secret, store.deviceId())
-            }.also(::persistOnSuccess)
+    /** Completes an approved Quick Connect login and persists the resulting connection. */
+    suspend fun completeQuickConnect(
+        serverUrl: String,
+        secret: String,
+    ): JellyfinResult<JellyfinServerConfig> =
+        withContext(io) {
+            client.authenticateWithQuickConnect(serverUrl, secret, store.deviceId())
+        }.also(::persistOnSuccess)
 
-        /** Authenticates with username and password and persists the resulting connection. */
-        suspend fun loginWithPassword(
-            serverUrl: String,
-            user: String,
-            pass: String,
-        ): JellyfinResult<JellyfinServerConfig> =
-            withContext(io) {
-                client.authenticateByName(serverUrl, user, pass, store.deviceId())
-            }.also(::persistOnSuccess)
+    /** Authenticates with username and password and persists the resulting connection. */
+    suspend fun loginWithPassword(
+        serverUrl: String,
+        user: String,
+        pass: String,
+    ): JellyfinResult<JellyfinServerConfig> =
+        withContext(io) {
+            client.authenticateByName(serverUrl, user, pass, store.deviceId())
+        }.also(::persistOnSuccess)
 
-        /** Authenticates with a Jellyfin API key and persists the resulting connection. */
-        suspend fun loginWithApiKey(
-            serverUrl: String,
-            apiKey: String,
-        ): JellyfinResult<JellyfinServerConfig> =
-            withContext(io) {
-                client.authenticateWithApiKey(serverUrl, apiKey, store.deviceId())
-            }.also(::persistOnSuccess)
+    /** Authenticates with a Jellyfin API key and persists the resulting connection. */
+    suspend fun loginWithApiKey(
+        serverUrl: String,
+        apiKey: String,
+    ): JellyfinResult<JellyfinServerConfig> =
+        withContext(io) {
+            client.authenticateWithApiKey(serverUrl, apiKey, store.deviceId())
+        }.also(::persistOnSuccess)
 
-        /** Activates Demo mode and immediately populates [movies] with the bundled CC0 demo library. */
-        fun useDemoLibrary() {
-            loadGeneration.incrementAndGet()
-            store.enableDemoMode()
+    /** Activates Demo mode and immediately populates [movies] with the bundled CC0 demo library. */
+    fun useDemoLibrary() {
+        syncArtworkHeaders(null)
+        store.enableDemoMode()
+        mutableConnectionSummary.value = summaryForJellyfin(JellyfinConnectionState.DemoMode)
+        synchronized(moviesLock) {
+            loadGeneration++
             mutableMovies.value =
                 JellyfinMoviesState.Ready(
                     movies = DemoMoviesCatalog.movies(),
@@ -148,78 +174,161 @@ class JellyfinRepository
                     query = null,
                 )
         }
+    }
 
-        /** Clears any stored credentials or Demo mode and resets [movies] to [JellyfinMoviesState.Idle]. */
-        fun disconnect() {
-            loadGeneration.incrementAndGet()
-            store.disconnect()
+    /** Clears any stored credentials or Demo mode and resets [movies] to [JellyfinMoviesState.Idle]. */
+    fun disconnect() {
+        syncArtworkHeaders(null)
+        store.disconnect()
+        mutableConnectionSummary.value = summaryForJellyfin(JellyfinConnectionState.Disconnected)
+        synchronized(moviesLock) {
+            loadGeneration++
             mutableMovies.value = JellyfinMoviesState.Idle
         }
+    }
 
-        /** Loads movies for the active connection mode using [filter] and optional [searchQuery]. */
-        suspend fun loadMovies(
-            filter: JellyfinMovieFilter = JellyfinMovieFilter.ALL,
-            searchQuery: String? = null,
-        ): JellyfinMoviesState {
-            val cleanQuery = searchQuery?.trim()?.takeIf { it.isNotEmpty() }
-            val generation = loadGeneration.incrementAndGet()
-            return when (val current = store.state.value) {
-                JellyfinConnectionState.Disconnected -> {
-                    JellyfinMoviesState.Idle.also { mutableMovies.value = it }
-                }
-                JellyfinConnectionState.DemoMode -> {
-                    JellyfinMoviesState
-                        .Ready(
-                            movies = DemoMoviesCatalog.movies(filter = filter, searchTerm = cleanQuery),
-                            filter = filter,
-                            query = cleanQuery,
-                        ).also { mutableMovies.value = it }
-                }
-                is JellyfinConnectionState.Connected -> {
-                    loadRemoteMovies(current.config, filter, cleanQuery, generation)
-                }
+    /** Synchronizes the derived [connectionSummary] and artwork headers from an external [JellyfinStore] state update. */
+    internal fun syncSummary(state: JellyfinConnectionState) {
+        mutableConnectionSummary.value = summaryForJellyfin(state)
+        val config = (state as? JellyfinConnectionState.Connected)?.config
+        syncArtworkHeaders(config)
+    }
+
+    /** Loads movies for the active connection mode using [filter] and optional [searchQuery]. */
+    suspend fun loadMovies(
+        filter: JellyfinMovieFilter = JellyfinMovieFilter.ALL,
+        searchQuery: String? = null,
+    ): JellyfinMoviesState {
+        val cleanQuery = searchQuery?.trim()?.takeIf { it.isNotEmpty() }
+        val generation = synchronized(moviesLock) { ++loadGeneration }
+        return when (val current = store.state.value) {
+            JellyfinConnectionState.Disconnected ->
+                publishIfCurrent(generation, JellyfinMoviesState.Idle)
+            JellyfinConnectionState.DemoMode ->
+                publishIfCurrent(
+                    generation,
+                    JellyfinMoviesState.Ready(
+                        movies = DemoMoviesCatalog.movies(filter = filter, searchTerm = cleanQuery),
+                        filter = filter,
+                        query = cleanQuery,
+                    ),
+                )
+            is JellyfinConnectionState.Connected ->
+                loadRemoteMovies(current.config, filter, cleanQuery, generation)
+        }
+    }
+
+    /** Launches playback of [movie] using the current connection configuration when connected. */
+    fun launchMovie(
+        context: Context,
+        movie: JellyfinMovie,
+        remoteAutoPlay: Boolean = true,
+    ): JellyfinLaunchResult {
+        val config = (store.state.value as? JellyfinConnectionState.Connected)?.config
+        return launcher.launchMovie(
+            context = context,
+            movie = movie,
+            config = config,
+            remoteAutoPlay = remoteAutoPlay,
+        )
+    }
+
+    private suspend fun loadRemoteMovies(
+        config: JellyfinServerConfig,
+        filter: JellyfinMovieFilter,
+        query: String?,
+        generation: Long,
+    ): JellyfinMoviesState {
+        synchronized(moviesLock) {
+            if (loadGeneration == generation) {
+                mutableMovies.value = JellyfinMoviesState.Loading
             }
         }
-
-        /** Launches playback of [movie] using the current connection configuration when connected. */
-        fun launchMovie(
-            context: Context,
-            movie: JellyfinMovie,
-            remoteAutoPlay: Boolean = true,
-        ): JellyfinLaunchResult {
-            val config = (store.state.value as? JellyfinConnectionState.Connected)?.config
-            return launcher.launchMovie(
-                context = context,
-                movie = movie,
-                config = config,
-                remoteAutoPlay = remoteAutoPlay,
-            )
-        }
-
-        private suspend fun loadRemoteMovies(
-            config: JellyfinServerConfig,
-            filter: JellyfinMovieFilter,
-            query: String?,
-            generation: Long,
-        ): JellyfinMoviesState {
-            mutableMovies.value = JellyfinMoviesState.Loading
-            val result = withContext(io) { client.fetchMovies(config, filter = filter, searchTerm = query) }
-            val nextState =
-                when (result) {
-                    is JellyfinResult.Success -> JellyfinMoviesState.Ready(result.value, filter, query)
-                    is JellyfinResult.Error -> JellyfinMoviesState.Failed(result.failure)
+        val result =
+            try {
+                withContext(io) { client.fetchMovies(config, filter = filter, searchTerm = query) }
+            } catch (cancelled: CancellationException) {
+                synchronized(moviesLock) {
+                    if (loadGeneration == generation && mutableMovies.value == JellyfinMoviesState.Loading) {
+                        mutableMovies.value = JellyfinMoviesState.Idle
+                    }
                 }
-            if (loadGeneration.get() == generation) {
+                throw cancelled
+            }
+        val nextState =
+            when (result) {
+                is JellyfinResult.Success -> JellyfinMoviesState.Ready(result.value, filter, query)
+                is JellyfinResult.Error -> JellyfinMoviesState.Failed(result.failure)
+            }
+        return publishIfCurrent(generation, nextState)
+    }
+
+    private fun publishIfCurrent(
+        generation: Long,
+        nextState: JellyfinMoviesState,
+    ): JellyfinMoviesState {
+        synchronized(moviesLock) {
+            if (loadGeneration == generation) {
                 mutableMovies.value = nextState
             }
-            return nextState
         }
+        return nextState
+    }
 
-        private fun persistOnSuccess(result: JellyfinResult<JellyfinServerConfig>) {
-            if (result is JellyfinResult.Success) {
-                loadGeneration.incrementAndGet()
-                store.saveConnection(result.value)
+    private fun persistOnSuccess(result: JellyfinResult<JellyfinServerConfig>) {
+        if (result is JellyfinResult.Success) {
+            store.saveConnection(result.value)
+            mutableConnectionSummary.value = summaryForJellyfin(JellyfinConnectionState.Connected(result.value))
+            syncArtworkHeaders(result.value)
+            synchronized(moviesLock) {
+                loadGeneration++
                 mutableMovies.value = JellyfinMoviesState.Idle
             }
         }
+    }
+
+    private fun syncArtworkHeaders(config: JellyfinServerConfig?) {
+        val loader = artworkLoader ?: return
+        synchronized(artworkHeaderLock) {
+            val previous = registeredArtworkPrefix
+            val nextPrefix = config?.serverUrl?.trim()?.takeIf { it.isNotEmpty() }
+            if (previous != null && previous != nextPrefix) {
+                loader.clearUrlHeaders(previous)
+            }
+            if (nextPrefix != null && config.accessToken.isNotBlank()) {
+                loader.registerUrlHeaders(
+                    urlPrefix = nextPrefix,
+                    headers = mapOf(JellyfinClient.HEADER_AUTHORIZATION to client.authorizationHeaderFor(config)),
+                )
+                registeredArtworkPrefix = nextPrefix
+            } else {
+                if (previous != null) {
+                    loader.clearUrlHeaders(previous)
+                }
+                registeredArtworkPrefix = null
+            }
+        }
+    }
+}
+
+internal fun summaryForJellyfin(state: JellyfinConnectionState): SourceSummary =
+    when (state) {
+        is JellyfinConnectionState.Connected ->
+            SourceSummary(
+                kind = MediaSourceKind.JELLYFIN,
+                connected = true,
+                active = false,
+                subtitle = state.config.userName.takeIf { it.isNotBlank() } ?: state.config.serverUrl,
+                serverName = state.config.serverName,
+            )
+        JellyfinConnectionState.Disconnected,
+        JellyfinConnectionState.DemoMode,
+        ->
+            SourceSummary(
+                kind = MediaSourceKind.JELLYFIN,
+                connected = false,
+                active = false,
+                subtitle = null,
+                serverName = null,
+            )
     }

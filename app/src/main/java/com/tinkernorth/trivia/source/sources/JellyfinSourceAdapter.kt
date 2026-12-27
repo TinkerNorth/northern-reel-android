@@ -9,6 +9,8 @@ import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.core.sources.toJellyfinFilter
@@ -19,10 +21,8 @@ import com.tinkernorth.trivia.source.jellyfin.JellyfinLaunchResult
 import com.tinkernorth.trivia.source.jellyfin.JellyfinMoviesState
 import com.tinkernorth.trivia.source.jellyfin.JellyfinRepository
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -39,14 +39,13 @@ class JellyfinSourceAdapter
     ) : MediaSourceProvider {
         override val kind: MediaSourceKind = MediaSourceKind.JELLYFIN
 
-        override val connectionSummary: StateFlow<SourceSummary> =
-            repository.connectionState
-                .map(::summaryFor)
-                .stateIn(
-                    scope = appScope,
-                    started = SharingStarted.Eagerly,
-                    initialValue = summaryFor(repository.connectionState.value),
-                )
+        override val connectionSummary: StateFlow<SourceSummary> = repository.connectionSummary
+
+        init {
+            appScope.launch {
+                repository.connectionState.collect(repository::syncSummary)
+            }
+        }
 
         override suspend fun loadMovies(
             filter: MediaFilter,
@@ -66,7 +65,7 @@ class JellyfinSourceAdapter
                         },
                     )
                 is JellyfinMoviesState.Failed ->
-                    Result.failure(IllegalStateException(messageForFailure(state.failure)))
+                    Result.failure(exceptionForFailure(state.failure))
                 JellyfinMoviesState.Idle,
                 JellyfinMoviesState.Loading,
                 -> Result.failure(IllegalStateException(ERROR_NOT_CONNECTED))
@@ -102,27 +101,16 @@ class JellyfinSourceAdapter
         }
     }
 
-private fun summaryFor(state: JellyfinConnectionState): SourceSummary =
-    when (state) {
-        is JellyfinConnectionState.Connected ->
-            SourceSummary(
-                kind = MediaSourceKind.JELLYFIN,
-                connected = true,
-                active = false,
-                subtitle = state.config.userName.takeIf { it.isNotBlank() } ?: state.config.serverUrl,
-                serverName = state.config.serverName,
-            )
-        JellyfinConnectionState.Disconnected,
-        JellyfinConnectionState.DemoMode,
-        ->
-            SourceSummary(
-                kind = MediaSourceKind.JELLYFIN,
-                connected = false,
-                active = false,
-                subtitle = null,
-                serverName = null,
-            )
-    }
+private fun exceptionForFailure(failure: JellyfinFailure): Throwable {
+    val message = messageForFailure(failure)
+    val reason =
+        when (failure) {
+            JellyfinFailure.LocalNetworkRequired -> SourceLoadFailureReason.LocalNetworkRequired
+            JellyfinFailure.Unauthorized -> SourceLoadFailureReason.Unauthorized
+            else -> SourceLoadFailureReason.Other
+        }
+    return SourceLoadException(message, reason)
+}
 
 private fun messageForFailure(failure: JellyfinFailure): String =
     when (failure) {

@@ -175,7 +175,8 @@ class PlexLauncher internal constructor(
         @SuppressLint("QueryPermissionsNeeded")
         override fun tryLaunchPackage(context: Context): LaunchPackageOutcome {
             val intent =
-                context.packageManager.getLaunchIntentForPackage(PlexDeepLinks.PLEX_ANDROID_PACKAGE)
+                context.packageManager.getLeanbackLaunchIntentForPackage(PlexDeepLinks.PLEX_ANDROID_PACKAGE)
+                    ?: context.packageManager.getLaunchIntentForPackage(PlexDeepLinks.PLEX_ANDROID_PACKAGE)
                     ?: return LaunchPackageOutcome.NotInstalled
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return runCatching { context.startActivity(intent) }.fold(

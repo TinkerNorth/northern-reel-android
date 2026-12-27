@@ -167,6 +167,47 @@ class StremioClientTest {
         }
     }
 
+    @Test
+    fun `url normalizer maps stremio scheme on local and loopback hosts to http while keeping public hosts on https`() {
+        val lanAddon =
+            (
+                StremioUrlNormalizer.normalize(
+                    "stremio://192.168.1.50:7000/manifest.json",
+                    localNetworkAllowed = true,
+                ) as StremioResult.Success
+            ).value
+        assertEquals("http://192.168.1.50:7000/manifest.json", lanAddon.manifestUrl)
+        assertEquals("http://192.168.1.50:7000", lanAddon.addonBaseUrl)
+
+        assertEquals(
+            StremioResult.Error(StremioFailure.LocalNetworkRequired),
+            StremioUrlNormalizer.normalize(
+                "stremio://192.168.1.50:7000/manifest.json",
+                localNetworkAllowed = false,
+            ),
+        )
+
+        val loopbackAddon =
+            (
+                StremioUrlNormalizer.normalize(
+                    "stremio://127.0.0.1:7000/manifest.json",
+                    localNetworkAllowed = false,
+                ) as StremioResult.Success
+            ).value
+        assertEquals("http://127.0.0.1:7000/manifest.json", loopbackAddon.manifestUrl)
+        assertEquals("http://127.0.0.1:7000", loopbackAddon.addonBaseUrl)
+
+        val publicAddon =
+            (
+                StremioUrlNormalizer.normalize(
+                    "stremio://addon.example.com/manifest.json",
+                    localNetworkAllowed = false,
+                ) as StremioResult.Success
+            ).value
+        assertEquals("https://addon.example.com/manifest.json", publicAddon.manifestUrl)
+        assertEquals("https://addon.example.com", publicAddon.addonBaseUrl)
+    }
+
     // ── StremioDeepLinks ─────────────────────────────────────────────────────
 
     @Test
@@ -307,6 +348,131 @@ class StremioClientTest {
             StremioResult.Error(StremioFailure.LocalNetworkRequired),
             gatedClient.fetchManifest("http://192.168.1.90:7000/manifest.json"),
         )
+    }
+
+    @Test
+    fun `fetchManifest skips movie catalogs with required extras and returns NoMovieCatalogs when none are browseable`() {
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": "com.example.searchfirst",
+                  "name": "Search First Addon",
+                  "catalogs": [
+                    {
+                      "type": "movie",
+                      "id": "search-extra",
+                      "name": "Search",
+                      "extra": [{"name": "search", "isRequired": true}]
+                    },
+                    {
+                      "type": "movie",
+                      "id": "search-legacy",
+                      "name": "Legacy Search",
+                      "extraRequired": ["search"]
+                    },
+                    {
+                      "type": "movie",
+                      "id": "popular",
+                      "name": "Popular Movies",
+                      "extra": [{"name": "search", "isRequired": false}, {"name": "skip"}]
+                    },
+                    {
+                      "type": "movie",
+                      "id": "featured",
+                      "name": "Featured",
+                      "extraRequired": []
+                    }
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val browseable = (client.fetchManifest(manifestUrl) as StremioResult.Success).value
+        assertEquals(listOf("popular", "featured"), browseable.movieCatalogIds)
+
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": "com.example.searchonly",
+                  "name": "Search Only Addon",
+                  "catalogs": [
+                    {
+                      "type": "movie",
+                      "id": "search-only-v2",
+                      "extra": [{"name": "search", "isRequired": true}]
+                    },
+                    {
+                      "type": "movie",
+                      "id": "search-only-legacy",
+                      "extraRequired": ["search"]
+                    }
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        assertEquals(StremioResult.Error(StremioFailure.NoMovieCatalogs), client.fetchManifest(manifestUrl))
+    }
+
+    @Test
+    fun `fetchManifest records post-redirect baseUrl and manifestUrl across path and host redirects`() {
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .code(301)
+                .addHeader("Location", "/v3/manifest.json")
+                .build(),
+        )
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "id": "com.example.movedpath",
+                  "name": "Moved Path Addon",
+                  "catalogs": [{"type": "movie", "id": "top"}]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val pathRedirected = (client.fetchManifest(manifestUrl) as StremioResult.Success).value
+        assertEquals("$baseUrl/v3", pathRedirected.baseUrl)
+        assertEquals("$baseUrl/v3/manifest.json", pathRedirected.manifestUrl)
+
+        val targetServer = MockWebServer()
+        targetServer.start()
+        try {
+            val targetBaseUrl = targetServer.url("/addon").toString().trimEnd('/')
+            val targetManifestUrl = "$targetBaseUrl/manifest.json"
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .code(301)
+                    .addHeader("Location", targetManifestUrl)
+                    .build(),
+            )
+            targetServer.enqueue(
+                jsonResponse(
+                    """
+                    {
+                      "id": "com.example.movedhost",
+                      "name": "Moved Host Addon",
+                      "catalogs": [{"type": "movie", "id": "featured"}]
+                    }
+                    """.trimIndent(),
+                ),
+            )
+
+            val hostRedirected = (client.fetchManifest(manifestUrl) as StremioResult.Success).value
+            assertEquals(targetBaseUrl, hostRedirected.baseUrl)
+            assertEquals(targetManifestUrl, hostRedirected.manifestUrl)
+        } finally {
+            targetServer.close()
+        }
     }
 
     // ── fetchMovies: DTO mapping, runtime, year, metahub artwork ─────────────

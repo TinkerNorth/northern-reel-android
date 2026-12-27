@@ -238,6 +238,20 @@ sealed interface SourceLaunchResult {
     ) : SourceLaunchResult
 }
 
+/** Typed reason for a movie library load failure so UI can offer targeted recovery. */
+enum class SourceLoadFailureReason {
+    LocalNetworkRequired,
+    StoragePermissionRequired,
+    Unauthorized,
+    Other,
+}
+
+/** Failure exception carrying a typed [reason] across [MediaSourceProvider.loadMovies] boundaries. */
+class SourceLoadException(
+    message: String,
+    val reason: SourceLoadFailureReason = SourceLoadFailureReason.Other,
+) : IllegalStateException(message)
+
 /** Observable movie library loading state published by the unified media source hub. */
 sealed interface SourceMoviesState {
     data object Idle : SourceMoviesState
@@ -254,6 +268,7 @@ sealed interface SourceMoviesState {
     data class Failed(
         val sourceKind: MediaSourceKind,
         val message: String,
+        val reason: SourceLoadFailureReason = SourceLoadFailureReason.Other,
     ) : SourceMoviesState
 }
 

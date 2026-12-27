@@ -101,6 +101,11 @@ class JellyfinUrlNormalizerTest {
         assertTrue(JellyfinUrlNormalizer.requiresLocalNetworkPermission("http://192.168.1.50:8096"))
         assertTrue(JellyfinUrlNormalizer.requiresLocalNetworkPermission("http://[fd00::1]:8096"))
         assertTrue(JellyfinUrlNormalizer.requiresLocalNetworkPermission("https://media.local"))
+        assertTrue(JellyfinUrlNormalizer.requiresLocalNetworkPermission("http://jellyfin.lan:8096"))
+        assertTrue(JellyfinUrlNormalizer.requiresLocalNetworkPermission("https://jellyfin.home.arpa"))
+        assertTrue(JellyfinUrlNormalizer.requiresLocalNetworkPermission("http://jellyfin.home:8096"))
+        assertTrue(JellyfinUrlNormalizer.requiresLocalNetworkPermission("https://jellyfin.internal"))
+        assertTrue(JellyfinUrlNormalizer.requiresLocalNetworkPermission("http://nas:8096"))
 
         assertFalse(JellyfinUrlNormalizer.requiresLocalNetworkPermission("http://127.0.0.1:8096"))
         assertFalse(JellyfinUrlNormalizer.requiresLocalNetworkPermission("http://localhost:8096"))

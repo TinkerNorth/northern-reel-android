@@ -82,6 +82,7 @@ import com.tinkernorth.trivia.ui.theme.CinemaTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.net.HttpURLConnection
 
 private data class SelectedJellyfinServer(
     val url: String,
@@ -529,7 +530,11 @@ private fun QuickConnectTab(
                             qcState = QuickConnectUiState.Ready(current)
                         }
                         is JellyfinResult.Error -> {
-                            if (polled.failure is JellyfinFailure.Unauthorized) {
+                            val terminal =
+                                polled.failure is JellyfinFailure.Unauthorized ||
+                                    polled.failure == JellyfinFailure.Http(HttpURLConnection.HTTP_NOT_FOUND) ||
+                                    polled.failure == JellyfinFailure.Http(HttpURLConnection.HTTP_GONE)
+                            if (terminal) {
                                 qcState = QuickConnectUiState.Failed(jellyfinFailureMessageRes(polled.failure))
                                 return@LaunchedEffect
                             }

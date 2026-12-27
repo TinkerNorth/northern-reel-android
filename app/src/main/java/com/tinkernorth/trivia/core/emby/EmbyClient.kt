@@ -3,6 +3,11 @@
 
 package com.tinkernorth.trivia.core.emby
 
+import com.tinkernorth.trivia.core.net.UriParts
+import com.tinkernorth.trivia.core.net.hostOf
+import com.tinkernorth.trivia.core.net.resolveReference
+import com.tinkernorth.trivia.core.net.splitUriReference
+import com.tinkernorth.trivia.core.net.toUriString
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import kotlinx.serialization.SerializationException
@@ -13,6 +18,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URI
+import java.net.URISyntaxException
 import java.net.URLEncoder
 
 /**
@@ -36,15 +42,12 @@ class EmbyClient internal constructor(
      */
     fun getPublicServerInfo(serverUrl: String): EmbyResult<EmbyPublicServerInfo> {
         val base = validateTarget(serverUrl) ?: return failureForTarget(serverUrl)
-        val primaryUrl = "${apiBaseOf(base)}/System/Info/Public"
-        val primaryResult = executeJson<EmbyPublicServerInfoDto>(url = primaryUrl, method = METHOD_GET)
         val dtoResult =
-            if (primaryResult == EmbyResult.Error(EmbyFailure.Http(HttpURLConnection.HTTP_NOT_FOUND))) {
-                val fallbackBase = rootBaseWithoutEmbySuffix(base)
-                executeJson<EmbyPublicServerInfoDto>(url = "$fallbackBase/System/Info/Public", method = METHOD_GET)
-            } else {
-                primaryResult
-            }
+            executeJsonWithFallback<EmbyPublicServerInfoDto>(
+                base = base,
+                pathAndQuery = "/System/Info/Public",
+                method = METHOD_GET,
+            ).result
         return dtoResult.flatMap { dto ->
             val id = dto.id.trimmedOrNull()
             if (id == null) {
@@ -62,7 +65,7 @@ class EmbyClient internal constructor(
         }
     }
 
-    /** Signs in with username and password via `POST /emby/Users/AuthenticateByName`. */
+    /** Signs in with username and password via `POST /emby/Users/AuthenticateByName`, falling back to root on 404. */
     fun authenticateByName(
         serverUrl: String,
         username: String,
@@ -74,17 +77,19 @@ class EmbyClient internal constructor(
         if (cleanUser.isEmpty()) return EmbyResult.Error(EmbyFailure.Unauthorized)
         val authHeader = buildAuthorizationHeader(deviceId = deviceId, appVersion = appVersion)
         val payload = json.encodeToString(EmbyPasswordAuthRequestDto(username = cleanUser, password = password))
-        return executeJson<EmbyAuthResultDto>(
-            url = "${apiBaseOf(base)}/Users/AuthenticateByName",
+        return executeJsonWithFallback<EmbyAuthResultDto>(
+            base = base,
+            pathAndQuery = "/Users/AuthenticateByName",
             method = METHOD_POST,
             authHeader = authHeader,
             requestBody = payload,
-        ).flatMap { dto -> buildServerConfig(base, deviceId, dto) }
+        ).result.flatMap { dto -> buildServerConfig(base, deviceId, dto) }
     }
 
     /**
-     * Signs in using an Emby API key via `GET /emby/Users` with `X-Emby-Token`, choosing the first
-     * active administrator (or first active user) and pairing with `/emby/System/Info/Public`.
+     * Signs in using an Emby API key via `GET /emby/Users` with `X-Emby-Token` (falling back to
+     * root on 404), choosing the first active administrator (or first active user) and pairing
+     * with `/emby/System/Info/Public`.
      */
     fun authenticateWithApiKey(
         serverUrl: String,
@@ -95,12 +100,13 @@ class EmbyClient internal constructor(
         val cleanKey = apiKey.trim()
         if (cleanKey.isEmpty()) return EmbyResult.Error(EmbyFailure.Unauthorized)
         val authHeader = buildAuthorizationHeader(deviceId = deviceId, appVersion = appVersion)
-        return executeJson<List<EmbyUserDto>>(
-            url = "${apiBaseOf(base)}/Users",
+        return executeJsonWithFallback<List<EmbyUserDto>>(
+            base = base,
+            pathAndQuery = "/Users",
             method = METHOD_GET,
             authHeader = authHeader,
             accessToken = cleanKey,
-        ).flatMap { users ->
+        ).result.flatMap { users ->
             val activeUsers = users.filter { dto -> !dto.id.isNullOrBlank() && dto.policy?.isDisabled != true }
             val chosen =
                 activeUsers.firstOrNull { it.policy?.isAdministrator == true }
@@ -130,20 +136,22 @@ class EmbyClient internal constructor(
         limit: Int = DEFAULT_MOVIES_LIMIT,
     ): EmbyResult<List<SourceMovie>> {
         val base = validateTarget(config.serverUrl) ?: return failureForTarget(config.serverUrl)
-        val apiBase = apiBaseOf(base)
         val safeLimit = limit.coerceIn(1, MAX_MOVIES_LIMIT)
         val query = buildMoviesQuery(filter = filter, searchQuery = searchQuery, limit = safeLimit)
         val authHeader = buildAuthorizationHeader(deviceId = config.deviceId, appVersion = appVersion)
-        return executeJson<EmbyItemsResponseDto>(
-            url = "$apiBase/Users/${urlEncode(config.userId)}/Items?$query",
-            method = METHOD_GET,
-            authHeader = authHeader,
-            accessToken = config.accessToken,
-        ).flatMap { response ->
+        val outcome =
+            executeJsonWithFallback<EmbyItemsResponseDto>(
+                base = base,
+                pathAndQuery = "/Users/${urlEncode(config.userId)}/Items?$query",
+                method = METHOD_GET,
+                authHeader = authHeader,
+                accessToken = config.accessToken,
+            )
+        return outcome.result.flatMap { response ->
             val movies =
                 response.items.mapNotNull { item ->
                     item.toSourceMovie(
-                        apiBaseUrl = apiBase,
+                        apiBaseUrl = outcome.apiBase,
                         serverId = config.serverId,
                         encodeParam = ::urlEncode,
                     )
@@ -156,12 +164,13 @@ class EmbyClient internal constructor(
     fun fetchActiveSessions(config: EmbyServerConfig): EmbyResult<List<EmbySession>> {
         val base = validateTarget(config.serverUrl) ?: return failureForTarget(config.serverUrl)
         val authHeader = buildAuthorizationHeader(deviceId = config.deviceId, appVersion = appVersion)
-        return executeJson<List<EmbySessionDto>>(
-            url = "${apiBaseOf(base)}/Sessions?ActiveWithinSeconds=$ACTIVE_SESSIONS_WINDOW_SECONDS",
+        return executeJsonWithFallback<List<EmbySessionDto>>(
+            base = base,
+            pathAndQuery = "/Sessions?ActiveWithinSeconds=$ACTIVE_SESSIONS_WINDOW_SECONDS",
             method = METHOD_GET,
             authHeader = authHeader,
             accessToken = config.accessToken,
-        ).flatMap { sessions ->
+        ).result.flatMap { sessions ->
             EmbyResult.Success(sessions.mapNotNull { it.toDomainSession() })
         }
     }
@@ -174,11 +183,12 @@ class EmbyClient internal constructor(
     ): EmbyResult<Unit> {
         val base = validateTarget(config.serverUrl) ?: return failureForTarget(config.serverUrl)
         val authHeader = buildAuthorizationHeader(deviceId = config.deviceId, appVersion = appVersion)
-        val url =
-            "${apiBaseOf(base)}/Sessions/${urlEncode(sessionId)}/Playing" +
+        val pathAndQuery =
+            "/Sessions/${urlEncode(sessionId)}/Playing" +
                 "?ItemIds=${urlEncode(itemId)}&PlayCommand=PlayNow&StartPositionTicks=0"
-        return executeRaw(
-            url = url,
+        return executeRawWithFallback(
+            base = base,
+            pathAndQuery = pathAndQuery,
             method = METHOD_POST,
             authHeader = authHeader,
             accessToken = config.accessToken,
@@ -261,6 +271,71 @@ class EmbyClient internal constructor(
         return params.joinToString("&")
     }
 
+    private inline fun <reified T> executeJsonWithFallback(
+        base: String,
+        pathAndQuery: String,
+        method: String,
+        authHeader: String? = null,
+        accessToken: String? = null,
+        requestBody: String? = null,
+    ): FallbackOutcome<T> {
+        val primaryBase = apiBaseOf(base)
+        val primary =
+            executeJson<T>(
+                url = "$primaryBase$pathAndQuery",
+                method = method,
+                authHeader = authHeader,
+                accessToken = accessToken,
+                requestBody = requestBody,
+            )
+        if (primary != EmbyResult.Error(EmbyFailure.Http(HttpURLConnection.HTTP_NOT_FOUND))) {
+            return FallbackOutcome(primaryBase, primary)
+        }
+        val fallbackBase = rootBaseWithoutEmbySuffix(base)
+        val fallback =
+            executeJson<T>(
+                url = "$fallbackBase$pathAndQuery",
+                method = method,
+                authHeader = authHeader,
+                accessToken = accessToken,
+                requestBody = requestBody,
+            )
+        return FallbackOutcome(fallbackBase, fallback)
+    }
+
+    private fun executeRawWithFallback(
+        base: String,
+        pathAndQuery: String,
+        method: String,
+        authHeader: String? = null,
+        accessToken: String? = null,
+        requestBody: String? = null,
+        allowEmptyBody: Boolean = false,
+    ): EmbyResult<String> {
+        val primaryBase = apiBaseOf(base)
+        val primary =
+            executeRaw(
+                url = "$primaryBase$pathAndQuery",
+                method = method,
+                authHeader = authHeader,
+                accessToken = accessToken,
+                requestBody = requestBody,
+                allowEmptyBody = allowEmptyBody,
+            )
+        if (primary != EmbyResult.Error(EmbyFailure.Http(HttpURLConnection.HTTP_NOT_FOUND))) {
+            return primary
+        }
+        val fallbackBase = rootBaseWithoutEmbySuffix(base)
+        return executeRaw(
+            url = "$fallbackBase$pathAndQuery",
+            method = method,
+            authHeader = authHeader,
+            accessToken = accessToken,
+            requestBody = requestBody,
+            allowEmptyBody = allowEmptyBody,
+        )
+    }
+
     private inline fun <reified T> executeJson(
         url: String,
         method: String,
@@ -292,30 +367,147 @@ class EmbyClient internal constructor(
         requestBody: String? = null,
         allowEmptyBody: Boolean = false,
     ): EmbyResult<String> {
+        var request =
+            RawRequest(
+                url = url,
+                method = method,
+                authHeader = authHeader,
+                accessToken = accessToken,
+                requestBody = requestBody,
+                allowEmptyBody = allowEmptyBody,
+            )
+        repeat(MAX_REDIRECTS + 1) { hop ->
+            when (val step = executeSingleRaw(request)) {
+                is RequestStep.Completed -> return step.result
+                is RequestStep.Redirect -> {
+                    val next =
+                        if (hop >= MAX_REDIRECTS) {
+                            EmbyResult.Error(EmbyFailure.Unreachable(ERROR_TOO_MANY_REDIRECTS))
+                        } else {
+                            resolveNextRedirect(request, step)
+                        }
+                    when (next) {
+                        is EmbyResult.Success -> request = next.value
+                        is EmbyResult.Error -> return next
+                    }
+                }
+            }
+        }
+        return EmbyResult.Error(EmbyFailure.Unreachable(ERROR_TOO_MANY_REDIRECTS))
+    }
+
+    private fun executeSingleRaw(request: RawRequest): RequestStep {
         var connection: HttpURLConnection? = null
         return try {
-            val targetUrl = URI(url).toURL()
+            val targetUrl = URI(request.url).toURL()
             val conn = (targetUrl.openConnection() as HttpURLConnection)
             connection = conn
-            prepareConnection(conn, method, authHeader, accessToken, requestBody)
-            readResponse(conn, allowEmptyBody)
+            prepareConnection(conn, request.method, request.authHeader, request.accessToken, request.requestBody)
+            readStep(conn, request.allowEmptyBody)
         } catch (_: SocketTimeoutException) {
-            EmbyResult.Error(EmbyFailure.Timeout)
+            RequestStep.Completed(EmbyResult.Error(EmbyFailure.Timeout))
+        } catch (_: URISyntaxException) {
+            RequestStep.Completed(EmbyResult.Error(EmbyFailure.InvalidUrl))
         } catch (e: SecurityException) {
             val failure =
-                if (EmbyUrlNormalizer.requiresLocalNetworkPermission(url)) {
+                if (EmbyUrlNormalizer.requiresLocalNetworkPermission(request.url)) {
                     EmbyFailure.LocalNetworkRequired
                 } else {
                     EmbyFailure.Unreachable(e.message ?: e::class.java.simpleName)
                 }
-            EmbyResult.Error(failure)
+            RequestStep.Completed(EmbyResult.Error(failure))
         } catch (e: IOException) {
-            EmbyResult.Error(EmbyFailure.Unreachable(e.message ?: e::class.java.simpleName))
+            RequestStep.Completed(EmbyResult.Error(EmbyFailure.Unreachable(e.message ?: e::class.java.simpleName)))
         } catch (e: IllegalArgumentException) {
-            EmbyResult.Error(EmbyFailure.Unreachable(e.message ?: e::class.java.simpleName))
+            RequestStep.Completed(EmbyResult.Error(EmbyFailure.Unreachable(e.message ?: e::class.java.simpleName)))
         } finally {
             connection?.disconnect()
         }
+    }
+
+    private fun resolveNextRedirect(
+        current: RawRequest,
+        step: RequestStep.Redirect,
+    ): EmbyResult<RawRequest> {
+        val resolved =
+            resolveRedirectParts(current.url, step.location)
+                ?: return EmbyResult.Error(EmbyFailure.InvalidUrl)
+        val nextUrl = resolved.toUriString()
+        val preserveAuth = shouldPreserveAuth(current.url, nextUrl)
+        if (isSchemeDowngrade(current.url, nextUrl) || (!preserveAuth && current.requestBody != null)) {
+            return EmbyResult.Error(EmbyFailure.InvalidUrl)
+        }
+        val validationUrl = resolved.copy(query = null, fragment = null).toUriString()
+        if (validateTarget(validationUrl) == null) {
+            return failureForTarget(validationUrl)
+        }
+        val preserveMethod = step.status == HTTP_TEMPORARY_REDIRECT || step.status == HTTP_PERMANENT_REDIRECT
+        val nextMethod = if (preserveMethod) current.method else METHOD_GET
+        val nextBody = if (preserveMethod) current.requestBody else null
+        return EmbyResult.Success(
+            current.copy(
+                url = nextUrl,
+                method = nextMethod,
+                authHeader = if (preserveAuth) current.authHeader else null,
+                accessToken = if (preserveAuth) current.accessToken else null,
+                requestBody = nextBody,
+            ),
+        )
+    }
+
+    private fun resolveRedirectParts(
+        currentUrl: String,
+        location: String,
+    ): UriParts? {
+        if (location.any { it <= ' ' || it == '\u007F' }) return null
+        val resolved = resolveReference(splitUriReference(currentUrl), splitUriReference(location))
+        val scheme = resolved.scheme?.lowercase()
+        val validScheme = scheme == HTTP_SCHEME || scheme == HTTPS_SCHEME
+        return if (validScheme && !resolved.authority.isNullOrBlank()) resolved else null
+    }
+
+    private fun isSchemeDowngrade(
+        fromUrl: String,
+        toUrl: String,
+    ): Boolean =
+        fromUrl.startsWith(HTTPS_PREFIX, ignoreCase = true) &&
+            toUrl.startsWith(HTTP_PREFIX, ignoreCase = true)
+
+    private fun shouldPreserveAuth(
+        fromUrl: String,
+        toUrl: String,
+    ): Boolean {
+        val from = extractOrigin(fromUrl) ?: return false
+        val to = extractOrigin(toUrl) ?: return false
+        if (from.host != to.host) return false
+        val sameOrigin = from.scheme == to.scheme && from.port == to.port
+        val sameHostHttpsUpgrade = from.scheme == HTTP_SCHEME && to.scheme == HTTPS_SCHEME
+        return sameOrigin || sameHostHttpsUpgrade
+    }
+
+    private fun extractOrigin(url: String): UrlOrigin? {
+        val parts = splitUriReference(url)
+        val scheme = parts.scheme?.lowercase()
+        val authority = parts.authority
+        val host = authority?.let(::hostOf)?.lowercase()?.removeSuffix(".")
+        val port = if (scheme != null && authority != null) effectivePort(scheme, authority) else null
+        return if (scheme != null && host != null && port != null) {
+            UrlOrigin(scheme = scheme, host = host, port = port)
+        } else {
+            null
+        }
+    }
+
+    private fun effectivePort(
+        scheme: String,
+        authority: String,
+    ): Int? {
+        val hostAndPort = authority.substringAfterLast('@')
+        val afterHost = if (hostAndPort.startsWith('[')) hostAndPort.substringAfter(']') else hostAndPort
+        val defaultPort = if (scheme == HTTPS_SCHEME) DEFAULT_HTTPS_PORT else DEFAULT_EXPLICIT_HTTP_PORT
+        if (':' !in afterHost) return defaultPort
+        val rawPort = afterHost.substringAfter(':')
+        return if (rawPort.isEmpty()) defaultPort else rawPort.toIntOrNull()
     }
 
     private fun prepareConnection(
@@ -352,24 +544,35 @@ class EmbyClient internal constructor(
         }
     }
 
-    private fun readResponse(
+    private fun readStep(
         connection: HttpURLConnection,
         allowEmptyBody: Boolean,
-    ): EmbyResult<String> {
+    ): RequestStep {
         val status = connection.responseCode
+        if (status in REDIRECT_STATUSES) {
+            val location = connection.getHeaderField(HEADER_LOCATION)?.trim()?.takeIf { it.isNotEmpty() }
+            drainQuietly(connection.errorStream)
+            return if (location != null) {
+                RequestStep.Redirect(status, location)
+            } else {
+                RequestStep.Completed(EmbyResult.Error(mapHttpStatus(status)))
+            }
+        }
         if (status !in HTTP_OK_MIN..HTTP_OK_MAX) {
             drainQuietly(connection.errorStream)
-            return EmbyResult.Error(mapHttpStatus(status))
+            return RequestStep.Completed(EmbyResult.Error(mapHttpStatus(status)))
         }
         if (allowEmptyBody && status == HttpURLConnection.HTTP_NO_CONTENT) {
-            return EmbyResult.Success("")
+            return RequestStep.Completed(EmbyResult.Success(""))
         }
         val body = connection.inputStream.use { input -> readBodyCapped(input, MAX_RESPONSE_BYTES) }
-        return if (body == null) {
-            EmbyResult.Error(EmbyFailure.InvalidResponse)
-        } else {
-            EmbyResult.Success(body)
-        }
+        val result =
+            if (body == null) {
+                EmbyResult.Error(EmbyFailure.InvalidResponse)
+            } else {
+                EmbyResult.Success(body)
+            }
+        return RequestStep.Completed(result)
     }
 
     private fun mapHttpStatus(status: Int): EmbyFailure =
@@ -459,6 +662,37 @@ class EmbyClient internal constructor(
             is EmbyResult.Error -> this
         }
 
+    private data class FallbackOutcome<T>(
+        val apiBase: String,
+        val result: EmbyResult<T>,
+    )
+
+    private data class RawRequest(
+        val url: String,
+        val method: String,
+        val authHeader: String?,
+        val accessToken: String?,
+        val requestBody: String?,
+        val allowEmptyBody: Boolean,
+    )
+
+    private data class UrlOrigin(
+        val scheme: String,
+        val host: String,
+        val port: Int,
+    )
+
+    private sealed interface RequestStep {
+        data class Completed(
+            val result: EmbyResult<String>,
+        ) : RequestStep
+
+        data class Redirect(
+            val status: Int,
+            val location: String,
+        ) : RequestStep
+    }
+
     companion object {
         const val CLIENT_NAME = "Northern Reel"
         const val DEVICE_NAME = "Android TV"
@@ -496,15 +730,33 @@ class EmbyClient internal constructor(
         private const val HEADER_ACCEPT = "Accept"
         private const val HEADER_CONTENT_TYPE = "Content-Type"
         private const val HEADER_USER_AGENT = "User-Agent"
+        private const val HEADER_LOCATION = "Location"
         private const val CONTENT_TYPE_JSON = "application/json"
         private const val CONTENT_TYPE_JSON_UTF8 = "application/json; charset=utf-8"
+        private const val HTTP_SCHEME = "http"
+        private const val HTTPS_SCHEME = "https"
         private const val HTTP_PREFIX = "http://"
+        private const val HTTPS_PREFIX = "https://"
+        private const val DEFAULT_EXPLICIT_HTTP_PORT = 80
+        private const val DEFAULT_HTTPS_PORT = 443
         private const val HTTP_OK_MIN = 200
         private const val HTTP_OK_MAX = 299
+        private const val HTTP_TEMPORARY_REDIRECT = 307
+        private const val HTTP_PERMANENT_REDIRECT = 308
+        private val REDIRECT_STATUSES =
+            setOf(
+                HttpURLConnection.HTTP_MOVED_PERM,
+                HttpURLConnection.HTTP_MOVED_TEMP,
+                HttpURLConnection.HTTP_SEE_OTHER,
+                HTTP_TEMPORARY_REDIRECT,
+                HTTP_PERMANENT_REDIRECT,
+            )
+        private const val MAX_REDIRECTS = 3
+        private const val ERROR_TOO_MANY_REDIRECTS = "Too many redirects"
         private const val ACTIVE_SESSIONS_WINDOW_SECONDS = 180
         private const val MOVIE_FIELDS =
             "Overview,Genres,OfficialRating,CommunityRating,RunTimeTicks,ProductionYear," +
-                "MediaStreams,MediaSources,UserData,ProviderIds"
+                "MediaStreams,UserData,ProviderIds"
         private const val MAX_RESPONSE_BYTES = 8 * 1024 * 1024
         private const val COPY_BUFFER_BYTES = 16 * 1024
         private const val DRAIN_BUFFER_BYTES = 2048

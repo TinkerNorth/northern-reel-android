@@ -27,15 +27,16 @@ fun rememberRemoteArtwork(
     maxWidth: Int = DEFAULT_ARTWORK_WIDTH,
     maxHeight: Int = DEFAULT_ARTWORK_HEIGHT,
     keepPreviousWhileLoading: Boolean = false,
+    retryKey: Any = Unit,
 ): ImageBitmap? {
     val normalized = url?.trim()?.takeIf { it.isNotEmpty() }
     val peeked =
-        remember(loader, normalized, maxWidth, maxHeight) {
+        remember(loader, normalized, maxWidth, maxHeight, retryKey) {
             normalized?.let { loader.peek(it, maxWidth, maxHeight)?.asImageBitmap() }
         }
     var loaded by remember(loader) { mutableStateOf<Pair<String?, ImageBitmap?>>(normalized to peeked) }
 
-    LaunchedEffect(loader, normalized, maxWidth, maxHeight) {
+    LaunchedEffect(loader, normalized, maxWidth, maxHeight, retryKey) {
         if (normalized == null) {
             loaded = null to null
             return@LaunchedEffect

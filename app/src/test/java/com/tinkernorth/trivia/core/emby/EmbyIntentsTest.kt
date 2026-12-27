@@ -39,7 +39,13 @@ class EmbyIntentsTest {
 
         assertTrue(EmbyUrlNormalizer.requiresLocalNetworkPermission("http://192.168.1.50:8096"))
         assertTrue(EmbyUrlNormalizer.requiresLocalNetworkPermission("https://emby.local"))
+        assertTrue(EmbyUrlNormalizer.requiresLocalNetworkPermission("http://emby.lan:8096"))
+        assertTrue(EmbyUrlNormalizer.requiresLocalNetworkPermission("https://emby.home.arpa"))
+        assertTrue(EmbyUrlNormalizer.requiresLocalNetworkPermission("http://emby.home:8096"))
+        assertTrue(EmbyUrlNormalizer.requiresLocalNetworkPermission("https://emby.internal"))
+        assertTrue(EmbyUrlNormalizer.requiresLocalNetworkPermission("http://nas:8096"))
         assertFalse(EmbyUrlNormalizer.requiresLocalNetworkPermission("http://127.0.0.1:8096"))
+        assertFalse(EmbyUrlNormalizer.requiresLocalNetworkPermission("http://localhost:8096"))
         assertFalse(EmbyUrlNormalizer.requiresLocalNetworkPermission("https://emby.example.com"))
     }
 

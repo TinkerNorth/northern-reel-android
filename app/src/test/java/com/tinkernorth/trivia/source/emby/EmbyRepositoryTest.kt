@@ -12,6 +12,8 @@ import com.tinkernorth.trivia.core.net.BYTES_PER_MB
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
 import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
@@ -276,6 +278,36 @@ class EmbyRepositoryTest {
                 emptyMap<String, String>(),
                 env.artworkLoader.headersForUrl("$baseUrl/emby/Items/mov-1/Images/Backdrop/0"),
             )
+        }
+
+    @Test
+    fun `connectionSummary updates synchronously after loginWithPassword and disconnect`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher)
+            assertFalse(env.repository.connectionSummary.value.connected)
+
+            server.enqueue(
+                jsonResponse(
+                    """{"User":{"Id":"u-sync","Name":"Alex"},"AccessToken":"tok-sync","ServerId":"srv-sync"}""",
+                ),
+            )
+            server.enqueue(jsonResponse("""{"Id":"srv-sync","ServerName":"Sync Emby","Version":"4.8.10"}"""))
+
+            val login = env.repository.loginWithPassword(baseUrl, "Alex", "secret")
+            assertTrue(login is EmbyResult.Success)
+            assertTrue(env.repository.connectionSummary.value.connected)
+            assertEquals("Sync Emby", env.repository.connectionSummary.value.serverName)
+            assertEquals("Alex", env.repository.connectionSummary.value.subtitle)
+
+            server.enqueue(MockResponse.Builder().code(401).build())
+            val unauthorized = env.repository.loadMovies(MediaFilter.ALL)
+            val failure = unauthorized.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.Unauthorized, failure?.reason)
+
+            env.repository.disconnect()
+            assertFalse(env.repository.connectionSummary.value.connected)
+            assertNull(env.repository.connectionSummary.value.serverName)
         }
 
     // ── Launch & Local-Device PlayNow Polling ────────────────────────────────
