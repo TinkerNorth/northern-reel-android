@@ -168,9 +168,10 @@ fun FeaturedMovieInfo.toPreShowMovieSpec(): PreShowMovieSpec {
 
 /**
  * Full-screen calm pre-show transition:
- * - Beat 1 (`PhonesBumper`, ~4.0s): flat `colors.background` canvas with a quiet phone-off tile,
- *   "Silence your phones" copy, chime + natural TV speech, and a thin linear progress bar.
- * - Beat 2 (`FeaturePresentation`, ~5.0s): clean 2-column up-next title card over 4K fanart with
+ * - Beat 1 (`PhonesBumper`, 30s): flat `colors.background` canvas with a quiet phone-off tile,
+ *   complete cinema courtesy message, chime + natural TV speech, thin linear progress bar, and
+ *   remaining-seconds countdown.
+ * - Beat 2 (`FeaturePresentation`, 15s): clean 2-column up-next title card over 4K fanart with
  *   2:3 poster, calm linear countdown bar, and target player status (or preview note).
  * - Beat 3 (`Launching`, 350ms): skipped completely in preview mode; otherwise a crisp fade to
  *   `colors.background` before invoking [onComplete].
@@ -188,6 +189,7 @@ fun PreShowTransitionScreen(
     val context = LocalContext.current
     val reduceMotion = remember(context) { context.animationsDisabled() }
     val isPinned = config.pinnedDebugAct != null
+    val audioSink = remember(audioPlayer) { MovieNightAudioSink(audioPlayer) }
 
     var act by remember(config.pinnedDebugAct) {
         mutableStateOf(config.pinnedDebugAct ?: TransitionAct.PhonesBumper)
@@ -196,7 +198,16 @@ fun PreShowTransitionScreen(
 
     val phonesProgress = remember { Animatable(if (isPinned) PINNED_PHONES_PROGRESS else 0f) }
     val countdownProgress = remember { Animatable(if (isPinned) PINNED_COUNTDOWN_PROGRESS else 1f) }
-    var countdownSeconds by remember { mutableIntStateOf(COUNTDOWN_TOTAL_SECONDS) }
+    var phonesRemainingSeconds by remember {
+        mutableIntStateOf(
+            if (isPinned) {
+                PreShowTimeline.remainingSeconds(1f - PINNED_PHONES_PROGRESS, PreShowTimeline.PHONES_TOTAL_SECONDS)
+            } else {
+                PreShowTimeline.PHONES_TOTAL_SECONDS
+            },
+        )
+    }
+    var countdownSeconds by remember { mutableIntStateOf(PreShowTimeline.FEATURE_TOTAL_SECONDS) }
     val primaryActionFocus = remember { FocusRequester() }
 
     var backdropBitmap by remember(config.movie.backdropUrl) {
@@ -246,12 +257,13 @@ fun PreShowTransitionScreen(
             PreShowActContext(
                 act = act,
                 config = config,
-                audioPlayer = audioPlayer,
+                audio = audioSink,
                 phonesSpoken = phonesSpoken,
                 featureSpoken = featureSpoken,
                 reduceMotion = reduceMotion,
                 phonesProgress = phonesProgress,
                 countdownProgress = countdownProgress,
+                onPhonesSeconds = { phonesRemainingSeconds = it },
                 onCountdownSeconds = { countdownSeconds = it },
                 onAdvanceAct = { next -> act = next },
                 onComplete = deliverComplete,
@@ -279,6 +291,7 @@ fun PreShowTransitionScreen(
                 TransitionAct.PhonesBumper ->
                     PhonesBumperStage(
                         progress = phonesProgress.value,
+                        remainingSeconds = phonesRemainingSeconds,
                         reduceMotion = reduceMotion || isPinned,
                     )
                 TransitionAct.FeaturePresentation ->
@@ -357,15 +370,39 @@ private data class FeatureStageState(
     val playerLabel: String?,
 )
 
-private data class PreShowActContext(
+/** Minimal audio cue interface used by [PreShowTimeline] for deterministic unit testing. */
+internal interface PreShowAudioSink {
+    fun playPhonesChime()
+
+    fun playFeatureFanfare()
+
+    fun speak(text: String)
+
+    fun stopAll()
+}
+
+private class MovieNightAudioSink(
+    private val player: MovieNightAudioPlayer,
+) : PreShowAudioSink {
+    override fun playPhonesChime() = player.playPhonesChime()
+
+    override fun playFeatureFanfare() = player.playFeatureFanfare()
+
+    override fun speak(text: String) = player.speak(text)
+
+    override fun stopAll() = player.stopAll()
+}
+
+internal data class PreShowActContext(
     val act: TransitionAct,
     val config: PreShowTransitionConfig,
-    val audioPlayer: MovieNightAudioPlayer,
+    val audio: PreShowAudioSink,
     val phonesSpoken: String,
     val featureSpoken: String,
     val reduceMotion: Boolean,
     val phonesProgress: Animatable<Float, AnimationVector1D>,
     val countdownProgress: Animatable<Float, AnimationVector1D>,
+    val onPhonesSeconds: (Int) -> Unit,
     val onCountdownSeconds: (Int) -> Unit,
     val onAdvanceAct: (TransitionAct) -> Unit,
     val onComplete: () -> Unit,
@@ -374,6 +411,7 @@ private data class PreShowActContext(
 @Composable
 private fun PhonesBumperStage(
     progress: Float,
+    remainingSeconds: Int,
     reduceMotion: Boolean,
 ) {
     val colors = CinemaTheme.colors
@@ -405,7 +443,7 @@ private fun PhonesBumperStage(
                     .padding(horizontal = CinemaTheme.space.safeHorizontal)
                     .padding(bottom = CONTROLS_CLEARANCE),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(CinemaTheme.space.lg),
+            verticalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
         ) {
             Box(
                 modifier =
@@ -445,14 +483,23 @@ private fun PhonesBumperStage(
                 modifier = Modifier.widthIn(max = PHONES_BODY_MAX_WIDTH),
             )
 
-            CalmProgressBar(
-                fraction = progress,
-                height = PHONES_PROGRESS_HEIGHT,
-                modifier =
-                    Modifier
-                        .padding(top = CinemaTheme.space.sm)
-                        .width(PHONES_PROGRESS_WIDTH),
-            )
+            Column(
+                modifier = Modifier.padding(top = CinemaTheme.space.sm),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(CinemaTheme.space.sm),
+            ) {
+                CalmProgressBar(
+                    fraction = progress,
+                    height = PHONES_PROGRESS_HEIGHT,
+                    modifier = Modifier.width(PHONES_PROGRESS_WIDTH),
+                )
+                Text(
+                    text = stringResource(R.string.preshow_phones_next_in, remainingSeconds),
+                    style = CinemaTheme.type.mono,
+                    color = colors.muted,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -660,7 +707,29 @@ private fun PreShowControlBar(
     }
 }
 
-private object PreShowTimeline {
+internal object PreShowTimeline {
+    const val PHONES_TOTAL_SECONDS = 30
+    const val FEATURE_TOTAL_SECONDS = 15
+    const val PHONES_ACT_DURATION_MS = PHONES_TOTAL_SECONDS * MILLIS_PER_SECOND
+    const val FEATURE_ACT_DURATION_MS = FEATURE_TOTAL_SECONDS * MILLIS_PER_SECOND
+
+    fun remainingSeconds(
+        fractionRemaining: Float,
+        totalSeconds: Int,
+    ): Int = ceil(fractionRemaining.coerceIn(0f, 1f) * totalSeconds).toInt().coerceIn(1, totalSeconds)
+
+    fun voiceDelayMs(
+        act: TransitionAct,
+        chimesEnabled: Boolean,
+    ): Long =
+        when (act) {
+            TransitionAct.PhonesBumper ->
+                if (chimesEnabled) PHONES_VOICE_DELAY_WITH_CHIME_MS else PHONES_VOICE_DELAY_NO_CHIME_MS
+            TransitionAct.FeaturePresentation ->
+                if (chimesEnabled) FEATURE_VOICE_DELAY_WITH_CHIME_MS else FEATURE_VOICE_DELAY_NO_CHIME_MS
+            TransitionAct.Launching -> 0L
+        }
+
     suspend fun preloadArtwork(
         artworkLoader: RemoteArtworkLoader,
         backdropUrl: String?,
@@ -688,7 +757,7 @@ private object PreShowTimeline {
             TransitionAct.PhonesBumper -> runPhonesAct(context, isPinned)
             TransitionAct.FeaturePresentation -> runFeatureAct(context, isPinned)
             TransitionAct.Launching -> {
-                context.audioPlayer.stopAll()
+                context.audio.stopAll()
                 delay(if (context.reduceMotion) 0L else LAUNCH_FADE_DURATION_MS)
                 context.onComplete()
             }
@@ -701,21 +770,35 @@ private object PreShowTimeline {
     ) = coroutineScope {
         if (isPinned) {
             context.phonesProgress.snapTo(PINNED_PHONES_PROGRESS)
+            context.onPhonesSeconds(remainingSeconds(1f - PINNED_PHONES_PROGRESS, PHONES_TOTAL_SECONDS))
             return@coroutineScope
         }
-        if (context.config.chimesEnabled) context.audioPlayer.playPhonesChime()
+        if (context.config.chimesEnabled) context.audio.playPhonesChime()
         val voiceJob =
             launch {
                 if (context.config.voiceAnnouncementEnabled) {
-                    delay(PHONES_VOICE_DELAY_MS)
-                    context.audioPlayer.speak(context.phonesSpoken)
+                    delay(voiceDelayMs(TransitionAct.PhonesBumper, context.config.chimesEnabled))
+                    context.audio.speak(context.phonesSpoken)
                 }
             }
         context.phonesProgress.snapTo(0f)
-        context.phonesProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = PHONES_ACT_DURATION_MS, easing = LinearEasing),
-        )
+        context.onPhonesSeconds(PHONES_TOTAL_SECONDS)
+        if (context.reduceMotion) {
+            for (elapsed in 1..PHONES_TOTAL_SECONDS) {
+                delay(MILLIS_PER_SECOND.toLong())
+                val progress = elapsed.toFloat() / PHONES_TOTAL_SECONDS.toFloat()
+                context.phonesProgress.snapTo(progress)
+                val left = (PHONES_TOTAL_SECONDS - elapsed).coerceAtLeast(1)
+                context.onPhonesSeconds(left)
+            }
+        } else {
+            context.phonesProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = PHONES_ACT_DURATION_MS, easing = LinearEasing),
+            ) {
+                context.onPhonesSeconds(remainingSeconds(1f - value, PHONES_TOTAL_SECONDS))
+            }
+        }
         voiceJob.cancel()
         context.onAdvanceAct(TransitionAct.FeaturePresentation)
     }
@@ -726,27 +809,34 @@ private object PreShowTimeline {
     ) = coroutineScope {
         if (isPinned) {
             context.countdownProgress.snapTo(PINNED_COUNTDOWN_PROGRESS)
-            context.onCountdownSeconds(COUNTDOWN_TOTAL_SECONDS)
+            context.onCountdownSeconds(remainingSeconds(PINNED_COUNTDOWN_PROGRESS, FEATURE_TOTAL_SECONDS))
             return@coroutineScope
         }
-        if (context.config.chimesEnabled) context.audioPlayer.playFeatureFanfare()
+        if (context.config.chimesEnabled) context.audio.playFeatureFanfare()
         val voiceJob =
             launch {
                 if (context.config.voiceAnnouncementEnabled) {
-                    delay(FEATURE_VOICE_DELAY_MS)
-                    context.audioPlayer.speak(context.featureSpoken)
+                    delay(voiceDelayMs(TransitionAct.FeaturePresentation, context.config.chimesEnabled))
+                    context.audio.speak(context.featureSpoken)
                 }
             }
         context.countdownProgress.snapTo(1f)
-        context.onCountdownSeconds(COUNTDOWN_TOTAL_SECONDS)
-        delay(FEATURE_LEAD_IN_MS)
-        context.countdownProgress.animateTo(
-            targetValue = 0f,
-            animationSpec = tween(durationMillis = FEATURE_COUNTDOWN_MS, easing = LinearEasing),
-        ) {
-            context.onCountdownSeconds(
-                ceil(value * COUNTDOWN_TOTAL_SECONDS).toInt().coerceIn(1, COUNTDOWN_TOTAL_SECONDS),
-            )
+        context.onCountdownSeconds(FEATURE_TOTAL_SECONDS)
+        if (context.reduceMotion) {
+            for (elapsed in 1..FEATURE_TOTAL_SECONDS) {
+                delay(MILLIS_PER_SECOND.toLong())
+                val remaining = (FEATURE_TOTAL_SECONDS - elapsed).toFloat() / FEATURE_TOTAL_SECONDS.toFloat()
+                context.countdownProgress.snapTo(remaining)
+                val left = (FEATURE_TOTAL_SECONDS - elapsed).coerceAtLeast(1)
+                context.onCountdownSeconds(left)
+            }
+        } else {
+            context.countdownProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = FEATURE_ACT_DURATION_MS, easing = LinearEasing),
+            ) {
+                context.onCountdownSeconds(remainingSeconds(value, FEATURE_TOTAL_SECONDS))
+            }
         }
         voiceJob.cancel()
         if (context.config.isPreview) {
@@ -760,7 +850,7 @@ private object PreShowTimeline {
 private val PHONE_TILE_SIZE = 72.dp
 private val PHONE_ICON_SIZE = 48.dp
 private val HAIRLINE_BORDER = 1.dp
-private val PHONES_BODY_MAX_WIDTH = 560.dp
+private val PHONES_BODY_MAX_WIDTH = 680.dp
 private val PHONES_PROGRESS_WIDTH = 360.dp
 private val PHONES_PROGRESS_HEIGHT = 3.dp
 private val CONTROLS_CLEARANCE = 76.dp
@@ -772,15 +862,14 @@ private val POSTER_PLACEHOLDER_ICON_SIZE = 40.dp
 private val COUNTDOWN_BAR_MAX_WIDTH = 360.dp
 private val COUNTDOWN_PROGRESS_HEIGHT = 4.dp
 
-private const val PHONES_ACT_DURATION_MS = 4_000
-private const val PHONES_VOICE_DELAY_MS = 500L
-private const val FEATURE_LEAD_IN_MS = 1_000L
-private const val FEATURE_COUNTDOWN_MS = 4_000
-private const val FEATURE_VOICE_DELAY_MS = 400L
+private const val MILLIS_PER_SECOND = 1_000
+private const val PHONES_VOICE_DELAY_WITH_CHIME_MS = 1_800L
+private const val PHONES_VOICE_DELAY_NO_CHIME_MS = 500L
+private const val FEATURE_VOICE_DELAY_WITH_CHIME_MS = 1_500L
+private const val FEATURE_VOICE_DELAY_NO_CHIME_MS = 400L
 private const val LAUNCH_FADE_DURATION_MS = 350L
 private const val ACT_CROSSFADE_MS = 350
 private const val ICON_FADE_IN_MS = 300
-private const val COUNTDOWN_TOTAL_SECONDS = 4
 private const val PINNED_PHONES_PROGRESS = 0.42f
 private const val PINNED_COUNTDOWN_PROGRESS = 0.75f
 private const val FEATURE_BACKDROP_DIM = 0.68f

@@ -70,9 +70,10 @@
     <!-- Transição calma antes do filme -->
     <string name="preshow_eyebrow">NOITE DE CINEMA</string>
     <string name="preshow_preview_badge">PRÉVIA</string>
-    <string name="preshow_phones_title">Silenciem seus celulares</string>
-    <string name="preshow_phones_body">Reduzam o brilho das telas e acomodem-se.</string>
-    <string name="preshow_phones_spoken">O filme já vai começar. Por favor, silenciem seus celulares.</string>
+    <string name="preshow_phones_title">Por favor, silenciem seus celulares</string>
+    <string name="preshow_phones_body">Para o conforto de todos, mantenham as conversas baixas, silenciem seus celulares e reduzam o brilho das telas. Acomodem-se, relaxem e aproveitem a sessão.</string>
+    <string name="preshow_phones_spoken">O filme principal vai começar em breve. Para o conforto de todos, mantenham as conversas baixas, silenciem seus celulares e reduzam o brilho das telas. Acomodem-se, relaxem e aproveitem a sessão.</string>
+    <string name="preshow_phones_next_in">A seguir em %1$d s</string>
     <string name="preshow_feature_eyebrow">A SEGUIR</string>
     <string name="preshow_feature_spoken">A seguir: %1$s.</string>
     <string name="preshow_feature_generic_title">Seu filme</string>

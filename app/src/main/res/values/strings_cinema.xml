@@ -70,9 +70,11 @@
     <!-- Calm Pre-Show Transition -->
     <string name="preshow_eyebrow">MOVIE NIGHT</string>
     <string name="preshow_preview_badge">PREVIEW</string>
-    <string name="preshow_phones_title">Silence your phones</string>
-    <string name="preshow_phones_body">Dim your screens and settle in.</string>
-    <string name="preshow_phones_spoken">The movie is about to begin. Please silence your phones.</string>
+    <string name="preshow_phones_title">Please silence your phones</string>
+    <string name="preshow_phones_body">For the enjoyment of everyone watching, please keep conversation to a quiet whisper, silence your mobile phones, and dim any bright screens. Sit back, relax, and enjoy the show.</string>
+    <string name="preshow_phones_spoken">The feature presentation is about to begin. For the enjoyment of everyone watching, please keep conversation quiet, silence your mobile phones, and dim any bright screens. Sit back, relax, and enjoy the show.</string>
+    <!-- Countdown badge on the courtesy screen before the Up Next title card; %1$d is seconds remaining. -->
+    <string name="preshow_phones_next_in">Up next in %1$d s</string>
     <string name="preshow_feature_eyebrow">UP NEXT</string>
     <!-- Spoken by TV speech before launching a movie; %1$s is the movie title. -->
     <string name="preshow_feature_spoken">Up next: %1$s.</string>

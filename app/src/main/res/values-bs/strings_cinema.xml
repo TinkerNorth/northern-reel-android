@@ -70,9 +70,10 @@
     <!-- Mirni prelaz prije filma -->
     <string name="preshow_eyebrow">FILMSKA VEČER</string>
     <string name="preshow_preview_badge">PREGLED</string>
-    <string name="preshow_phones_title">Utišajte telefone</string>
-    <string name="preshow_phones_body">Prigušite ekrane i udobno se smjestite.</string>
-    <string name="preshow_phones_spoken">Film uskoro počinje. Molimo utišajte telefone.</string>
+    <string name="preshow_phones_title">Molimo utišajte telefone</string>
+    <string name="preshow_phones_body">Radi užitka svih gledalaca, molimo stišajte razgovor, utišajte mobilne telefone i prigušite svijetle ekrane. Udobno se smjestite, opustite se i uživajte u filmu.</string>
+    <string name="preshow_phones_spoken">Glavni film uskoro počinje. Radi užitka svih gledalaca, molimo stišajte razgovor, utišajte mobilne telefone i prigušite svijetle ekrane. Udobno se smjestite, opustite se i uživajte u filmu.</string>
+    <string name="preshow_phones_next_in">Slijedi za %1$d s</string>
     <string name="preshow_feature_eyebrow">SLIJEDI</string>
     <string name="preshow_feature_spoken">Slijedi: %1$s.</string>
     <string name="preshow_feature_generic_title">Vaš film</string>

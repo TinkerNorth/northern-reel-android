@@ -70,9 +70,10 @@
     <!-- Transition sobre avant le film -->
     <string name="preshow_eyebrow">SOIRÉE CINÉMA</string>
     <string name="preshow_preview_badge">APERÇU</string>
-    <string name="preshow_phones_title">Coupez vos téléphones</string>
-    <string name="preshow_phones_body">Baissez la luminosité de vos écrans et installez-vous.</string>
-    <string name="preshow_phones_spoken">Le film va bientôt commencer. Veuillez mettre vos téléphones en silencieux.</string>
+    <string name="preshow_phones_title">Veuillez couper vos téléphones</string>
+    <string name="preshow_phones_body">Pour le plaisir de tous, merci de garder le silence, de mettre vos téléphones en mode silencieux et de baisser la luminosité de vos écrans. Installez-vous confortablement et profitez de la séance.</string>
+    <string name="preshow_phones_spoken">La séance va bientôt commencer. Pour le plaisir de tous, merci de garder le silence, de mettre vos téléphones en mode silencieux et de baisser la luminosité de vos écrans. Installez-vous confortablement et profitez de la séance.</string>
+    <string name="preshow_phones_next_in">À suivre dans %1$d s</string>
     <string name="preshow_feature_eyebrow">À SUIVRE</string>
     <string name="preshow_feature_spoken">À suivre : %1$s.</string>
     <string name="preshow_feature_generic_title">Votre film</string>
