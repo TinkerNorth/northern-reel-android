@@ -186,16 +186,24 @@ class JellyfinClient internal constructor(
         }
     }
 
-    /** Fetches movies for the authenticated user with optional [filter], [searchTerm], and [limit]. */
-    fun fetchMovies(
+    /** Fetches one incremental page of movies for the authenticated user starting at [startIndex]. */
+    fun fetchMoviesPage(
         config: JellyfinServerConfig,
         filter: JellyfinMovieFilter = JellyfinMovieFilter.ALL,
         searchTerm: String? = null,
+        startIndex: Int = 0,
         limit: Int = DEFAULT_MOVIES_LIMIT,
-    ): JellyfinResult<List<JellyfinMovie>> {
+    ): JellyfinResult<JellyfinMoviesPage> {
         val base = validateTarget(config.serverUrl) ?: return failureForTarget(config.serverUrl)
+        val safeStart = startIndex.coerceAtLeast(0)
         val safeLimit = limit.coerceIn(1, MAX_MOVIES_LIMIT)
-        val query = buildMoviesQuery(filter = filter, searchTerm = searchTerm, limit = safeLimit)
+        val query =
+            buildMoviesQuery(
+                filter = filter,
+                searchTerm = searchTerm,
+                startIndex = safeStart,
+                limit = safeLimit,
+            )
         val header =
             buildAuthorizationHeader(
                 deviceId = config.deviceId,
@@ -207,9 +215,43 @@ class JellyfinClient internal constructor(
             method = METHOD_GET,
             authHeader = header,
         ).flatMap { response ->
-            JellyfinResult.Success(response.items.mapNotNull { it.toDomainMovie(base, ::urlEncode) })
+            val rawCount = response.items.size
+            val movies = response.items.mapNotNull { it.toDomainMovie(base, ::urlEncode) }
+            val total = response.totalRecordCount?.takeIf { it >= 0 }
+            val nextStartLong = safeStart.toLong() + rawCount.toLong()
+            val hasMore =
+                rawCount > 0 &&
+                    nextStartLong < Int.MAX_VALUE.toLong() &&
+                    if (total != null) {
+                        nextStartLong < total.toLong()
+                    } else {
+                        rawCount >= safeLimit
+                    }
+            JellyfinResult.Success(
+                JellyfinMoviesPage(
+                    movies = movies,
+                    totalRecordCount = total,
+                    nextStartIndex = if (hasMore) nextStartLong.toInt() else null,
+                    hasMore = hasMore,
+                ),
+            )
         }
     }
+
+    /** Fetches movies for the authenticated user with optional [filter], [searchTerm], and [limit]. */
+    fun fetchMovies(
+        config: JellyfinServerConfig,
+        filter: JellyfinMovieFilter = JellyfinMovieFilter.ALL,
+        searchTerm: String? = null,
+        limit: Int = DEFAULT_MOVIES_LIMIT,
+    ): JellyfinResult<List<JellyfinMovie>> =
+        fetchMoviesPage(
+            config = config,
+            filter = filter,
+            searchTerm = searchTerm,
+            startIndex = 0,
+            limit = limit,
+        ).flatMap { page -> JellyfinResult.Success(page.movies) }
 
     /** Fetches active client sessions reported within the last 180 seconds via `GET /Sessions`. */
     fun fetchActiveSessions(config: JellyfinServerConfig): JellyfinResult<List<JellyfinSession>> {
@@ -311,6 +353,7 @@ class JellyfinClient internal constructor(
     private fun buildMoviesQuery(
         filter: JellyfinMovieFilter,
         searchTerm: String?,
+        startIndex: Int,
         limit: Int,
     ): String {
         val params =
@@ -320,7 +363,9 @@ class JellyfinClient internal constructor(
                 "Fields=$MOVIE_FIELDS",
                 "ImageTypeLimit=1",
                 "EnableImageTypes=Primary,Backdrop",
+                "StartIndex=$startIndex",
                 "Limit=$limit",
+                "EnableTotalRecordCount=true",
             )
         when (filter) {
             JellyfinMovieFilter.ALL -> {

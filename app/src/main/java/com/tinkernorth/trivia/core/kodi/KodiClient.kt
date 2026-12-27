@@ -4,6 +4,7 @@
 package com.tinkernorth.trivia.core.kodi
 
 import com.tinkernorth.trivia.core.sources.MediaFilter
+import com.tinkernorth.trivia.core.sources.MoviePage
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -97,12 +98,39 @@ class KodiClient internal constructor(
         filter: MediaFilter = MediaFilter.ALL,
         searchQuery: String? = null,
         limit: Int = DEFAULT_MOVIES_LIMIT,
-    ): KodiResult<List<SourceMovie>> {
+    ): KodiResult<List<SourceMovie>> =
+        fetchMoviesPage(
+            config = config,
+            filter = filter,
+            searchQuery = searchQuery,
+            start = 0,
+            limit = limit,
+        ).flatMap { page -> KodiResult.Success(page.items) }
+
+    /**
+     * Queries one page of Kodi's movie library via `VideoLibrary.GetMovies` starting at [start]
+     * with exclusive end `start + limit`, returning mapped items, total count, and next offset cursor.
+     */
+    fun fetchMoviesPage(
+        config: KodiServerConfig,
+        filter: MediaFilter = MediaFilter.ALL,
+        searchQuery: String? = null,
+        start: Int = 0,
+        limit: Int = DEFAULT_MOVIES_LIMIT,
+    ): KodiResult<MoviePage> {
         val base = validateTarget(config.serverUrl) ?: return failureForTarget(config.serverUrl)
+        val safeStart = start.coerceAtLeast(0)
         val safeLimit = limit.coerceIn(1, MAX_MOVIES_LIMIT)
+        val safeEnd = (safeStart.toLong() + safeLimit.toLong()).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val authHeader = KodiBasicAuth.encodeHeaderOrNull(config.username, config.password)
         val cleanQuery = searchQuery?.trim()?.takeIf { it.isNotEmpty() }
-        val params = buildGetMoviesParams(filter = filter, cleanQuery = cleanQuery, limit = safeLimit)
+        val params =
+            buildGetMoviesParams(
+                filter = filter,
+                cleanQuery = cleanQuery,
+                start = safeStart,
+                end = safeEnd,
+            )
         val payload =
             json.encodeToString(
                 KodiRpcRequest(
@@ -112,11 +140,15 @@ class KodiClient internal constructor(
                 ),
             )
         return executeRpc<GetMoviesResultDto>(base, authHeader, payload).flatMap { response ->
-            val mapped =
-                response.movies
-                    .mapNotNull { dto -> dto.toSourceMovie(base, ::urlEncode) }
-                    .let { list -> if (filter == MediaFilter.UNWATCHED) list.filter { !it.played } else list }
-            KodiResult.Success(mapped)
+            KodiResult.Success(
+                buildMoviePage(
+                    response = response,
+                    baseUrl = base,
+                    filter = filter,
+                    safeStart = safeStart,
+                    safeLimit = safeLimit,
+                ),
+            )
         }
     }
 
@@ -150,10 +182,43 @@ class KodiClient internal constructor(
         }
     }
 
+    private fun buildMoviePage(
+        response: GetMoviesResultDto,
+        baseUrl: String,
+        filter: MediaFilter,
+        safeStart: Int,
+        safeLimit: Int,
+    ): MoviePage {
+        val mapped =
+            response.movies
+                .mapNotNull { dto -> dto.toSourceMovie(baseUrl, ::urlEncode) }
+                .let { list -> if (filter == MediaFilter.UNWATCHED) list.filter { !it.played } else list }
+        val rawCount = response.movies.size
+        val total = response.limits?.total?.takeIf { it >= 0 }
+        val returnedEnd = response.limits?.end?.takeIf { it > safeStart }
+        val nextStartLong =
+            if (rawCount == 0) {
+                safeStart.toLong()
+            } else {
+                returnedEnd?.toLong() ?: (safeStart.toLong() + rawCount.toLong())
+            }
+        val hasMore =
+            rawCount > 0 &&
+                nextStartLong < Int.MAX_VALUE.toLong() &&
+                if (total != null) nextStartLong < total.toLong() else rawCount >= safeLimit
+        return MoviePage(
+            items = mapped,
+            totalCount = total,
+            nextCursor = if (hasMore) nextStartLong.toInt().toString() else null,
+            hasMore = hasMore,
+        )
+    }
+
     private fun buildGetMoviesParams(
         filter: MediaFilter,
         cleanQuery: String?,
-        limit: Int,
+        start: Int,
+        end: Int,
     ): JsonElement {
         val sort = buildSort(filter)
         val filterElement = buildMovieFilter(filter, cleanQuery)
@@ -162,8 +227,8 @@ class KodiClient internal constructor(
             put(
                 "limits",
                 buildJsonObject {
-                    put("start", 0)
-                    put("end", limit)
+                    put("start", start)
+                    put("end", end)
                 },
             )
             put(

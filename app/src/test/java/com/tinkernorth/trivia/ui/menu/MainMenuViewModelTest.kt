@@ -10,11 +10,13 @@ import com.tinkernorth.trivia.core.content.APP_JSON
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
+import com.tinkernorth.trivia.core.sources.MoviePage
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
 import com.tinkernorth.trivia.core.sources.SourceLoadException
 import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
+import com.tinkernorth.trivia.core.sources.SourceRailContent
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.source.catalog.CatalogFetch
 import com.tinkernorth.trivia.source.catalog.CatalogGateway
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -306,6 +309,305 @@ class MainMenuViewModelTest {
             assertTrue(viewModel.activeSourceNeedsLocalNetworkPermission)
         }
 
+    @Test
+    fun `browseRails sorts multiple connected sources in HUB_SOURCE_ORDER and auto-loads all`() =
+        runTest {
+            val emby = FakeMovieProvider(MediaSourceKind.EMBY, Result.success(listOf(fakeMovie("e1", MediaSourceKind.EMBY, "Emby Film"))))
+            val plex = FakeMovieProvider(MediaSourceKind.PLEX, Result.success(listOf(fakeMovie("p1", MediaSourceKind.PLEX, "Plex Film"))))
+            val jellyfin =
+                FakeMovieProvider(MediaSourceKind.JELLYFIN, Result.success(listOf(fakeMovie("j1", MediaSourceKind.JELLYFIN, "JF Film"))))
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(emby, plex, jellyfin), backgroundScope)
+
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+
+            assertEquals(
+                listOf(MediaSourceKind.JELLYFIN, MediaSourceKind.PLEX, MediaSourceKind.EMBY),
+                viewModel.browseRails.value.map { it.kind },
+            )
+            assertTrue(viewModel.browseRails.value.all { it.content is SourceRailContent.Ready })
+        }
+
+    @Test
+    fun `search query debounces at 300ms for 2+ chars, skips 1-char fan-out, and submits 1-char immediately`() =
+        runTest {
+            val provider =
+                PagedMovieProvider(
+                    kind = MediaSourceKind.JELLYFIN,
+                    pages =
+                        mapOf(
+                            null to MoviePage(listOf(fakeMovie("j1", MediaSourceKind.JELLYFIN, "M"))),
+                        ),
+                )
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(provider), backgroundScope)
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+            provider.queries.clear()
+
+            viewModel.openSearch()
+            assertTrue(viewModel.isSearchMode.value)
+
+            viewModel.onSearchQueryChanged("M")
+            advanceTimeBy(500L)
+            runCurrent()
+            assertEquals("M", viewModel.searchQuery.value)
+            assertTrue(provider.queries.isEmpty())
+            assertTrue(viewModel.searchRails.value.isEmpty())
+
+            viewModel.submitSearch()
+            runCurrent()
+            assertEquals(listOf("M"), provider.queries)
+            assertEquals(1, viewModel.searchRails.value.size)
+
+            provider.queries.clear()
+            viewModel.onSearchQueryChanged("Du")
+            advanceTimeBy(250L)
+            runCurrent()
+            assertTrue(provider.queries.isEmpty())
+
+            viewModel.onSearchQueryChanged("Dune")
+            advanceTimeBy(299L)
+            runCurrent()
+            assertTrue(provider.queries.isEmpty())
+
+            advanceTimeBy(1L)
+            runCurrent()
+            assertEquals(listOf("Dune"), provider.queries)
+        }
+
+    @Test
+    fun `voice search enters Search Mode immediately and clearSearchQuery stays in Search Mode while exitSearch keeps warm browse rails`() =
+        runTest {
+            val browseMovie = fakeMovie("j1", MediaSourceKind.JELLYFIN, "Arrival")
+            val provider =
+                PagedMovieProvider(
+                    kind = MediaSourceKind.JELLYFIN,
+                    pages = mapOf(null to MoviePage(listOf(browseMovie))),
+                )
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(provider), backgroundScope)
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+            val warmBrowse = viewModel.browseRails.value
+
+            viewModel.onVoiceSearchFeedback(VoiceSearchFeedback.NoMatch)
+            assertEquals(VoiceSearchFeedback.NoMatch, viewModel.voiceSearchError.value)
+
+            viewModel.onVoiceSearchResult("  Dune  ")
+            runCurrent()
+            assertTrue(viewModel.isSearchMode.value)
+            assertEquals("Dune", viewModel.searchQuery.value)
+            assertNull(viewModel.voiceSearchError.value)
+            assertEquals(1, viewModel.searchRails.value.size)
+
+            viewModel.clearSearchQuery()
+            runCurrent()
+            assertTrue(viewModel.isSearchMode.value)
+            assertEquals("", viewModel.searchQuery.value)
+            assertTrue(viewModel.searchRails.value.isEmpty())
+
+            viewModel.exitSearch()
+            runCurrent()
+            assertFalse(viewModel.isSearchMode.value)
+            assertEquals(warmBrowse, viewModel.browseRails.value)
+        }
+
+    @Test
+    fun `pending search debounce is cancelled by exitSearch, clearSearchQuery, submitSearch, and voice search`() =
+        runTest {
+            val provider =
+                PagedMovieProvider(
+                    kind = MediaSourceKind.JELLYFIN,
+                    pages = mapOf(null to MoviePage(listOf(fakeMovie("j1", MediaSourceKind.JELLYFIN, "Dune")))),
+                )
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(provider), backgroundScope)
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+            provider.queries.clear()
+
+            viewModel.openSearch()
+            viewModel.onSearchQueryChanged("Du")
+            advanceTimeBy(150L)
+            viewModel.exitSearch()
+            advanceTimeBy(400L)
+            runCurrent()
+            assertTrue(provider.queries.isEmpty())
+
+            viewModel.openSearch()
+            viewModel.onSearchQueryChanged("Du")
+            advanceTimeBy(150L)
+            viewModel.clearSearchQuery()
+            advanceTimeBy(400L)
+            runCurrent()
+            assertTrue(provider.queries.isEmpty())
+
+            viewModel.onSearchQueryChanged("Du")
+            advanceTimeBy(150L)
+            viewModel.submitSearch("Dune")
+            advanceTimeBy(400L)
+            runCurrent()
+            assertEquals(listOf("Dune"), provider.queries)
+
+            provider.queries.clear()
+            viewModel.onSearchQueryChanged("Du")
+            advanceTimeBy(150L)
+            viewModel.onVoiceSearchResult("Arrival")
+            advanceTimeBy(400L)
+            runCurrent()
+            assertEquals(listOf("Arrival"), provider.queries)
+        }
+
+    @Test
+    fun `pendingFocusFirstSearchResult sets only on submit or voice result and clears on edits, exit, or consume`() =
+        runTest {
+            val provider =
+                PagedMovieProvider(
+                    kind = MediaSourceKind.JELLYFIN,
+                    pages = mapOf(null to MoviePage(listOf(fakeMovie("j1", MediaSourceKind.JELLYFIN, "Dune")))),
+                )
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(provider), backgroundScope)
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+
+            assertFalse(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.openSearch()
+            assertFalse(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.onSearchQueryChanged("Dune")
+            assertFalse(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.submitSearch()
+            assertTrue(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.consumePendingSearchResultFocus()
+            assertFalse(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.onVoiceSearchResult("Arrival")
+            assertTrue(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.onSearchQueryChanged("Arr")
+            assertFalse(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.submitSearch("Arr")
+            assertTrue(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.clearSearchQuery()
+            assertFalse(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.onVoiceSearchResult("Dune")
+            assertTrue(viewModel.pendingFocusFirstSearchResult.value)
+
+            viewModel.exitSearch()
+            assertFalse(viewModel.pendingFocusFirstSearchResult.value)
+        }
+
+    @Test
+    fun `onMovieFocused keeps browse and search focus separate without mutating activeSourceKind`() =
+        runTest {
+            val jfMovie = fakeMovie("j1", MediaSourceKind.JELLYFIN, "Dune")
+            val plexMovie = fakeMovie("p1", MediaSourceKind.PLEX, "Arrival")
+            val jf = PagedMovieProvider(MediaSourceKind.JELLYFIN, mapOf(null to MoviePage(listOf(jfMovie))))
+            val plex = PagedMovieProvider(MediaSourceKind.PLEX, mapOf(null to MoviePage(listOf(plexMovie))))
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(jf, plex), backgroundScope)
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+            val initialActiveKind = viewModel.activeSourceKind.value
+            val loadsBefore = plex.loadCalls
+
+            viewModel.onMovieFocused(plexMovie, inSearch = false)
+            runCurrent()
+
+            val expectedBrowseRef = FocusedMovieRef(MediaSourceKind.PLEX, "p1", inSearch = false)
+            assertEquals(expectedBrowseRef, viewModel.browseFocusedMovieRef.value)
+            assertEquals(expectedBrowseRef, viewModel.focusedMovieRef.value)
+            assertNull(viewModel.searchFocusedMovieRef.value)
+            assertEquals(initialActiveKind, viewModel.activeSourceKind.value)
+            assertEquals(loadsBefore, plex.loadCalls)
+
+            viewModel.openSearch()
+            assertNull(viewModel.focusedMovieRef.value)
+            assertEquals(expectedBrowseRef, viewModel.browseFocusedMovieRef.value)
+
+            viewModel.onMovieFocused(jfMovie, inSearch = true)
+            val expectedSearchRef = FocusedMovieRef(MediaSourceKind.JELLYFIN, "j1", inSearch = true)
+            assertEquals(expectedSearchRef, viewModel.searchFocusedMovieRef.value)
+            assertEquals(expectedSearchRef, viewModel.focusedMovieRef.value)
+            assertEquals(expectedBrowseRef, viewModel.browseFocusedMovieRef.value)
+
+            viewModel.clearSearchQuery()
+            assertNull(viewModel.searchFocusedMovieRef.value)
+            assertNull(viewModel.focusedMovieRef.value)
+            assertEquals(expectedBrowseRef, viewModel.browseFocusedMovieRef.value)
+
+            viewModel.onMovieFocused(jfMovie, inSearch = true)
+            viewModel.exitSearch()
+            assertNull(viewModel.searchFocusedMovieRef.value)
+            assertEquals(expectedBrowseRef, viewModel.focusedMovieRef.value)
+        }
+
+    @Test
+    fun `disconnecting all connected sources automatically exits Search Mode and clears focus ref`() =
+        runTest {
+            val plexMovie = fakeMovie("p1", MediaSourceKind.PLEX, "Arrival")
+            val plex = FakeMovieProvider(MediaSourceKind.PLEX, Result.success(listOf(plexMovie)))
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(plex), backgroundScope)
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+
+            viewModel.onMovieFocused(plexMovie, inSearch = false)
+            viewModel.onVoiceSearchResult("Arrival")
+            runCurrent()
+            assertTrue(viewModel.isSearchMode.value)
+
+            hub.disconnect(MediaSourceKind.PLEX)
+            runCurrent()
+
+            assertFalse(viewModel.isSearchMode.value)
+            assertEquals("", viewModel.searchQuery.value)
+            assertNull(viewModel.focusedMovieRef.value)
+            assertNull(viewModel.voiceSearchError.value)
+        }
+
+    @Test
+    fun `loadMoreBrowse appends second page and retryFailedSources only retries failed permissions`() =
+        runTest {
+            val p1 = fakeMovie("j1", MediaSourceKind.JELLYFIN, "Dune")
+            val p2 = fakeMovie("j2", MediaSourceKind.JELLYFIN, "Dune: Part Two")
+            val jf =
+                PagedMovieProvider(
+                    kind = MediaSourceKind.JELLYFIN,
+                    pages =
+                        mapOf(
+                            null to MoviePage(listOf(p1), totalCount = 2, nextCursor = "page2", hasMore = true),
+                            "page2" to MoviePage(listOf(p2), totalCount = 2, nextCursor = null, hasMore = false),
+                        ),
+                )
+            val plex =
+                FakeMovieProvider(
+                    MediaSourceKind.PLEX,
+                    Result.failure(SourceLoadException("Allow local net", SourceLoadFailureReason.LocalNetworkRequired)),
+                )
+            val hub = MediaSourceHub(mapBackedPrefs().first, setOf(jf, plex), backgroundScope)
+            val viewModel = viewModelWithHub(hub)
+            runCurrent()
+
+            assertEquals(setOf(MediaSourceKind.PLEX), viewModel.sourcesNeedingPermission(SourceLoadFailureReason.LocalNetworkRequired))
+            assertTrue(viewModel.activeSourceNeedsLocalNetworkPermission)
+
+            val jfLoadsBefore = jf.loadCalls
+            viewModel.retryFailedSources(SourceLoadFailureReason.LocalNetworkRequired)
+            runCurrent()
+            assertEquals(jfLoadsBefore, jf.loadCalls)
+
+            viewModel.loadMoreBrowse(MediaSourceKind.JELLYFIN)
+            runCurrent()
+            val jfReady =
+                viewModel.browseRails.value
+                    .first { it.kind == MediaSourceKind.JELLYFIN }
+                    .content as SourceRailContent.Ready
+            assertEquals(listOf(p1, p2), jfReady.movies)
+        }
+
     private fun TestScope.viewModelWithHub(hub: MediaSourceHub): MainMenuViewModel {
         val rig = CoordinatorRig(this, folder.newFolder())
         val coordinator = rig.coordinator()
@@ -379,6 +681,53 @@ class MainMenuViewModelTest {
             movie: SourceMovie,
             remoteAutoPlay: Boolean,
         ): SourceLaunchResult = SourceLaunchResult.Launched(kind, "Plex")
+
+        override fun disconnect() {
+            summaryFlow.value = summaryFlow.value.copy(connected = false, subtitle = null, serverName = null)
+        }
+    }
+
+    private class PagedMovieProvider(
+        override val kind: MediaSourceKind,
+        private val pages: Map<String?, MoviePage>,
+    ) : MediaSourceProvider {
+        val queries = mutableListOf<String?>()
+        var loadCalls = 0
+
+        private val summaryFlow =
+            MutableStateFlow(
+                SourceSummary(
+                    kind = kind,
+                    connected = true,
+                    active = false,
+                    subtitle = kind.storageKey,
+                    serverName = kind.storageKey,
+                ),
+            )
+        override val connectionSummary: StateFlow<SourceSummary> = summaryFlow.asStateFlow()
+
+        override suspend fun loadMovies(
+            filter: MediaFilter,
+            searchQuery: String?,
+        ): Result<List<SourceMovie>> = Result.success(pages[null]?.items.orEmpty())
+
+        override suspend fun loadMoviesPage(
+            filter: MediaFilter,
+            searchQuery: String?,
+            cursor: String?,
+            pageSize: Int,
+            forceRefresh: Boolean,
+        ): Result<MoviePage> {
+            loadCalls += 1
+            queries += searchQuery
+            return Result.success(pages[cursor] ?: MoviePage(emptyList()))
+        }
+
+        override fun launchMovie(
+            context: Context,
+            movie: SourceMovie,
+            remoteAutoPlay: Boolean,
+        ): SourceLaunchResult = SourceLaunchResult.Launched(kind, kind.storageKey)
 
         override fun disconnect() {
             summaryFlow.value = summaryFlow.value.copy(connected = false, subtitle = null, serverName = null)

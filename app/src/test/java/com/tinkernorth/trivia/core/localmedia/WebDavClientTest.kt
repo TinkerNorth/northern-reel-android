@@ -371,6 +371,155 @@ class WebDavClientTest {
         }
     }
 
+    @Test
+    fun `fetchFolderListing filters noise directories, parent paths, and cross-origin collections`() {
+        val otherOriginUrl = "http://other-nas.local:5005/movies/ExternalMovie/"
+        val nestedRootXml =
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <D:multistatus xmlns:D="DAV:">
+              <D:response>
+                <D:href>/movies/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>$otherOriginUrl</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/.Spotlight-V100/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/@eaDir/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/%23recycle/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Extras/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Featurettes/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Trailers/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Subtitles/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Subs/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Sample/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Samples/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Bonus/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Deleted%20Scenes/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Behind%20the%20Scenes/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/System%20Volume%20Information/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/Inception%20(2010)/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+              <D:response>
+                <D:href>/movies/The%20Matrix%20(1999)/</D:href>
+                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+              </D:response>
+            </D:multistatus>
+            """.trimIndent()
+        server.enqueue(mockResponse(207, nestedRootXml))
+
+        val config = LocalMediaConfig(deviceScanEnabled = false, webDavUrl = folderUrl)
+        val listing = (client.fetchFolderListing(config) as WebDavResult.Success).value
+        assertTrue(listing.movies.isEmpty())
+        assertEquals(
+            listOf("$folderUrl/Inception%20(2010)", "$folderUrl/The%20Matrix%20(1999)"),
+            listing.childCollectionUrls,
+        )
+    }
+
+    @Test
+    fun `fetchFolderListing strips auth and returns empty child collections on cross-origin root redirect`() {
+        val foreignServer = MockWebServer()
+        foreignServer.start()
+        try {
+            val foreignFolderUrl = foreignServer.url("/movies").toString().trimEnd('/')
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .code(302)
+                    .addHeader("Location", "$foreignFolderUrl/")
+                    .build(),
+            )
+            val foreignSubfoldersXml =
+                """
+                <?xml version="1.0" encoding="utf-8"?>
+                <D:multistatus xmlns:D="DAV:">
+                  <D:response>
+                    <D:href>/movies/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                  <D:response>
+                    <D:href>/movies/SecretMovie/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                </D:multistatus>
+                """.trimIndent()
+            foreignServer.enqueue(mockResponse(207, foreignSubfoldersXml))
+
+            val config =
+                LocalMediaConfig(
+                    deviceScanEnabled = false,
+                    webDavUrl = folderUrl,
+                    webDavUsername = "nas",
+                    webDavPassword = "secret",
+                )
+            val listing = (client.fetchFolderListing(config) as WebDavResult.Success).value
+
+            assertTrue(listing.childCollectionUrls.isEmpty())
+            val initialRequest = server.takeRequest(1, TimeUnit.SECONDS)!!
+            val redirectedRequest = foreignServer.takeRequest(1, TimeUnit.SECONDS)!!
+            assertEquals("Basic bmFzOnNlY3JldA==", initialRequest.headers["Authorization"])
+            assertNull(redirectedRequest.headers["Authorization"])
+
+            assertTrue(client.isAuthCompatible(folderUrl, "$folderUrl/Inception"))
+            assertTrue(client.isAuthCompatible("http://nas.local:5005/movies", "https://nas.local/movies/Inception"))
+            assertFalse(client.isAuthCompatible(folderUrl, "$foreignFolderUrl/SecretMovie"))
+            assertFalse(client.isAuthCompatible("https://nas.local/movies", "http://nas.local/movies/Inception"))
+        } finally {
+            foreignServer.close()
+        }
+    }
+
     private fun createTlsClient(): WebDavClient =
         WebDavClient(
             appVersion = "1.0.0-test",

@@ -4,15 +4,11 @@
 package com.tinkernorth.trivia.ui.menu
 
 import android.text.format.DateFormat
+import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,37 +16,47 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -66,23 +72,20 @@ import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
-import com.tinkernorth.trivia.core.sources.SourceMoviesState
+import com.tinkernorth.trivia.core.sources.SourceRail
+import com.tinkernorth.trivia.core.sources.SourceRailContent
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
 import com.tinkernorth.trivia.source.store.OnboardingState
-import com.tinkernorth.trivia.source.system.isLocalNetworkPermissionEnforced
 import com.tinkernorth.trivia.ui.common.ContextStringLookup
-import com.tinkernorth.trivia.ui.common.animationsDisabled
+import com.tinkernorth.trivia.ui.common.isTelevision
 import com.tinkernorth.trivia.ui.common.resolve
-import com.tinkernorth.trivia.ui.kit.TvChoiceChip
 import com.tinkernorth.trivia.ui.kit.TvCinematicBackdrop
 import com.tinkernorth.trivia.ui.kit.TvDestructiveButton
 import com.tinkernorth.trivia.ui.kit.TvGhostButton
 import com.tinkernorth.trivia.ui.kit.TvInlineNotice
-import com.tinkernorth.trivia.ui.kit.TvListRow
 import com.tinkernorth.trivia.ui.kit.TvPackCard
 import com.tinkernorth.trivia.ui.kit.TvPanel
-import com.tinkernorth.trivia.ui.kit.TvPosterCard
 import com.tinkernorth.trivia.ui.kit.TvPrimaryButton
 import com.tinkernorth.trivia.ui.kit.TvSecondaryButton
 import com.tinkernorth.trivia.ui.kit.TvSectionEyebrow
@@ -94,14 +97,32 @@ import com.tinkernorth.trivia.ui.update.UpdatePillCopy
 import kotlinx.coroutines.delay
 import java.util.Date
 
+/** Search mode inputs rendered by [MovieNightLobbyScreen]. */
+data class LobbySearchState(
+    val isSearchMode: Boolean = false,
+    val query: String = "",
+    val rails: List<SourceRail> = emptyList(),
+    val voiceAvailable: Boolean = false,
+    val voiceError: VoiceSearchFeedback? = null,
+    val pendingFocusFirstResult: Boolean = false,
+)
+
+/** Connected multi-source library state rendered by [MovieNightLobbyScreen]. */
+data class LobbyLibraryState(
+    val connectedSources: List<SourceSummary> = emptyList(),
+    val browseRails: List<SourceRail> = emptyList(),
+    val activeFilter: MediaFilter = MediaFilter.ALL,
+    val focusedMovieRef: FocusedMovieRef? = null,
+    val search: LobbySearchState = LobbySearchState(),
+    val localNetworkPermanentlyDenied: Boolean = false,
+    val storagePermanentlyDenied: Boolean = false,
+)
+
 /** Aggregated immutable UI inputs for [MovieNightLobbyScreen]. */
 data class LobbyUiModel(
     val mainMenu: MainMenuUiState,
     val onboarding: OnboardingState,
-    val connectedSources: List<SourceSummary>,
-    val activeSource: SourceSummary?,
-    val movies: SourceMoviesState,
-    val activeFilter: MediaFilter,
+    val library: LobbyLibraryState,
     val availablePacks: AvailablePacksState,
 )
 
@@ -112,12 +133,28 @@ data class LobbySessionActions(
     val onStopShow: () -> Unit,
 )
 
-/** Connected movie-library browse, direct playback, and source-switching callbacks. */
+/** Multi-source keyboard and voice search callbacks. */
+data class LobbySearchActions(
+    val onOpenSearch: () -> Unit,
+    val onExitSearch: () -> Unit,
+    val onQueryChanged: (String) -> Unit,
+    val onSubmitSearch: () -> Unit,
+    val onClearQuery: () -> Unit,
+    val onLaunchVoiceSearch: () -> Unit,
+    val onConsumePendingSearchResultFocus: () -> Unit = {},
+)
+
+/** Connected movie-library browse, pagination, permission recovery, and playback callbacks. */
 data class LobbyLibraryActions(
-    val onSelectSource: (MediaSourceKind) -> Unit,
     val onPlayNow: (SourceMovie) -> Unit,
+    val onMovieFocused: (SourceMovie, Boolean) -> Unit,
     val onSelectFilter: (MediaFilter) -> Unit,
-    val onRetryMovies: () -> Unit,
+    val onLoadMoreBrowse: (MediaSourceKind) -> Unit,
+    val onLoadMoreSearch: (MediaSourceKind) -> Unit,
+    val onRetrySource: (MediaSourceKind, Boolean, SourceLoadFailureReason?) -> Unit,
+    val onRequestLocalNetwork: () -> Unit,
+    val onOpenAppSettings: () -> Unit,
+    val search: LobbySearchActions,
 )
 
 /** Quiet single-slot inline notice and update callbacks. */
@@ -130,7 +167,7 @@ data class LobbyNoticeActions(
 
 /** Grouped navigation and command callbacks surfaced from [MovieNightLobbyScreen]. */
 data class LobbyActions(
-    val onOpenConnections: () -> Unit,
+    val onOpenConnections: (MediaSourceKind?) -> Unit,
     val onOpenSetup: (SourceMovie?, String?) -> Unit,
     val onOpenSettings: () -> Unit,
     val onOpenSupport: () -> Unit,
@@ -190,87 +227,12 @@ internal object HomeChrome {
     }
 
     @Composable
-    fun ConnectedSourcePill(
-        source: SourceSummary,
-        interactive: Boolean,
-        onClick: () -> Unit,
-        modifier: Modifier = Modifier,
-    ) {
-        val colors = CinemaTheme.colors
-        val shape = RoundedCornerShape(CinemaTheme.radii.control)
-        var isFocused by remember { mutableStateOf(false) }
-
-        val label = stringResource(sourceLabelRes(source.kind))
-        val detail =
-            source.serverName
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() && !it.equals(label, ignoreCase = true) }
-                ?: source.subtitle
-                    ?.trim()
-                    ?.takeIf { it.isNotEmpty() && !it.equals(label, ignoreCase = true) }
-        val text = if (detail != null) "$label · $detail" else label
-
-        val pillModifier =
-            if (interactive) {
-                modifier
-                    .semantics { role = Role.Button }
-                    .tvFocusableSurface(
-                        shape = shape,
-                        onClick = onClick,
-                        focusedScale = CinemaTheme.focus.buttonScale,
-                        onFocusChanged = { isFocused = it },
-                    )
-            } else {
-                modifier
-            }
-
-        Row(
-            modifier =
-                pillModifier
-                    .clip(shape)
-                    .background(colors.surfaceDim, shape)
-                    .then(
-                        if (isFocused) {
-                            Modifier
-                        } else {
-                            Modifier.border(HAIRLINE_WIDTH, colors.cardStroke, shape)
-                        },
-                    ).defaultMinSize(minHeight = TOP_BAR_PILL_HEIGHT)
-                    .padding(horizontal = CinemaTheme.space.md, vertical = TOP_BAR_PILL_PAD_V),
-            horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(STATUS_DOT_SIZE)
-                        .clip(CircleShape)
-                        .background(colors.success, CircleShape),
-            )
-            Text(
-                text = text,
-                style = CinemaTheme.type.detail,
-                color = if (isFocused) colors.onSurfaceStrong else colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (interactive) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_right),
-                    contentDescription = null,
-                    tint = if (isFocused) colors.onSurfaceStrong else colors.muted,
-                    modifier = Modifier.size(TOP_BAR_ICON_SIZE),
-                )
-            }
-        }
-    }
-
-    @Composable
     fun TopBarCompactAction(
         label: String,
         @DrawableRes iconRes: Int,
         onClick: () -> Unit,
         tonal: Boolean = false,
+        compact: Boolean = false,
     ) {
         val colors = CinemaTheme.colors
         val shape = RoundedCornerShape(CinemaTheme.radii.control)
@@ -288,6 +250,9 @@ internal object HomeChrome {
                 isFocused -> colors.onSurfaceStrong
                 else -> colors.muted
             }
+        val height = if (compact) TOP_BAR_COMPACT_BTN_HEIGHT else TOP_BAR_BTN_HEIGHT
+        val padH = if (compact) TOP_BAR_COMPACT_BTN_PAD_H else TOP_BAR_BTN_PAD_H
+        val padV = if (compact) TOP_BAR_COMPACT_BTN_PAD_V else TOP_BAR_BTN_PAD_V
 
         Row(
             modifier =
@@ -300,8 +265,8 @@ internal object HomeChrome {
                         onFocusChanged = { isFocused = it },
                     ).clip(shape)
                     .background(container, shape)
-                    .defaultMinSize(minHeight = TOP_BAR_BTN_HEIGHT)
-                    .padding(horizontal = TOP_BAR_BTN_PAD_H, vertical = TOP_BAR_BTN_PAD_V),
+                    .defaultMinSize(minHeight = height)
+                    .padding(horizontal = padH, vertical = padV),
             horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -365,8 +330,8 @@ internal object HomeChrome {
 /**
  * 10-foot 4K Android TV Home screen. Opens directly into Trivia-first Home (hero CTA, live Trivia
  * Packs rail, and a single-slot quiet dismissible notice) when no real movie library is connected,
- * or into Movie Night Home (movie backdrop, focused film hero, library filters, and 2:3 poster
- * rail) when one or more real movie libraries are connected.
+ * or into multi-source Movie Night Home (movie backdrop, fixed-height hero, search/voice/filter
+ * controls, and concurrent horizontal lanes per source) when one or more libraries are connected.
  */
 @Composable
 fun MovieNightLobbyScreen(
@@ -376,20 +341,17 @@ fun MovieNightLobbyScreen(
     modifier: Modifier = Modifier,
     artworkRetryKey: Any = Unit,
 ) {
-    val hasConnectedSource = model.connectedSources.isNotEmpty()
-    val readyMovies = (model.movies as? SourceMoviesState.Ready)?.movies.orEmpty()
-    var focusedMovieId by remember(model.activeSource?.kind, model.activeFilter) { mutableStateOf<String?>(null) }
-
+    val library = model.library
+    val hasConnectedSource = library.connectedSources.isNotEmpty()
+    val activeRails = if (library.search.isSearchMode) library.search.rails else library.browseRails
     val focusedMovie =
-        remember(readyMovies, focusedMovieId) {
-            readyMovies.firstOrNull { it.id == focusedMovieId } ?: readyMovies.firstOrNull()
+        remember(activeRails, library.focusedMovieRef, library.search.isSearchMode) {
+            resolveFocusedMovie(
+                rails = activeRails,
+                focusedRef = library.focusedMovieRef,
+                inSearch = library.search.isSearchMode,
+            )
         }
-
-    LaunchedEffect(readyMovies) {
-        if (readyMovies.isNotEmpty() && readyMovies.none { it.id == focusedMovieId }) {
-            focusedMovieId = readyMovies.first().id
-        }
-    }
 
     val backdropBitmap =
         rememberRemoteArtwork(
@@ -403,17 +365,19 @@ fun MovieNightLobbyScreen(
 
     var showStopConfirm by remember { mutableStateOf(false) }
     var showStartOverConfirm by remember { mutableStateOf(false) }
-    var showSourceSwitcher by remember { mutableStateOf(false) }
+    var endShowFocusRecoveryToken by remember { mutableIntStateOf(0) }
 
     val resumeFocus = remember { FocusRequester() }
-    val primaryFocus = remember { FocusRequester() }
+    val triviaPrimaryFocus = remember { FocusRequester() }
 
-    LaunchedEffect(hasConnectedSource, model.mainMenu.resume != null, focusedMovie != null) {
-        runCatching {
-            if (model.mainMenu.resume != null) {
-                resumeFocus.requestFocus()
-            } else {
-                primaryFocus.requestFocus()
+    LaunchedEffect(hasConnectedSource, model.mainMenu.resume != null) {
+        if (!hasConnectedSource) {
+            runCatching {
+                if (model.mainMenu.resume != null) {
+                    resumeFocus.requestFocus()
+                } else {
+                    triviaPrimaryFocus.requestFocus()
+                }
             }
         }
     }
@@ -424,77 +388,54 @@ fun MovieNightLobbyScreen(
             dimStrength = LOBBY_BACKDROP_DIM,
         )
 
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        horizontal = CinemaTheme.space.safeHorizontal,
-                        vertical = CinemaTheme.space.safeVertical,
-                    ),
-            verticalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
-        ) {
-            LobbyTopBar(
-                connectedSources = model.connectedSources,
-                activeSource = model.activeSource,
-                update = if (hasConnectedSource) model.mainMenu.update else null,
-                onOpenSourceSwitcher = { showSourceSwitcher = true },
+        if (hasConnectedSource) {
+            ConnectedLibraryHome(
+                model = model,
+                focusedMovie = focusedMovie,
+                resumeFocus = resumeFocus,
+                endShowFocusRecoveryToken = endShowFocusRecoveryToken,
+                artworkLoader = artworkLoader,
+                artworkRetryKey = artworkRetryKey,
+                onRequestStartOver = { showStartOverConfirm = true },
+                onRequestEndShow = { showStopConfirm = true },
                 actions = actions,
             )
-
-            model.mainMenu.resume?.let { resume ->
-                InProgressShowBanner(
-                    resume = resume,
-                    resumeFocus = resumeFocus,
-                    onResume = actions.session.onResume,
-                    onStartOver = { showStartOverConfirm = true },
-                    onEndShow = { showStopConfirm = true },
-                )
-            }
-
-            if (hasConnectedSource) {
-                ConnectedLibraryHome(
-                    moviesState = model.movies,
-                    activeFilter = model.activeFilter,
-                    focusedMovie = focusedMovie,
-                    compact = model.mainMenu.resume != null,
-                    primaryFocus = primaryFocus,
-                    artworkLoader = artworkLoader,
-                    artworkRetryKey = artworkRetryKey,
-                    onMovieFocused = { focusedMovieId = it.id },
+        } else {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            horizontal = CinemaTheme.space.safeHorizontal,
+                            vertical = CinemaTheme.space.safeVertical,
+                        ),
+                verticalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
+            ) {
+                LobbyTopBar(
+                    librarySummary = TopBarLibrarySummary.Empty,
+                    update = null,
                     actions = actions,
                 )
-            } else {
+
+                model.mainMenu.resume?.let { resume ->
+                    InProgressShowBanner(
+                        resume = resume,
+                        resumeFocus = resumeFocus,
+                        onResume = actions.session.onResume,
+                        onStartOver = { showStartOverConfirm = true },
+                        onEndShow = { showStopConfirm = true },
+                    )
+                }
+
                 TriviaFirstHome(
                     model = model,
-                    primaryFocus = primaryFocus,
+                    primaryFocus = triviaPrimaryFocus,
                     artworkLoader = artworkLoader,
                     artworkRetryKey = artworkRetryKey,
                     actions = actions,
                 )
             }
-        }
-
-        if (showSourceSwitcher && model.connectedSources.size >= 2) {
-            SourceSwitcherDialog(
-                connectedSources = model.connectedSources,
-                onSelectSource = { kind ->
-                    showSourceSwitcher = false
-                    val alreadyReadyActive =
-                        kind == model.activeSource?.kind &&
-                            model.movies is SourceMoviesState.Ready &&
-                            model.activeFilter == MediaFilter.ALL
-                    if (!alreadyReadyActive) {
-                        actions.library.onSelectSource(kind)
-                    }
-                },
-                onManageConnections = {
-                    showSourceSwitcher = false
-                    actions.onOpenConnections()
-                },
-                onDismiss = { showSourceSwitcher = false },
-            )
         }
 
         if (showStopConfirm) {
@@ -506,7 +447,11 @@ fun MovieNightLobbyScreen(
                 destructive = true,
                 onConfirm = {
                     showStopConfirm = false
-                    runCatching { primaryFocus.requestFocus() }
+                    if (!hasConnectedSource) {
+                        runCatching { triviaPrimaryFocus.requestFocus() }
+                    } else {
+                        endShowFocusRecoveryToken += 1
+                    }
                     actions.session.onStopShow()
                 },
                 onDismiss = { showStopConfirm = false },
@@ -532,73 +477,97 @@ fun MovieNightLobbyScreen(
 
 @Composable
 private fun LobbyTopBar(
-    connectedSources: List<SourceSummary>,
-    activeSource: SourceSummary?,
+    librarySummary: TopBarLibrarySummary,
     update: UpdatePillCopy?,
-    onOpenSourceSwitcher: () -> Unit,
     actions: LobbyActions,
 ) {
     val colors = CinemaTheme.colors
-    val clockText = HomeChrome.rememberWallClockText()
-    val shownSource = activeSource?.takeIf { it.connected } ?: connectedSources.firstOrNull()
+    val context = LocalContext.current
+    val isTv = remember(context) { context.isTelevision() }
+    val windowSize = LocalWindowInfo.current.containerSize
+    val windowWidth = with(LocalDensity.current) { windowSize.width.toDp() }
+    val hasLibrarySummary = librarySummary !is TopBarLibrarySummary.Empty
+    val stackSummaryBelow = hasLibrarySummary && !isTv && windowWidth < NARROW_PILL_STACK_WIDTH
+    val showClock = isTv || !hasLibrarySummary || windowWidth >= NARROW_CLOCK_HIDE_WIDTH
+    val clockText = if (showClock) HomeChrome.rememberWallClockText() else ""
+    val barSpacing = if (hasLibrarySummary) CinemaTheme.space.sm else CinemaTheme.space.md
+    val brandText =
+        if (hasLibrarySummary) {
+            stringResource(R.string.app_name)
+        } else {
+            stringResource(R.string.cinema_brand_lockup)
+        }
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(CinemaTheme.space.xs),
     ) {
         Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(barSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TvSectionEyebrow(
-                text = stringResource(R.string.cinema_brand_lockup),
-                color = colors.primary,
-            )
-            Text(
-                text = clockText,
-                style = CinemaTheme.type.mono,
-                color = colors.onSurface,
-                maxLines = 1,
-            )
-            if (shownSource != null && connectedSources.isNotEmpty()) {
-                HomeChrome.ConnectedSourcePill(
-                    source = shownSource,
-                    interactive = connectedSources.size >= 2,
-                    onClick = onOpenSourceSwitcher,
-                    modifier = Modifier.weight(1f, fill = false),
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(barSpacing),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TvSectionEyebrow(
+                    text = brandText,
+                    color = colors.primary,
+                )
+                if (showClock) {
+                    Text(
+                        text = clockText,
+                        style = CinemaTheme.type.mono,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                    )
+                }
+                if (hasLibrarySummary && !stackSummaryBelow) {
+                    LibrarySummaryPill(
+                        summary = librarySummary,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (update != null) {
+                    HomeChrome.TopBarCompactAction(
+                        label = stringResource(R.string.update_pill_download),
+                        iconRes = R.drawable.ic_info,
+                        tonal = true,
+                        compact = hasLibrarySummary,
+                        onClick = { actions.notices.onOpenUpdate(update) },
+                    )
+                }
+                HomeChrome.TopBarCompactAction(
+                    label = stringResource(R.string.home_nav_connections),
+                    iconRes = R.drawable.ic_connections,
+                    compact = hasLibrarySummary,
+                    onClick = { actions.onOpenConnections(null) },
+                )
+                HomeChrome.TopBarCompactAction(
+                    label = stringResource(R.string.menu_settings),
+                    iconRes = R.drawable.ic_settings,
+                    compact = hasLibrarySummary,
+                    onClick = actions.onOpenSettings,
+                )
+                HomeChrome.TopBarCompactAction(
+                    label = stringResource(R.string.menu_support),
+                    iconRes = R.drawable.ic_heart,
+                    compact = hasLibrarySummary,
+                    onClick = actions.onOpenSupport,
                 )
             }
         }
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (update != null) {
-                HomeChrome.TopBarCompactAction(
-                    label = stringResource(R.string.update_pill_download),
-                    iconRes = R.drawable.ic_info,
-                    tonal = true,
-                    onClick = { actions.notices.onOpenUpdate(update) },
-                )
-            }
-            HomeChrome.TopBarCompactAction(
-                label = stringResource(R.string.home_nav_connections),
-                iconRes = R.drawable.ic_connections,
-                onClick = actions.onOpenConnections,
-            )
-            HomeChrome.TopBarCompactAction(
-                label = stringResource(R.string.menu_settings),
-                iconRes = R.drawable.ic_settings,
-                onClick = actions.onOpenSettings,
-            )
-            HomeChrome.TopBarCompactAction(
-                label = stringResource(R.string.menu_support),
-                iconRes = R.drawable.ic_heart,
-                onClick = actions.onOpenSupport,
-            )
+        if (stackSummaryBelow) {
+            LibrarySummaryPill(summary = librarySummary)
         }
     }
 }
@@ -836,7 +805,7 @@ private fun SingleSlotHomeNotice(
                 body = stringResource(R.string.home_notice_connections_body),
                 iconRes = R.drawable.ic_connections,
                 primaryActionLabel = stringResource(R.string.home_notice_connections_cta),
-                onPrimaryAction = actions.onOpenConnections,
+                onPrimaryAction = { actions.onOpenConnections(null) },
                 dismissActionLabel = stringResource(R.string.donate_bar_dismiss),
                 onDismissAction = {
                     runCatching { primaryFocus.requestFocus() }
@@ -864,332 +833,1123 @@ private fun SingleSlotHomeNotice(
 
 @Composable
 private fun ConnectedLibraryHome(
-    moviesState: SourceMoviesState,
-    activeFilter: MediaFilter,
+    model: LobbyUiModel,
     focusedMovie: SourceMovie?,
-    compact: Boolean,
-    primaryFocus: FocusRequester,
+    resumeFocus: FocusRequester,
+    endShowFocusRecoveryToken: Int,
     artworkLoader: RemoteArtworkLoader,
     artworkRetryKey: Any,
-    onMovieFocused: (SourceMovie) -> Unit,
+    onRequestStartOver: () -> Unit,
+    onRequestEndShow: () -> Unit,
     actions: LobbyActions,
 ) {
-    val colors = CinemaTheme.colors
     val context = LocalContext.current
-    val reduceMotion = remember(context) { context.animationsDisabled() }
-    val readyCount = (moviesState as? SourceMoviesState.Ready)?.movies?.size
+    val isTv = remember(context) { context.isTelevision() }
+    val windowSize = LocalWindowInfo.current.containerSize
+    val windowHeight = with(LocalDensity.current) { windowSize.height.toDp() }
+    val library = model.library
+    val search = library.search
+    val activeRails = if (search.isSearchMode) search.rails else library.browseRails
+    val showLocalNetBanner = remember(activeRails) { hasAnyLocalNetworkError(activeRails) }
+    val showBrowseShowAll =
+        remember(library.browseRails, library.activeFilter) {
+            allRailsEmptyAndSettled(library.browseRails) && library.activeFilter != MediaFilter.ALL
+        }
+    val showSearchNoneFound =
+        remember(search.rails) {
+            search.rails.isNotEmpty() && allRailsEmptyAndSettled(search.rails)
+        }
+    val librarySummary =
+        remember(library.connectedSources, library.browseRails, search.rails) {
+            summarizeTopBarLibraries(
+                connectedSources = library.connectedSources,
+                browseRails = library.browseRails,
+                searchRails = search.rails,
+            )
+        }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(CinemaTheme.space.sm),
-    ) {
-        Column(
-            modifier = Modifier.widthIn(max = HERO_MAX_WIDTH),
-            verticalArrangement = Arrangement.spacedBy(if (compact) CinemaTheme.space.xs else HERO_VERTICAL_GAP),
+    val columnState = rememberLazyListState()
+    val focusState = remember { ConnectedFocusState() }
+    val restoredBrowseRef = library.focusedMovieRef?.takeIf { !it.inSearch }
+    val restoredSearchRef = library.focusedMovieRef?.takeIf { it.inSearch }
+    val targetBrowseRail =
+        remember(library.browseRails, restoredBrowseRef) {
+            ConnectedHomeHelpers.resolveTargetRail(library.browseRails, restoredBrowseRef)
+        }
+    val targetSearchRail =
+        remember(search.rails, restoredSearchRef) {
+            ConnectedHomeHelpers.resolveTargetRail(search.rails, restoredSearchRef)
+        }
+    val columnLayout =
+        remember(
+            model.mainMenu.resume != null,
+            search.isSearchMode,
+            showLocalNetBanner,
+            showBrowseShowAll,
+            showSearchNoneFound,
+            library.browseRails,
+            search.rails,
         ) {
-            AnimatedContent(
-                targetState = focusedMovie,
-                transitionSpec = {
-                    val ms = if (reduceMotion) 0 else HERO_CROSSFADE_MS
-                    fadeIn(tween(ms)) togetherWith fadeOut(tween(ms))
+            LobbyColumnLayout(
+                hasResume = model.mainMenu.resume != null,
+                isSearchMode = search.isSearchMode,
+                showLocalNetBanner = showLocalNetBanner,
+                showBrowseShowAll = showBrowseShowAll,
+                showSearchNoneFound = showSearchNoneFound,
+                browseRails = library.browseRails,
+                searchRails = search.rails,
+            )
+        }
+
+    ConnectedFocusEffects.Bind(
+        model = model,
+        columnState = columnState,
+        layout = columnLayout,
+        focusState = focusState,
+        resumeFocus = resumeFocus,
+        endShowFocusRecoveryToken = endShowFocusRecoveryToken,
+        targetBrowseKind = targetBrowseRail?.kind,
+        targetSearchKind = targetSearchRail?.kind,
+        actions = actions,
+    )
+
+    BackHandler(enabled = search.isSearchMode) {
+        focusState.isSearchEditing = false
+        focusState.pendingRestoreSearchBoxFocus = false
+        focusState.pendingFocusBrowseSearchButton = true
+        actions.library.search.onExitSearch()
+    }
+
+    val browseLaneActions =
+        remember(actions, focusState) {
+            ConnectedHomeHelpers.laneActions(actions = actions, isSearch = false, focusState = focusState)
+        }
+    val searchLaneActions =
+        remember(actions, focusState) {
+            ConnectedHomeHelpers.laneActions(actions = actions, isSearch = true, focusState = focusState)
+        }
+
+    LazyColumn(
+        state = columnState,
+        modifier =
+            Modifier
+                .lobbyContainerModifier(isTv)
+                .onPreviewKeyEvent { keyEvent ->
+                    ConnectedHomeHelpers.handleRootKeyEvent(
+                        native = keyEvent.nativeKeyEvent,
+                        focusState = focusState,
+                        onOpenSearch = actions.library.search.onOpenSearch,
+                    )
                 },
-                label = "lobbyHeroMovie",
-            ) { current ->
-                Column(verticalArrangement = Arrangement.spacedBy(HERO_INNER_GAP)) {
-                    Text(
-                        text = current?.name ?: stringResource(R.string.cinema_lobby_title),
-                        style = if (compact) CinemaTheme.type.headline else CinemaTheme.type.hero,
-                        color = colors.onSurfaceStrong,
-                        maxLines = if (compact) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        contentPadding = ConnectedHomeHelpers.containerPadding(isTv),
+        verticalArrangement = Arrangement.spacedBy(CONNECTED_SECTION_GAP),
+    ) {
+        item(key = "top_bar") {
+            LobbyTopBar(
+                librarySummary = librarySummary,
+                update = model.mainMenu.update,
+                actions = actions,
+            )
+        }
 
-                    if (current != null) {
-                        HomeChrome.MovieMetadataRow(movie = current)
-                    }
-
-                    val synopsis =
-                        current?.overview?.trim()?.takeIf { it.isNotEmpty() }
-                            ?: stringResource(R.string.cinema_lobby_subtitle)
-                    Text(
-                        text = synopsis,
-                        style = CinemaTheme.type.body,
-                        color = colors.muted,
-                        maxLines = if (compact) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(CinemaTheme.space.xs))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TvPrimaryButton(
-                    text = stringResource(R.string.home_plan_movie_night),
-                    onClick = { actions.onOpenSetup(focusedMovie, null) },
-                    enabled = focusedMovie != null,
-                    modifier = if (focusedMovie != null) Modifier.focusRequester(primaryFocus) else Modifier,
-                )
-                TvSecondaryButton(
-                    text = stringResource(R.string.home_play_now),
-                    iconRes = R.drawable.ic_play,
-                    onClick = { focusedMovie?.let(actions.library.onPlayNow) },
-                    enabled = focusedMovie != null,
-                )
-                TvGhostButton(
-                    text = stringResource(R.string.cinema_trivia_only),
-                    onClick = { actions.onOpenSetup(null, null) },
-                    modifier = if (focusedMovie == null) Modifier.focusRequester(primaryFocus) else Modifier,
+        model.mainMenu.resume?.let { resume ->
+            item(key = "resume_banner") {
+                InProgressShowBanner(
+                    resume = resume,
+                    resumeFocus = resumeFocus,
+                    onResume = actions.session.onResume,
+                    onStartOver = onRequestStartOver,
+                    onEndShow = onRequestEndShow,
                 )
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LazyRow(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = FILTER_PAD_H, vertical = FILTER_PAD_V),
-                horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.sm),
-            ) {
-                items(FILTER_ITEMS, key = { it.first.name }) { (filter, labelRes) ->
-                    TvChoiceChip(
-                        label = stringResource(labelRes),
-                        selected = activeFilter == filter,
-                        onClick = { actions.library.onSelectFilter(filter) },
-                    )
-                }
-            }
-            if (readyCount != null) {
-                Text(
-                    text = pluralStringResource(R.plurals.cinema_movies_count, readyCount, readyCount),
-                    style = CinemaTheme.type.detail,
-                    color = colors.muted,
-                    maxLines = 1,
-                )
-            }
+        if (!search.isSearchMode) {
+            ConnectedHomeHelpers.addBrowseItems(
+                scope = this,
+                args =
+                    ConnectedBrowseArgs(
+                        model = model,
+                        focusedMovie = focusedMovie,
+                        isTv = isTv,
+                        compactHero = model.mainMenu.resume != null || windowHeight < COMPACT_HERO_MAX_HEIGHT,
+                        layout = columnLayout,
+                        targetRailKind = targetBrowseRail?.kind,
+                        focusState = focusState,
+                        render = ConnectedLaneRender(artworkLoader, artworkRetryKey, browseLaneActions),
+                        actions = actions,
+                    ),
+            )
+        } else {
+            ConnectedHomeHelpers.addSearchItems(
+                scope = this,
+                args =
+                    ConnectedSearchArgs(
+                        library = library,
+                        layout = columnLayout,
+                        targetRailKind = targetSearchRail?.kind,
+                        restoredRef = restoredSearchRef,
+                        focusState = focusState,
+                        render = ConnectedLaneRender(artworkLoader, artworkRetryKey, searchLaneActions),
+                        actions = actions,
+                    ),
+            )
         }
+    }
+}
 
-        MoviePosterRailSection(
-            moviesState = moviesState,
-            artworkLoader = artworkLoader,
-            artworkRetryKey = artworkRetryKey,
-            onMovieFocused = onMovieFocused,
-            onMovieSelected = { actions.onOpenSetup(it, null) },
-            onRetry = actions.library.onRetryMovies,
-            onOpenConnections = actions.onOpenConnections,
+private class ConnectedFocusState {
+    val browseSearchButtonFocus = FocusRequester()
+    val searchBoxFocus = FocusRequester()
+    val firstBrowsePosterFocus = FocusRequester()
+    val firstSearchPosterFocus = FocusRequester()
+    val localNetBannerFocus = FocusRequester()
+    val fallbackHeroFocus = FocusRequester()
+    val recoveryLaneCtaFocus = FocusRequester()
+
+    var userHasInteracted by mutableStateOf(false)
+    var initialFocusApplied by mutableStateOf(false)
+    var isSearchEditing by mutableStateOf(false)
+    var editInputFocusToken by mutableIntStateOf(0)
+    var pendingScrollToSearchBar by mutableStateOf(false)
+    var pendingRestoreSearchBoxFocus by mutableStateOf(false)
+    var pendingFocusBrowseSearchButton by mutableStateOf(false)
+    var interactedSinceSearchSubmit by mutableStateOf(false)
+
+    var pendingBrowseLaneFocusKind by mutableStateOf<MediaSourceKind?>(null)
+    var browseLaneFocusToken by mutableIntStateOf(0)
+    var pendingSearchLaneFocusKind by mutableStateOf<MediaSourceKind?>(null)
+    var searchLaneFocusToken by mutableIntStateOf(0)
+
+    var pendingRecoveryFocusKind by mutableStateOf<MediaSourceKind?>(null)
+    var recoverySawLoading by mutableStateOf(false)
+    var recoveryLaneFocusToken by mutableIntStateOf(0)
+    var pendingBannerRecoveryFocus by mutableStateOf(false)
+}
+
+private data class LobbyColumnLayout(
+    val hasResume: Boolean,
+    val isSearchMode: Boolean,
+    val showLocalNetBanner: Boolean,
+    val showBrowseShowAll: Boolean,
+    val showSearchNoneFound: Boolean,
+    val browseRails: List<SourceRail>,
+    val searchRails: List<SourceRail>,
+) {
+    val resumeIndex: Int get() = if (hasResume) 1 else -1
+    private val contentStart: Int get() = if (hasResume) 2 else 1
+    val heroIndex: Int get() = contentStart
+    val controlRowIndex: Int get() = contentStart + 1
+    val searchBarIndex: Int get() = contentStart
+    val localNetBannerIndex: Int get() = if (isSearchMode) contentStart + 1 else contentStart + 2
+
+    fun browseLaneIndex(kind: MediaSourceKind): Int {
+        val offset = browseRails.indexOfFirst { it.kind == kind }
+        if (offset < 0) return -1
+        var start = contentStart + 2
+        if (showLocalNetBanner) start += 1
+        if (showBrowseShowAll) start += 1
+        return start + offset
+    }
+
+    fun searchLaneIndex(kind: MediaSourceKind): Int {
+        val offset = searchRails.indexOfFirst { it.kind == kind }
+        if (offset < 0) return -1
+        var start = contentStart + 1
+        if (showLocalNetBanner) start += 1
+        if (showSearchNoneFound) start += 1
+        return start + offset
+    }
+}
+
+private class ConnectedLaneRender(
+    val artworkLoader: RemoteArtworkLoader,
+    val artworkRetryKey: Any,
+    val laneActions: SourceLaneActions,
+)
+
+private class ConnectedBrowseArgs(
+    val model: LobbyUiModel,
+    val focusedMovie: SourceMovie?,
+    val isTv: Boolean,
+    val compactHero: Boolean,
+    val layout: LobbyColumnLayout,
+    val targetRailKind: MediaSourceKind?,
+    val focusState: ConnectedFocusState,
+    val render: ConnectedLaneRender,
+    val actions: LobbyActions,
+)
+
+private class ConnectedSearchArgs(
+    val library: LobbyLibraryState,
+    val layout: LobbyColumnLayout,
+    val targetRailKind: MediaSourceKind?,
+    val restoredRef: FocusedMovieRef?,
+    val focusState: ConnectedFocusState,
+    val render: ConnectedLaneRender,
+    val actions: LobbyActions,
+)
+
+private fun Modifier.lobbyContainerModifier(isTv: Boolean): Modifier =
+    if (isTv) {
+        fillMaxSize()
+    } else {
+        fillMaxSize()
+            .displayCutoutPadding()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
+    }
+
+private object ConnectedFocusEffects {
+    @Composable
+    fun Bind(
+        model: LobbyUiModel,
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        resumeFocus: FocusRequester,
+        endShowFocusRecoveryToken: Int,
+        targetBrowseKind: MediaSourceKind?,
+        targetSearchKind: MediaSourceKind?,
+        actions: LobbyActions,
+    ) {
+        val library = model.library
+        val browseRailsSettled =
+            remember(library.browseRails) {
+                library.browseRails.isNotEmpty() &&
+                    library.browseRails.none { it.content is SourceRailContent.Idle || it.content is SourceRailContent.Loading }
+            }
+
+        BindBrowse(
+            columnState = columnState,
+            layout = layout,
+            focusState = focusState,
+            resumeFocus = resumeFocus,
+            endShowFocusRecoveryToken = endShowFocusRecoveryToken,
+            targetBrowseKind = targetBrowseKind,
+            browseRailsSettled = browseRailsSettled,
+        )
+
+        BindSearch(
+            search = library.search,
+            columnState = columnState,
+            layout = layout,
+            focusState = focusState,
+            targetSearchKind = targetSearchKind,
+            onConsumePendingSearchResultFocus = actions.library.search.onConsumePendingSearchResultFocus,
+        )
+
+        BindRecovery(
+            library = library,
+            columnState = columnState,
+            layout = layout,
+            focusState = focusState,
+            targetBrowseKind = targetBrowseKind,
+            targetSearchKind = targetSearchKind,
+            browseRailsSettled = browseRailsSettled,
         )
     }
-}
 
-@Composable
-private fun MoviePosterRailSection(
-    moviesState: SourceMoviesState,
-    artworkLoader: RemoteArtworkLoader,
-    artworkRetryKey: Any,
-    onMovieFocused: (SourceMovie) -> Unit,
-    onMovieSelected: (SourceMovie) -> Unit,
-    onRetry: () -> Unit,
-    onOpenConnections: () -> Unit,
-) {
-    val colors = CinemaTheme.colors
-    when (moviesState) {
-        SourceMoviesState.Idle, SourceMoviesState.Loading -> {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(POSTER_CARD_HEIGHT),
-                horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(LOADING_SPINNER_SIZE),
-                    color = colors.primary,
-                    strokeWidth = LOADING_SPINNER_STROKE,
-                )
-                Text(
-                    text = stringResource(R.string.cinema_movies_loading),
-                    style = CinemaTheme.type.body,
-                    color = colors.onSurface,
-                )
-            }
+    @Composable
+    private fun BindBrowse(
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        resumeFocus: FocusRequester,
+        endShowFocusRecoveryToken: Int,
+        targetBrowseKind: MediaSourceKind?,
+        browseRailsSettled: Boolean,
+    ) {
+        LaunchedEffect(
+            layout.isSearchMode,
+            layout.hasResume,
+            targetBrowseKind,
+            layout.showLocalNetBanner,
+            browseRailsSettled,
+        ) {
+            applyInitialBrowseFocus(
+                columnState = columnState,
+                layout = layout,
+                focusState = focusState,
+                resumeFocus = resumeFocus,
+                targetBrowseKind = targetBrowseKind,
+                browseRailsSettled = browseRailsSettled,
+            )
         }
-        is SourceMoviesState.Failed -> {
-            val primaryActionLabelRes =
-                if (moviesState.reason == SourceLoadFailureReason.LocalNetworkRequired && isLocalNetworkPermissionEnforced()) {
-                    R.string.sources_allow_local_net
-                } else {
-                    R.string.cinema_movies_retry
-                }
-            TvPanel(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.cinema_movies_error),
-                    style = CinemaTheme.type.title,
-                    color = colors.error,
-                )
-                if (moviesState.message.isNotBlank()) {
-                    Text(
-                        text = moviesState.message,
-                        style = CinemaTheme.type.detail,
-                        color = colors.muted,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+
+        LaunchedEffect(layout.isSearchMode, focusState.pendingFocusBrowseSearchButton) {
+            if (!layout.isSearchMode && focusState.pendingFocusBrowseSearchButton) {
+                val focused =
+                    scrollAndRequestFocus(
+                        columnState = columnState,
+                        targetIndex = layout.controlRowIndex,
+                        requester = focusState.browseSearchButtonFocus,
+                        preferTopOfList = true,
                     )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md)) {
-                    TvPrimaryButton(
-                        text = stringResource(primaryActionLabelRes),
-                        onClick = onRetry,
-                    )
-                    TvSecondaryButton(
-                        text = stringResource(R.string.home_nav_connections),
-                        iconRes = R.drawable.ic_connections,
-                        onClick = onOpenConnections,
-                    )
+                if (focused) {
+                    focusState.pendingFocusBrowseSearchButton = false
                 }
             }
         }
-        is SourceMoviesState.Ready -> {
-            if (moviesState.movies.isEmpty()) {
-                TvPanel(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.cinema_movies_empty),
-                        style = CinemaTheme.type.body,
-                        color = colors.muted,
-                    )
-                }
-            } else {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = RAIL_PAD_H, vertical = RAIL_PAD_V),
-                    horizontalArrangement = Arrangement.spacedBy(RAIL_ITEM_GAP),
-                ) {
-                    items(moviesState.movies, key = { it.id }) { movie ->
-                        val posterBitmap =
-                            rememberRemoteArtwork(
-                                loader = artworkLoader,
-                                url = movie.primaryImageUrl,
-                                maxWidth = POSTER_DECODE_WIDTH_PX,
-                                maxHeight = POSTER_DECODE_HEIGHT_PX,
-                                retryKey = artworkRetryKey,
-                            )
-                        val subtitle =
-                            listOfNotNull(
-                                movie.year?.toString(),
-                                movie.formattedRuntime(),
-                            ).joinToString(separator = " · ").takeIf { it.isNotEmpty() }
-                        val badges = listOfNotNull(movie.videoBadge?.takeIf { it.isNotBlank() })
 
-                        TvPosterCard(
-                            title = movie.name,
-                            subtitle = subtitle,
-                            badges = badges,
-                            bitmap = posterBitmap,
-                            selected = false,
-                            onFocused = { onMovieFocused(movie) },
-                            onClick = { onMovieSelected(movie) },
-                            modifier = Modifier.size(width = POSTER_CARD_WIDTH, height = POSTER_CARD_HEIGHT),
-                        )
+        LaunchedEffect(endShowFocusRecoveryToken) {
+            if (endShowFocusRecoveryToken <= 0) return@LaunchedEffect
+            recoverFocusAfterEndShow(
+                columnState = columnState,
+                layout = layout,
+                focusState = focusState,
+                targetBrowseKind = targetBrowseKind,
+            )
+        }
+    }
+
+    @Composable
+    private fun BindSearch(
+        search: LobbySearchState,
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        targetSearchKind: MediaSourceKind?,
+        onConsumePendingSearchResultFocus: () -> Unit,
+    ) {
+        LaunchedEffect(search.query, search.pendingFocusFirstResult) {
+            if (search.pendingFocusFirstResult) {
+                focusState.interactedSinceSearchSubmit = false
+                focusState.isSearchEditing = false
+            }
+        }
+
+        LaunchedEffect(search.isSearchMode, focusState.pendingScrollToSearchBar) {
+            if (search.isSearchMode && focusState.pendingScrollToSearchBar) {
+                ensureItemVisible(columnState, layout.searchBarIndex, preferTopOfList = true)
+                focusState.pendingScrollToSearchBar = false
+            }
+        }
+
+        LaunchedEffect(search.isSearchMode, focusState.isSearchEditing, focusState.pendingRestoreSearchBoxFocus) {
+            if (search.isSearchMode && !focusState.isSearchEditing && focusState.pendingRestoreSearchBoxFocus) {
+                val focused =
+                    scrollAndRequestFocus(
+                        columnState = columnState,
+                        targetIndex = layout.searchBarIndex,
+                        requester = focusState.searchBoxFocus,
+                        preferTopOfList = true,
+                    )
+                if (focused) {
+                    focusState.pendingRestoreSearchBoxFocus = false
+                }
+            }
+        }
+
+        LaunchedEffect(search.isSearchMode, search.query, targetSearchKind == null, focusState.isSearchEditing) {
+            handleSearchEntryFocus(
+                search = search,
+                columnState = columnState,
+                layout = layout,
+                focusState = focusState,
+                targetSearchKind = targetSearchKind,
+            )
+        }
+
+        LaunchedEffect(
+            search.isSearchMode,
+            search.pendingFocusFirstResult,
+            focusState.isSearchEditing,
+            focusState.interactedSinceSearchSubmit,
+            targetSearchKind,
+            layout.showSearchNoneFound,
+        ) {
+            handleSearchResultFocus(
+                search = search,
+                columnState = columnState,
+                layout = layout,
+                focusState = focusState,
+                targetSearchKind = targetSearchKind,
+                onConsumePendingSearchResultFocus = onConsumePendingSearchResultFocus,
+            )
+        }
+    }
+
+    @Composable
+    private fun BindRecovery(
+        library: LobbyLibraryState,
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        targetBrowseKind: MediaSourceKind?,
+        targetSearchKind: MediaSourceKind?,
+        browseRailsSettled: Boolean,
+    ) {
+        val activeRails = if (library.search.isSearchMode) library.search.rails else library.browseRails
+        val recoveryKind = focusState.pendingRecoveryFocusKind
+        val recoveryRail = activeRails.firstOrNull { it.kind == recoveryKind }
+
+        LaunchedEffect(recoveryKind, recoveryRail?.content) {
+            val kind = recoveryKind ?: return@LaunchedEffect
+            val content = recoveryRail?.content ?: return@LaunchedEffect
+            handleLaneRecovery(
+                kind = kind,
+                content = content,
+                columnState = columnState,
+                layout = layout,
+                focusState = focusState,
+            )
+        }
+
+        LaunchedEffect(
+            focusState.pendingBannerRecoveryFocus,
+            layout.showLocalNetBanner,
+            targetBrowseKind,
+            targetSearchKind,
+            browseRailsSettled,
+        ) {
+            if (!focusState.pendingBannerRecoveryFocus || layout.showLocalNetBanner) return@LaunchedEffect
+            handleBannerRecovery(
+                columnState = columnState,
+                layout = layout,
+                focusState = focusState,
+                targetBrowseKind = targetBrowseKind,
+                targetSearchKind = targetSearchKind,
+                browseRailsSettled = browseRailsSettled,
+            )
+        }
+    }
+
+    private suspend fun scrollAndRequestFocus(
+        columnState: LazyListState,
+        targetIndex: Int,
+        requester: FocusRequester,
+        preferTopOfList: Boolean = false,
+    ): Boolean {
+        ensureItemVisible(columnState, targetIndex, preferTopOfList)
+        var focused = runCatching { requester.requestFocus() }.isSuccess
+        if (!focused) {
+            withFrameNanos {}
+            focused = runCatching { requester.requestFocus() }.isSuccess
+        }
+        if (!focused && targetIndex >= 0) {
+            columnState.scrollToItem(targetIndex)
+            withFrameNanos {}
+            focused = runCatching { requester.requestFocus() }.isSuccess
+        }
+        return focused
+    }
+
+    private suspend fun applyInitialBrowseFocus(
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        resumeFocus: FocusRequester,
+        targetBrowseKind: MediaSourceKind?,
+        browseRailsSettled: Boolean,
+    ) {
+        if (focusState.initialFocusApplied || focusState.userHasInteracted || layout.isSearchMode) return
+        when {
+            layout.hasResume -> {
+                if (scrollAndRequestFocus(columnState, layout.resumeIndex, resumeFocus, preferTopOfList = true)) {
+                    focusState.initialFocusApplied = true
+                }
+            }
+            targetBrowseKind != null ->
+                requestBrowseLaneFocus(columnState, layout, focusState, targetBrowseKind)
+            layout.showLocalNetBanner -> {
+                val focused =
+                    scrollAndRequestFocus(
+                        columnState = columnState,
+                        targetIndex = layout.localNetBannerIndex,
+                        requester = focusState.localNetBannerFocus,
+                        preferTopOfList = true,
+                    )
+                if (focused) {
+                    focusState.initialFocusApplied = true
+                }
+            }
+            browseRailsSettled -> {
+                val focused =
+                    scrollAndRequestFocus(
+                        columnState = columnState,
+                        targetIndex = layout.heroIndex,
+                        requester = focusState.fallbackHeroFocus,
+                        preferTopOfList = true,
+                    )
+                if (focused) {
+                    focusState.initialFocusApplied = true
+                }
+            }
+        }
+    }
+
+    private suspend fun recoverFocusAfterEndShow(
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        targetBrowseKind: MediaSourceKind?,
+    ) {
+        when {
+            layout.isSearchMode ->
+                scrollAndRequestFocus(
+                    columnState,
+                    layout.searchBarIndex,
+                    focusState.searchBoxFocus,
+                    preferTopOfList = true,
+                )
+            targetBrowseKind != null ->
+                requestBrowseLaneFocus(columnState, layout, focusState, targetBrowseKind)
+            layout.showLocalNetBanner ->
+                scrollAndRequestFocus(
+                    columnState,
+                    layout.localNetBannerIndex,
+                    focusState.localNetBannerFocus,
+                    preferTopOfList = true,
+                )
+            else ->
+                scrollAndRequestFocus(
+                    columnState,
+                    layout.heroIndex,
+                    focusState.fallbackHeroFocus,
+                    preferTopOfList = true,
+                )
+        }
+    }
+
+    private suspend fun handleSearchEntryFocus(
+        search: LobbySearchState,
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        targetSearchKind: MediaSourceKind?,
+    ) {
+        if (!search.isSearchMode || focusState.isSearchEditing) return
+        if (targetSearchKind == null) {
+            scrollAndRequestFocus(
+                columnState = columnState,
+                targetIndex = layout.searchBarIndex,
+                requester = focusState.searchBoxFocus,
+                preferTopOfList = true,
+            )
+        } else if (!focusState.initialFocusApplied && !focusState.userHasInteracted && !search.pendingFocusFirstResult) {
+            requestSearchLaneFocus(columnState, layout, focusState, targetSearchKind)
+        }
+    }
+
+    private suspend fun handleSearchResultFocus(
+        search: LobbySearchState,
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        targetSearchKind: MediaSourceKind?,
+        onConsumePendingSearchResultFocus: () -> Unit,
+    ) {
+        if (!search.isSearchMode || focusState.isSearchEditing || !search.pendingFocusFirstResult) return
+        if (focusState.interactedSinceSearchSubmit || layout.showSearchNoneFound) {
+            onConsumePendingSearchResultFocus()
+            return
+        }
+        if (targetSearchKind != null) {
+            requestSearchLaneFocus(columnState, layout, focusState, targetSearchKind)
+        }
+    }
+
+    private suspend fun handleLaneRecovery(
+        kind: MediaSourceKind,
+        content: SourceRailContent,
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+    ) {
+        when (content) {
+            SourceRailContent.Idle,
+            SourceRailContent.Loading,
+            -> focusState.recoverySawLoading = true
+            is SourceRailContent.Ready -> {
+                val laneIdx = if (layout.isSearchMode) layout.searchLaneIndex(kind) else layout.browseLaneIndex(kind)
+                if (content.movies.isNotEmpty()) {
+                    ensureItemVisible(columnState, laneIdx)
+                    focusState.recoveryLaneFocusToken += 1
+                } else if (scrollAndRequestFocus(columnState, laneIdx, focusState.recoveryLaneCtaFocus)) {
+                    clearLaneRecovery(focusState)
+                }
+            }
+            is SourceRailContent.Failed -> {
+                if (focusState.recoverySawLoading && content.reason != SourceLoadFailureReason.LocalNetworkRequired) {
+                    val laneIdx = if (layout.isSearchMode) layout.searchLaneIndex(kind) else layout.browseLaneIndex(kind)
+                    if (scrollAndRequestFocus(columnState, laneIdx, focusState.recoveryLaneCtaFocus)) {
+                        clearLaneRecovery(focusState)
                     }
                 }
             }
         }
     }
-}
 
-@Composable
-private fun SourceSwitcherDialog(
-    connectedSources: List<SourceSummary>,
-    onSelectSource: (MediaSourceKind) -> Unit,
-    onManageConnections: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = CinemaTheme.colors
-    val initialFocus = remember { FocusRequester() }
-    val activeIndex = remember(connectedSources) { connectedSources.indexOfFirst { it.active }.coerceAtLeast(0) }
-
-    LaunchedEffect(Unit) {
-        runCatching { initialFocus.requestFocus() }
+    private suspend fun handleBannerRecovery(
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        targetBrowseKind: MediaSourceKind?,
+        targetSearchKind: MediaSourceKind?,
+        browseRailsSettled: Boolean,
+    ) {
+        val handled =
+            when {
+                layout.isSearchMode && targetSearchKind != null -> {
+                    requestSearchLaneFocus(columnState, layout, focusState, targetSearchKind)
+                    true
+                }
+                layout.isSearchMode ->
+                    scrollAndRequestFocus(
+                        columnState = columnState,
+                        targetIndex = layout.searchBarIndex,
+                        requester = focusState.searchBoxFocus,
+                        preferTopOfList = true,
+                    )
+                targetBrowseKind != null -> {
+                    requestBrowseLaneFocus(columnState, layout, focusState, targetBrowseKind)
+                    true
+                }
+                browseRailsSettled ->
+                    scrollAndRequestFocus(
+                        columnState = columnState,
+                        targetIndex = layout.heroIndex,
+                        requester = focusState.fallbackHeroFocus,
+                        preferTopOfList = true,
+                    )
+                else -> false
+            }
+        if (handled) {
+            focusState.pendingBannerRecoveryFocus = false
+        }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    private suspend fun requestBrowseLaneFocus(
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        kind: MediaSourceKind,
     ) {
-        TvPanel(
-            elevated = true,
-            modifier = Modifier.widthIn(min = SWITCHER_MIN_WIDTH, max = SWITCHER_MAX_WIDTH),
-        ) {
-            TvSectionEyebrow(
-                text = stringResource(R.string.connections_section_connected),
-                color = colors.primary,
-            )
-            Text(
-                text = stringResource(R.string.home_switch_source_title),
-                style = CinemaTheme.type.headline,
-                color = colors.onSurfaceStrong,
-            )
+        ensureItemVisible(columnState, layout.browseLaneIndex(kind))
+        focusState.pendingBrowseLaneFocusKind = kind
+        focusState.browseLaneFocusToken += 1
+    }
 
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = CinemaTheme.space.xs),
-                verticalArrangement = Arrangement.spacedBy(CinemaTheme.space.sm),
-            ) {
-                connectedSources.forEachIndexed { index, source ->
-                    val label = stringResource(HomeChrome.sourceLabelRes(source.kind))
-                    val hostOrName =
-                        source.serverName?.takeIf { it.isNotBlank() }
-                            ?: source.subtitle?.takeIf { it.isNotBlank() }
-                    val rowSubtitle =
-                        when {
-                            hostOrName != null && source.movieCount != null ->
-                                pluralStringResource(
-                                    R.plurals.connections_source_movies_count,
-                                    source.movieCount,
-                                    hostOrName,
-                                    source.movieCount,
-                                )
-                            hostOrName != null -> hostOrName
-                            source.movieCount != null ->
-                                pluralStringResource(R.plurals.cinema_movies_count, source.movieCount, source.movieCount)
-                            else -> null
-                        }
+    private suspend fun requestSearchLaneFocus(
+        columnState: LazyListState,
+        layout: LobbyColumnLayout,
+        focusState: ConnectedFocusState,
+        kind: MediaSourceKind,
+    ) {
+        ensureItemVisible(columnState, layout.searchLaneIndex(kind))
+        focusState.pendingSearchLaneFocusKind = kind
+        focusState.searchLaneFocusToken += 1
+    }
 
-                    TvListRow(
-                        title = label,
-                        subtitle = rowSubtitle,
-                        iconRes = HomeChrome.sourceIconRes(source.kind),
-                        statusDotColor = if (source.active) colors.success else null,
-                        statusText = if (source.active) stringResource(R.string.sources_status_active) else null,
-                        showChevron = !source.active,
-                        onClick = { onSelectSource(source.kind) },
-                        modifier = if (index == activeIndex) Modifier.focusRequester(initialFocus) else Modifier,
+    private suspend fun ensureItemVisible(
+        columnState: LazyListState,
+        targetIndex: Int,
+        preferTopOfList: Boolean = false,
+    ) {
+        if (targetIndex < 0) return
+        if (columnState.layoutInfo.visibleItemsInfo.isEmpty()) {
+            withFrameNanos {}
+        }
+        val alreadyVisible = columnState.layoutInfo.visibleItemsInfo.any { it.index == targetIndex }
+        if (alreadyVisible && (!preferTopOfList || columnState.firstVisibleItemIndex == 0)) return
+        if (preferTopOfList) {
+            columnState.scrollToItem(0)
+            withFrameNanos {}
+            if (columnState.layoutInfo.visibleItemsInfo.any { it.index == targetIndex }) return
+        }
+        columnState.scrollToItem(targetIndex)
+        withFrameNanos {}
+    }
+
+    private fun clearLaneRecovery(focusState: ConnectedFocusState) {
+        focusState.pendingRecoveryFocusKind = null
+        focusState.recoverySawLoading = false
+    }
+}
+
+private object ConnectedHomeHelpers {
+    fun resolveTargetRail(
+        rails: List<SourceRail>,
+        restoredRef: FocusedMovieRef?,
+    ): SourceRail? =
+        restoredRef?.let { ref ->
+            rails.firstOrNull { rail ->
+                rail.kind == ref.sourceKind &&
+                    (rail.content as? SourceRailContent.Ready)?.movies?.any { it.id == ref.movieId } == true
+            }
+        } ?: rails.firstOrNull { (it.content as? SourceRailContent.Ready)?.movies?.isNotEmpty() == true }
+
+    fun laneActions(
+        actions: LobbyActions,
+        isSearch: Boolean,
+        focusState: ConnectedFocusState,
+    ): SourceLaneActions =
+        SourceLaneActions(
+            onMovieFocused = { movie -> actions.library.onMovieFocused(movie, isSearch) },
+            onMovieSelected = { movie -> actions.onOpenSetup(movie, null) },
+            onLoadMore = if (isSearch) actions.library.onLoadMoreSearch else actions.library.onLoadMoreBrowse,
+            onRetry = { kind, reason ->
+                if (reason != SourceLoadFailureReason.Unauthorized) {
+                    focusState.pendingRecoveryFocusKind = kind
+                    focusState.recoverySawLoading = false
+                }
+                actions.library.onRetrySource(kind, isSearch, reason)
+            },
+            onRetryTail = { kind, reason ->
+                actions.library.onRetrySource(kind, isSearch, reason)
+            },
+            onOpenConnections = actions.onOpenConnections,
+            onOpenAppSettings = actions.library.onOpenAppSettings,
+        )
+
+    @Composable
+    fun containerPadding(isTv: Boolean): PaddingValues =
+        if (isTv) {
+            PaddingValues(
+                horizontal = CinemaTheme.space.safeHorizontal,
+                vertical = CinemaTheme.space.safeVertical,
+            )
+        } else {
+            PaddingValues(horizontal = NON_TV_PAD_H, vertical = NON_TV_PAD_V)
+        }
+
+    fun handleRootKeyEvent(
+        native: KeyEvent,
+        focusState: ConnectedFocusState,
+        onOpenSearch: () -> Unit,
+    ): Boolean {
+        if (native.action != KeyEvent.ACTION_DOWN) return false
+        if (native.keyCode == KeyEvent.KEYCODE_SEARCH) {
+            focusState.isSearchEditing = true
+            focusState.pendingScrollToSearchBar = true
+            focusState.editInputFocusToken += 1
+            onOpenSearch()
+            return true
+        }
+        focusState.userHasInteracted = true
+        focusState.interactedSinceSearchSubmit = true
+        focusState.pendingRecoveryFocusKind = null
+        focusState.pendingBannerRecoveryFocus = false
+        return false
+    }
+
+    fun addBrowseItems(
+        scope: LazyListScope,
+        args: ConnectedBrowseArgs,
+    ) {
+        val library = args.model.library
+        val focusState = args.focusState
+        scope.item(key = "cinema_hero") {
+            CinemaHero(
+                focusedMovie = args.focusedMovie,
+                sourceCount = library.connectedSources.size,
+                compact = args.compactHero,
+                fallbackFocus = focusState.fallbackHeroFocus,
+                actions =
+                    CinemaHeroActions(
+                        onPlanMovieNight = { movie -> args.actions.onOpenSetup(movie, null) },
+                        onPlayNow = args.actions.library.onPlayNow,
+                        onTriviaOnly = { args.actions.onOpenSetup(null, null) },
+                    ),
+            )
+        }
+
+        val searchActions = args.actions.library.search
+        scope.item(key = "control_row") {
+            LibraryControlRow(
+                activeFilter = library.activeFilter,
+                voiceSearchAvailable = library.search.voiceAvailable,
+                voiceSearchError = library.search.voiceError,
+                searchButtonFocus = focusState.browseSearchButtonFocus,
+                actions =
+                    LibraryControlActions(
+                        onOpenSearch = {
+                            if (!args.isTv) {
+                                focusState.isSearchEditing = true
+                                focusState.editInputFocusToken += 1
+                            } else {
+                                focusState.isSearchEditing = false
+                            }
+                            searchActions.onOpenSearch()
+                        },
+                        onLaunchVoiceSearch = {
+                            focusState.isSearchEditing = false
+                            searchActions.onLaunchVoiceSearch()
+                        },
+                        onSelectFilter = args.actions.library.onSelectFilter,
+                    ),
+            )
+        }
+
+        if (args.layout.showLocalNetBanner) {
+            addLocalNetBannerItem(scope, library, focusState, args.actions)
+        }
+
+        if (args.layout.showBrowseShowAll) {
+            scope.item(key = "browse_show_all") {
+                Box(modifier = Modifier.padding(top = CinemaTheme.space.xs)) {
+                    TvSecondaryButton(
+                        text = stringResource(R.string.cinema_lane_show_all),
+                        onClick = {
+                            focusState.pendingFocusBrowseSearchButton = true
+                            runCatching { focusState.browseSearchButtonFocus.requestFocus() }
+                            args.actions.library.onSelectFilter(MediaFilter.ALL)
+                        },
                     )
                 }
             }
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TvSecondaryButton(
-                    text = stringResource(R.string.home_manage_connections),
-                    iconRes = R.drawable.ic_connections,
-                    onClick = onManageConnections,
-                )
-                TvGhostButton(
-                    text = stringResource(R.string.action_close),
-                    onClick = onDismiss,
-                )
-            }
+        addBrowseLanes(scope, args)
+    }
+
+    private fun addBrowseLanes(
+        scope: LazyListScope,
+        args: ConnectedBrowseArgs,
+    ) {
+        val library = args.model.library
+        val focusState = args.focusState
+        val restoredBrowseRef = library.focusedMovieRef?.takeIf { !it.inSearch }
+        scope.items(library.browseRails, key = { "browse_${it.kind.storageKey}" }) { rail ->
+            val isTargetLane = rail.kind == args.targetRailKind
+            val isPendingInitial = rail.kind == focusState.pendingBrowseLaneFocusKind
+            val isPendingRecovery = rail.kind == focusState.pendingRecoveryFocusKind
+            val restoredId = restoredBrowseRef?.takeIf { it.sourceKind == rail.kind }?.movieId
+            val laneToken =
+                when {
+                    isPendingRecovery -> focusState.recoveryLaneFocusToken
+                    isPendingInitial -> focusState.browseLaneFocusToken
+                    else -> 0
+                }
+            SourceMovieLane(
+                rail = rail,
+                isSearch = false,
+                storagePermanentlyDenied = library.storagePermanentlyDenied,
+                artworkLoader = args.render.artworkLoader,
+                artworkRetryKey = args.render.artworkRetryKey,
+                actions = args.render.laneActions,
+                focusConfig =
+                    SourceLaneFocusConfig(
+                        firstPosterFocus = if (isTargetLane) focusState.firstBrowsePosterFocus else null,
+                        restoredMovieId = if (isPendingRecovery) null else restoredId,
+                        focusRequestToken = laneToken,
+                        onFocusRestored = {
+                            if (isPendingRecovery) {
+                                focusState.pendingRecoveryFocusKind = null
+                                focusState.recoverySawLoading = false
+                            }
+                            if (isPendingInitial) {
+                                focusState.pendingBrowseLaneFocusKind = null
+                                focusState.initialFocusApplied = true
+                            }
+                        },
+                        recoveryCtaFocus = if (isPendingRecovery) focusState.recoveryLaneCtaFocus else null,
+                    ),
+            )
         }
     }
+
+    fun addSearchItems(
+        scope: LazyListScope,
+        args: ConnectedSearchArgs,
+    ) {
+        val library = args.library
+        val search = library.search
+        val focusState = args.focusState
+
+        addSearchBarItem(scope, library, focusState, args.actions.library.search)
+
+        if (args.layout.showLocalNetBanner) {
+            addLocalNetBannerItem(scope, library, focusState, args.actions)
+        }
+
+        if (search.query.trim().isEmpty()) {
+            scope.item(key = "search_prompt") {
+                SearchIdlePrompt(
+                    connectedSources = library.connectedSources,
+                    voiceSearchAvailable = search.voiceAvailable,
+                )
+            }
+        } else if (search.rails.isNotEmpty()) {
+            if (args.layout.showSearchNoneFound) {
+                scope.item(key = "search_none_found") {
+                    Text(
+                        text = stringResource(R.string.cinema_search_none_found_all, search.query.trim()),
+                        style = CinemaTheme.type.body,
+                        color = CinemaTheme.colors.muted,
+                        modifier = Modifier.padding(top = CinemaTheme.space.xs),
+                    )
+                }
+            }
+            addSearchLanes(scope, args)
+        }
+    }
+
+    private fun addSearchBarItem(
+        scope: LazyListScope,
+        library: LobbyLibraryState,
+        focusState: ConnectedFocusState,
+        searchActions: LobbySearchActions,
+    ) {
+        val search = library.search
+        scope.item(key = "search_bar") {
+            LibrarySearchBarRow(
+                state =
+                    LibrarySearchBarState(
+                        query = search.query,
+                        connectedSources = library.connectedSources,
+                        voiceSearchAvailable = search.voiceAvailable,
+                        voiceSearchError = search.voiceError,
+                        hasSearchRails = search.rails.isNotEmpty(),
+                        isEditing = focusState.isSearchEditing,
+                        editFocusToken = focusState.editInputFocusToken,
+                    ),
+                searchBoxFocus = focusState.searchBoxFocus,
+                actions =
+                    LibrarySearchBarActions(
+                        onQueryChanged = searchActions.onQueryChanged,
+                        onSubmit = {
+                            focusState.isSearchEditing = false
+                            focusState.pendingRestoreSearchBoxFocus = false
+                            focusState.interactedSinceSearchSubmit = false
+                            searchActions.onSubmitSearch()
+                        },
+                        onClearQuery = { keepEditing ->
+                            if (keepEditing) {
+                                focusState.isSearchEditing = true
+                                focusState.editInputFocusToken += 1
+                            } else {
+                                focusState.isSearchEditing = false
+                                focusState.pendingRestoreSearchBoxFocus = true
+                            }
+                            searchActions.onClearQuery()
+                        },
+                        onLaunchVoiceSearch = {
+                            focusState.isSearchEditing = false
+                            searchActions.onLaunchVoiceSearch()
+                        },
+                        onExitSearch = {
+                            focusState.isSearchEditing = false
+                            focusState.pendingRestoreSearchBoxFocus = false
+                            focusState.pendingFocusBrowseSearchButton = true
+                            searchActions.onExitSearch()
+                        },
+                        onEnterEditing = {
+                            focusState.isSearchEditing = true
+                            focusState.editInputFocusToken += 1
+                        },
+                        onExitEditing = { restoreBoxFocus ->
+                            focusState.isSearchEditing = false
+                            if (restoreBoxFocus) {
+                                focusState.pendingRestoreSearchBoxFocus = true
+                            }
+                        },
+                    ),
+            )
+        }
+    }
+
+    private fun addSearchLanes(
+        scope: LazyListScope,
+        args: ConnectedSearchArgs,
+    ) {
+        val library = args.library
+        val search = library.search
+        val focusState = args.focusState
+        val searchActions = args.actions.library.search
+        scope.items(search.rails, key = { "search_${it.kind.storageKey}" }) { rail ->
+            val isTargetLane = rail.kind == args.targetRailKind
+            val isPendingSearchFocus = rail.kind == focusState.pendingSearchLaneFocusKind
+            val isPendingRecovery = rail.kind == focusState.pendingRecoveryFocusKind
+            val restoredId = args.restoredRef?.takeIf { it.sourceKind == rail.kind }?.movieId
+            val laneToken =
+                when {
+                    isPendingRecovery -> focusState.recoveryLaneFocusToken
+                    isPendingSearchFocus -> focusState.searchLaneFocusToken
+                    else -> 0
+                }
+            SourceMovieLane(
+                rail = rail,
+                isSearch = true,
+                storagePermanentlyDenied = library.storagePermanentlyDenied,
+                artworkLoader = args.render.artworkLoader,
+                artworkRetryKey = args.render.artworkRetryKey,
+                actions = args.render.laneActions,
+                focusConfig =
+                    SourceLaneFocusConfig(
+                        firstPosterFocus = if (isTargetLane) focusState.firstSearchPosterFocus else null,
+                        restoredMovieId = if (isPendingRecovery || search.pendingFocusFirstResult) null else restoredId,
+                        focusRequestToken = laneToken,
+                        onFocusRestored = {
+                            if (isPendingRecovery) {
+                                focusState.pendingRecoveryFocusKind = null
+                                focusState.recoverySawLoading = false
+                            }
+                            if (isPendingSearchFocus) {
+                                focusState.pendingSearchLaneFocusKind = null
+                                focusState.initialFocusApplied = true
+                                if (search.pendingFocusFirstResult) {
+                                    searchActions.onConsumePendingSearchResultFocus()
+                                }
+                            }
+                        },
+                        recoveryCtaFocus = if (isPendingRecovery) focusState.recoveryLaneCtaFocus else null,
+                    ),
+            )
+        }
+    }
+
+    private fun addLocalNetBannerItem(
+        scope: LazyListScope,
+        library: LobbyLibraryState,
+        focusState: ConnectedFocusState,
+        actions: LobbyActions,
+    ) {
+        scope.item(key = "local_net_banner") {
+            LocalNetworkAccessBanner(
+                permanentlyDenied = library.localNetworkPermanentlyDenied,
+                onAllow = {
+                    focusState.pendingBannerRecoveryFocus = true
+                    actions.library.onRequestLocalNetwork()
+                },
+                onOpenSettings = actions.library.onOpenAppSettings,
+                ctaFocus = focusState.localNetBannerFocus,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchIdlePrompt(
+    connectedSources: List<SourceSummary>,
+    voiceSearchAvailable: Boolean,
+) {
+    val promptText =
+        when {
+            !voiceSearchAvailable -> stringResource(R.string.cinema_search_prompt_no_voice)
+            connectedSources.size == 1 -> {
+                val only = connectedSources.single()
+                val name =
+                    only.serverName?.takeIf { it.isNotBlank() }
+                        ?: stringResource(HomeChrome.sourceLabelRes(only.kind))
+                stringResource(R.string.cinema_search_prompt_one, name)
+            }
+            else ->
+                pluralStringResource(
+                    R.plurals.cinema_search_prompt_all,
+                    connectedSources.size,
+                    connectedSources.size,
+                )
+        }
+
+    Text(
+        text = promptText,
+        style = CinemaTheme.type.body,
+        color = CinemaTheme.colors.muted,
+        modifier = Modifier.padding(vertical = CinemaTheme.space.sm),
+    )
 }
 
 /** Shared Dish-styled confirmation dialog with Cancel focused by default for TV remote safety. */
@@ -1311,46 +2071,28 @@ internal fun MovieLaunchErrorDialog(
     }
 }
 
-private val FILTER_ITEMS: List<Pair<MediaFilter, Int>> =
-    listOf(
-        MediaFilter.ALL to R.string.cinema_filter_all,
-        MediaFilter.RECENTLY_ADDED to R.string.cinema_filter_recent,
-        MediaFilter.UNWATCHED to R.string.cinema_filter_unwatched,
-        MediaFilter.FAVORITES to R.string.cinema_filter_favorites,
-    )
-
 private const val LOBBY_BACKDROP_DIM = 0.68f
-private const val HERO_CROSSFADE_MS = 220
 private const val WALL_CLOCK_REFRESH_MS = 30_000L
 private const val BACKDROP_WIDTH_PX = 1920
 private const val BACKDROP_HEIGHT_PX = 1080
-private const val POSTER_DECODE_WIDTH_PX = 400
-private const val POSTER_DECODE_HEIGHT_PX = 600
 private const val PACK_COVER_DECODE_WIDTH_PX = 640
 private const val PACK_COVER_DECODE_HEIGHT_PX = 360
+private val COMPACT_HERO_MAX_HEIGHT = 480.dp
+private val NARROW_CLOCK_HIDE_WIDTH = 760.dp
+private val NARROW_PILL_STACK_WIDTH = 720.dp
 private val TRIVIA_HERO_MAX_WIDTH = 720.dp
-private val HERO_MAX_WIDTH = 640.dp
-private val HERO_VERTICAL_GAP = 6.dp
-private val HERO_INNER_GAP = 4.dp
-private val TOP_BAR_PILL_HEIGHT = 38.dp
-private val TOP_BAR_PILL_PAD_V = 6.dp
+private val CONNECTED_SECTION_GAP = 6.dp
+private val NON_TV_PAD_H = 16.dp
+private val NON_TV_PAD_V = 12.dp
 private val TOP_BAR_BTN_HEIGHT = 40.dp
 private val TOP_BAR_BTN_PAD_H = 14.dp
 private val TOP_BAR_BTN_PAD_V = 8.dp
+private val TOP_BAR_COMPACT_BTN_HEIGHT = 36.dp
+private val TOP_BAR_COMPACT_BTN_PAD_H = 10.dp
+private val TOP_BAR_COMPACT_BTN_PAD_V = 6.dp
 private val TOP_BAR_ICON_SIZE = 18.dp
-private val STATUS_DOT_SIZE = 8.dp
-private val HAIRLINE_WIDTH = 1.dp
 private val HOME_PACK_CARD_WIDTH = 228.dp
-private val FILTER_PAD_H = 6.dp
-private val FILTER_PAD_V = 6.dp
-private val POSTER_CARD_WIDTH = 116.dp
-private val POSTER_CARD_HEIGHT = 174.dp
 private val RAIL_PAD_H = 8.dp
 private val RAIL_PAD_V = 8.dp
-private val RAIL_ITEM_GAP = 16.dp
-private val LOADING_SPINNER_SIZE = 28.dp
-private val LOADING_SPINNER_STROKE = 3.dp
-private val SWITCHER_MIN_WIDTH = 480.dp
-private val SWITCHER_MAX_WIDTH = 620.dp
 private val DIALOG_MIN_WIDTH = 440.dp
 private val DIALOG_MAX_WIDTH = 560.dp

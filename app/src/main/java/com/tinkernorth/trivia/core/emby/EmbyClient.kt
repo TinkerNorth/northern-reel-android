@@ -9,6 +9,7 @@ import com.tinkernorth.trivia.core.net.resolveReference
 import com.tinkernorth.trivia.core.net.splitUriReference
 import com.tinkernorth.trivia.core.net.toUriString
 import com.tinkernorth.trivia.core.sources.MediaFilter
+import com.tinkernorth.trivia.core.sources.MoviePage
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -128,16 +129,24 @@ class EmbyClient internal constructor(
         }
     }
 
-    /** Fetches movies for the authenticated user mapped directly to unified [SourceMovie] entries. */
-    fun fetchMovies(
+    /** Fetches one incremental page of movies mapped to unified [SourceMovie] entries starting at [startIndex]. */
+    fun fetchMoviesPage(
         config: EmbyServerConfig,
         filter: MediaFilter = MediaFilter.ALL,
         searchQuery: String? = null,
+        startIndex: Int = 0,
         limit: Int = DEFAULT_MOVIES_LIMIT,
-    ): EmbyResult<List<SourceMovie>> {
+    ): EmbyResult<MoviePage> {
         val base = validateTarget(config.serverUrl) ?: return failureForTarget(config.serverUrl)
+        val safeStart = startIndex.coerceAtLeast(0)
         val safeLimit = limit.coerceIn(1, MAX_MOVIES_LIMIT)
-        val query = buildMoviesQuery(filter = filter, searchQuery = searchQuery, limit = safeLimit)
+        val query =
+            buildMoviesQuery(
+                filter = filter,
+                searchQuery = searchQuery,
+                startIndex = safeStart,
+                limit = safeLimit,
+            )
         val authHeader = buildAuthorizationHeader(deviceId = config.deviceId, appVersion = appVersion)
         val outcome =
             executeJsonWithFallback<EmbyItemsResponseDto>(
@@ -148,6 +157,7 @@ class EmbyClient internal constructor(
                 accessToken = config.accessToken,
             )
         return outcome.result.flatMap { response ->
+            val rawCount = response.items.size
             val movies =
                 response.items.mapNotNull { item ->
                     item.toSourceMovie(
@@ -156,9 +166,41 @@ class EmbyClient internal constructor(
                         encodeParam = ::urlEncode,
                     )
                 }
-            EmbyResult.Success(movies)
+            val total = response.totalRecordCount?.takeIf { it >= 0 }
+            val nextStartLong = safeStart.toLong() + rawCount.toLong()
+            val hasMore =
+                rawCount > 0 &&
+                    nextStartLong < Int.MAX_VALUE.toLong() &&
+                    if (total != null) {
+                        nextStartLong < total.toLong()
+                    } else {
+                        rawCount >= safeLimit
+                    }
+            EmbyResult.Success(
+                MoviePage(
+                    items = movies,
+                    totalCount = total,
+                    nextCursor = if (hasMore) nextStartLong.toInt().toString() else null,
+                    hasMore = hasMore,
+                ),
+            )
         }
     }
+
+    /** Fetches movies for the authenticated user mapped directly to unified [SourceMovie] entries. */
+    fun fetchMovies(
+        config: EmbyServerConfig,
+        filter: MediaFilter = MediaFilter.ALL,
+        searchQuery: String? = null,
+        limit: Int = DEFAULT_MOVIES_LIMIT,
+    ): EmbyResult<List<SourceMovie>> =
+        fetchMoviesPage(
+            config = config,
+            filter = filter,
+            searchQuery = searchQuery,
+            startIndex = 0,
+            limit = limit,
+        ).flatMap { page -> EmbyResult.Success(page.items) }
 
     /** Fetches active client sessions reported within the last 180 seconds via `GET /emby/Sessions`. */
     fun fetchActiveSessions(config: EmbyServerConfig): EmbyResult<List<EmbySession>> {
@@ -233,6 +275,7 @@ class EmbyClient internal constructor(
     private fun buildMoviesQuery(
         filter: MediaFilter,
         searchQuery: String?,
+        startIndex: Int,
         limit: Int,
     ): String {
         val params =
@@ -242,7 +285,9 @@ class EmbyClient internal constructor(
                 "Fields=$MOVIE_FIELDS",
                 "ImageTypeLimit=1",
                 "EnableImageTypes=Primary,Backdrop",
+                "StartIndex=$startIndex",
                 "Limit=$limit",
+                "EnableTotalRecordCount=true",
             )
         when (filter) {
             MediaFilter.ALL -> {

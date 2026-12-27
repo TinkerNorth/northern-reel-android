@@ -4,10 +4,13 @@
 package com.tinkernorth.trivia.source.sources
 
 import android.content.Context
+import com.tinkernorth.trivia.core.jellyfin.JellyfinClient
 import com.tinkernorth.trivia.core.jellyfin.JellyfinFailure
+import com.tinkernorth.trivia.core.jellyfin.JellyfinResult
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
+import com.tinkernorth.trivia.core.sources.MoviePage
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
 import com.tinkernorth.trivia.core.sources.SourceLoadException
 import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
@@ -18,7 +21,6 @@ import com.tinkernorth.trivia.core.sources.toJellyfinMovie
 import com.tinkernorth.trivia.core.sources.toSourceMovie
 import com.tinkernorth.trivia.source.jellyfin.JellyfinConnectionState
 import com.tinkernorth.trivia.source.jellyfin.JellyfinLaunchResult
-import com.tinkernorth.trivia.source.jellyfin.JellyfinMoviesState
 import com.tinkernorth.trivia.source.jellyfin.JellyfinRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -50,25 +52,53 @@ class JellyfinSourceAdapter
         override suspend fun loadMovies(
             filter: MediaFilter,
             searchQuery: String?,
-        ): Result<List<SourceMovie>> {
-            val connected =
-                repository.connectionState.value as? JellyfinConnectionState.Connected
+        ): Result<List<SourceMovie>> =
+            loadMoviesPage(
+                filter = filter,
+                searchQuery = searchQuery,
+                cursor = null,
+                pageSize = JellyfinClient.DEFAULT_MOVIES_LIMIT,
+            ).map { it.items }
+
+        override suspend fun loadMoviesPage(
+            filter: MediaFilter,
+            searchQuery: String?,
+            cursor: String?,
+            pageSize: Int,
+            forceRefresh: Boolean,
+        ): Result<MoviePage> {
+            val config =
+                (repository.connectionState.value as? JellyfinConnectionState.Connected)?.config
                     ?: return Result.failure(IllegalStateException(ERROR_NOT_CONNECTED))
-            return when (val state = repository.loadMovies(filter.toJellyfinFilter(), searchQuery)) {
-                is JellyfinMoviesState.Ready ->
-                    Result.success(
-                        state.movies.map { movie ->
-                            movie.toSourceMovie(
-                                sourceKind = MediaSourceKind.JELLYFIN,
-                                serverIdentifier = connected.config.serverId,
-                            )
-                        },
+            val startIndex = parseJellyfinStartIndex(cursor) ?: return Result.success(EMPTY_TERMINAL_PAGE)
+            return when (
+                val result =
+                    repository.fetchMoviesPage(
+                        config = config,
+                        filter = filter.toJellyfinFilter(),
+                        searchQuery = searchQuery,
+                        startIndex = startIndex,
+                        limit = pageSize,
                     )
-                is JellyfinMoviesState.Failed ->
-                    Result.failure(exceptionForFailure(state.failure))
-                JellyfinMoviesState.Idle,
-                JellyfinMoviesState.Loading,
-                -> Result.failure(IllegalStateException(ERROR_NOT_CONNECTED))
+            ) {
+                is JellyfinResult.Success -> {
+                    val page = result.value
+                    Result.success(
+                        MoviePage(
+                            items =
+                                page.movies.map { movie ->
+                                    movie.toSourceMovie(
+                                        sourceKind = MediaSourceKind.JELLYFIN,
+                                        serverIdentifier = config.serverId,
+                                    )
+                                },
+                            totalCount = page.totalRecordCount,
+                            nextCursor = page.nextStartIndex?.toString(),
+                            hasMore = page.hasMore,
+                        ),
+                    )
+                }
+                is JellyfinResult.Error -> Result.failure(exceptionForFailure(result.failure))
             }
         }
 
@@ -98,8 +128,21 @@ class JellyfinSourceAdapter
             const val PLAYER_JELLYFIN_TV = "Jellyfin for Android TV"
             const val PLAYER_JELLYFIN_MOBILE = "Jellyfin"
             const val ERROR_NOT_CONNECTED = "Jellyfin server is not connected"
+            val EMPTY_TERMINAL_PAGE =
+                MoviePage(
+                    items = emptyList(),
+                    totalCount = null,
+                    nextCursor = null,
+                    hasMore = false,
+                )
         }
     }
+
+private fun parseJellyfinStartIndex(cursor: String?): Int? {
+    if (cursor == null) return 0
+    if (cursor.isEmpty() || !cursor.all { it in '0'..'9' }) return null
+    return cursor.toIntOrNull()
+}
 
 private fun exceptionForFailure(failure: JellyfinFailure): Throwable {
     val message = messageForFailure(failure)

@@ -19,6 +19,8 @@ import com.tinkernorth.trivia.core.sources.SourceLaunchResult
 import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
+import com.tinkernorth.trivia.core.sources.SourceRail
+import com.tinkernorth.trivia.core.sources.SourceRailContent
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.core.sources.isRealSource
 import com.tinkernorth.trivia.core.sources.toFeaturedMovieInfo
@@ -43,6 +45,7 @@ import com.tinkernorth.trivia.ui.packs.STARTER_ID
 import com.tinkernorth.trivia.ui.packs.savedRowId
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -51,6 +54,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -142,20 +146,35 @@ class MainMenuViewModel internal constructor(
 
     private val clockChanged = MutableStateFlow(nowMs())
     private val mutableFilter = MutableStateFlow(MediaFilter.ALL)
+    private val mutableSearchQuery = MutableStateFlow(mediaSourceHub?.searchQuery?.value.orEmpty())
+    private val mutableIsSearchMode = MutableStateFlow(mediaSourceHub?.searchQuery?.value?.isNotEmpty() == true)
+    private val mutableVoiceSearchError = MutableStateFlow<VoiceSearchFeedback?>(null)
+    private val mutableBrowseFocusedMovieRef = MutableStateFlow<FocusedMovieRef?>(null)
+    private val mutableSearchFocusedMovieRef = MutableStateFlow<FocusedMovieRef?>(null)
+    private val mutableFocusedMovieRef = MutableStateFlow<FocusedMovieRef?>(null)
+    private val mutablePendingFocusFirstSearchResult = MutableStateFlow(false)
+    private var searchDebounceJob: Job? = null
 
     init {
         mediaSourceHub?.let { hub ->
             viewModelScope.launch {
                 combine(
-                    hub.activeSourceKind,
                     hub.connectedRealSources,
-                    hub.moviesState,
-                ) { activeKind, connected, moviesState ->
-                    val hasActiveConnected = activeKind != null && connected.any { it.kind == activeKind }
-                    hasActiveConnected && moviesState is SourceMoviesState.Idle
-                }.collect { shouldLoad ->
-                    if (shouldLoad) {
-                        hub.ensureMoviesLoaded(hub.activeFilter.value)
+                    hub.browseRails,
+                ) { connected, rails ->
+                    connected to rails
+                }.collect { (connected, rails) ->
+                    if (connected.isEmpty()) {
+                        if (mutableIsSearchMode.value || mutableSearchQuery.value.isNotEmpty() || hub.searchQuery.value.isNotEmpty()) {
+                            exitSearch()
+                        }
+                        mutableBrowseFocusedMovieRef.value = null
+                        mutableSearchFocusedMovieRef.value = null
+                        mutableFocusedMovieRef.value = null
+                        mutablePendingFocusFirstSearchResult.value = false
+                        mutableVoiceSearchError.value = null
+                    } else if (rails.any { it.content is SourceRailContent.Idle }) {
+                        hub.ensureBrowseRailsLoaded(hub.activeFilter.value)
                     }
                 }
             }
@@ -195,6 +214,40 @@ class MainMenuViewModel internal constructor(
     val sourceMoviesState: StateFlow<SourceMoviesState> =
         mediaSourceHub?.moviesState ?: MutableStateFlow(SourceMoviesState.Idle)
 
+    val browseRails: StateFlow<List<SourceRail>> =
+        mediaSourceHub
+            ?.browseRails
+            ?.map(::orderRails)
+            ?.stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                orderRails(mediaSourceHub.browseRails.value),
+            ) ?: MutableStateFlow(emptyList())
+
+    val searchRails: StateFlow<List<SourceRail>> =
+        mediaSourceHub
+            ?.searchRails
+            ?.map(::orderRails)
+            ?.stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                orderRails(mediaSourceHub.searchRails.value),
+            ) ?: MutableStateFlow(emptyList())
+
+    val searchQuery: StateFlow<String> = mutableSearchQuery.asStateFlow()
+
+    val isSearchMode: StateFlow<Boolean> = mutableIsSearchMode.asStateFlow()
+
+    val voiceSearchError: StateFlow<VoiceSearchFeedback?> = mutableVoiceSearchError.asStateFlow()
+
+    val browseFocusedMovieRef: StateFlow<FocusedMovieRef?> = mutableBrowseFocusedMovieRef.asStateFlow()
+
+    val searchFocusedMovieRef: StateFlow<FocusedMovieRef?> = mutableSearchFocusedMovieRef.asStateFlow()
+
+    val focusedMovieRef: StateFlow<FocusedMovieRef?> = mutableFocusedMovieRef.asStateFlow()
+
+    val pendingFocusFirstSearchResult: StateFlow<Boolean> = mutablePendingFocusFirstSearchResult.asStateFlow()
+
     val activeFilter: StateFlow<MediaFilter> =
         mediaSourceHub?.activeFilter ?: mutableFilter.asStateFlow()
 
@@ -230,9 +283,12 @@ class MainMenuViewModel internal constructor(
             return needsLocalNetworkPermission(catalogUrl)
         }
 
-    /** True when the active movie source failed because Android 17+ local network permission is required. */
+    /** True when any connected movie source failed because Android 17+ local network permission is required. */
     val activeSourceNeedsLocalNetworkPermission: Boolean
         get() {
+            if (sourcesNeedingPermission(SourceLoadFailureReason.LocalNetworkRequired).isNotEmpty()) {
+                return true
+            }
             val failed = sourceMoviesState.value as? SourceMoviesState.Failed ?: return false
             return failed.reason == SourceLoadFailureReason.LocalNetworkRequired
         }
@@ -335,24 +391,209 @@ class MainMenuViewModel internal constructor(
         if (!kind.isRealSource) return
         val hub = mediaSourceHub ?: return
         hub.selectSource(kind)
-        hub.refreshMovies(MediaFilter.ALL)
+        hub.loadBrowseRails(MediaFilter.ALL)
     }
 
-    /** Loads movies from the active media source on hub scope using [filter]. */
+    /** Loads movies across connected media sources on hub scope using [filter]. */
     fun loadSourceMovies(filter: MediaFilter = activeFilter.value) {
-        val hub = mediaSourceHub ?: return
-        hub.refreshMovies(filter)
+        selectBrowseFilter(filter)
     }
 
-    /** Ensures movies are populated whenever a connected real media source is active. */
+    /** Ensures browse rails are populated for every connected real media source. */
     fun ensureMoviesLoaded() {
         val hub = mediaSourceHub ?: return
-        hub.ensureMoviesLoaded(hub.activeFilter.value)
+        hub.ensureBrowseRailsLoaded(hub.activeFilter.value)
+    }
+
+    /** Switches the unified Browse filter across every connected real media source. */
+    fun selectBrowseFilter(filter: MediaFilter) {
+        mutableVoiceSearchError.value = null
+        mutableFilter.value = filter
+        mediaSourceHub?.loadBrowseRails(filter)
+    }
+
+    /** Appends the next browse page for [kind] without disturbing already loaded movies. */
+    fun loadMoreBrowse(kind: MediaSourceKind) {
+        mediaSourceHub?.loadMoreBrowse(kind)
+    }
+
+    /** Appends the next search page for [kind] without disturbing already loaded matches. */
+    fun loadMoreSearch(kind: MediaSourceKind) {
+        mediaSourceHub?.loadMoreSearch(kind)
+    }
+
+    /** Retries only [kind]'s browse rail (or its failed tail page without wiping loaded posters). */
+    fun retryBrowseSource(kind: MediaSourceKind) {
+        mediaSourceHub?.retryBrowseSource(kind)
+    }
+
+    /** Retries only [kind]'s search rail (or its failed tail page without wiping loaded matches). */
+    fun retrySearchSource(kind: MediaSourceKind) {
+        mediaSourceHub?.retrySearchSource(kind)
+    }
+
+    /** Retries every connected real source currently blocked on [reason], leaving healthy rails untouched. */
+    fun retryFailedSources(reason: SourceLoadFailureReason) {
+        mediaSourceHub?.retryFailedSources(reason)
+    }
+
+    /** Returns the connected real sources currently blocked on [reason] in browse or search. */
+    fun sourcesNeedingPermission(reason: SourceLoadFailureReason): Set<MediaSourceKind> =
+        mediaSourceHub?.sourcesNeedingPermission(reason).orEmpty()
+
+    /** Records the currently focused movie per mode without mutating persisted active source selection. */
+    fun onMovieFocused(
+        movie: SourceMovie,
+        inSearch: Boolean,
+    ) {
+        mutableVoiceSearchError.value = null
+        val ref =
+            FocusedMovieRef(
+                sourceKind = movie.sourceKind,
+                movieId = movie.id,
+                inSearch = inSearch,
+            )
+        if (inSearch) {
+            mutableSearchFocusedMovieRef.value = ref
+        } else {
+            mutableBrowseFocusedMovieRef.value = ref
+        }
+        syncFocusedMovieRef()
+    }
+
+    /** Enters multi-source Search Mode while preserving warm browse rails and Browse Hero focus. */
+    fun openSearch() {
+        mutableIsSearchMode.value = true
+        mutableVoiceSearchError.value = null
+        mutablePendingFocusFirstSearchResult.value = false
+        syncFocusedMovieRef()
+    }
+
+    /** Exits Search Mode, clears active search state, and restores Browse Hero focus. */
+    fun exitSearch() {
+        searchDebounceJob?.cancel()
+        searchDebounceJob = null
+        mutableIsSearchMode.value = false
+        mutableSearchQuery.value = ""
+        mutableVoiceSearchError.value = null
+        mutableSearchFocusedMovieRef.value = null
+        mutablePendingFocusFirstSearchResult.value = false
+        syncFocusedMovieRef()
+        mediaSourceHub?.clearSearch()
+    }
+
+    /** Updates the live search text and schedules a debounced multi-source fan-out for 2+ chars. */
+    fun onSearchQueryChanged(text: String) {
+        mutableSearchQuery.value = text
+        mutableVoiceSearchError.value = null
+        mutablePendingFocusFirstSearchResult.value = false
+        searchDebounceJob?.cancel()
+        searchDebounceJob = null
+        val trimmed = text.trim()
+        when {
+            trimmed.isEmpty() -> {
+                mutableSearchFocusedMovieRef.value = null
+                syncFocusedMovieRef()
+                mediaSourceHub?.clearSearch()
+            }
+            trimmed.length >= MIN_AUTO_SEARCH_LENGTH -> {
+                searchDebounceJob =
+                    viewModelScope.launch {
+                        delay(SEARCH_DEBOUNCE_MS)
+                        mediaSourceHub?.searchMovies(trimmed)
+                    }
+            }
+            else -> {
+                if (mediaSourceHub?.searchQuery?.value?.isNotEmpty() == true) {
+                    mutableSearchFocusedMovieRef.value = null
+                    syncFocusedMovieRef()
+                    mediaSourceHub.clearSearch()
+                }
+            }
+        }
+    }
+
+    /** Immediately runs a multi-source search without debounce, including 1-character titles. */
+    fun submitSearch(query: String = searchQuery.value) {
+        searchDebounceJob?.cancel()
+        searchDebounceJob = null
+        mutableVoiceSearchError.value = null
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            mutableSearchQuery.value = ""
+            mutableSearchFocusedMovieRef.value = null
+            mutablePendingFocusFirstSearchResult.value = false
+            syncFocusedMovieRef()
+            mediaSourceHub?.clearSearch()
+        } else {
+            mutableIsSearchMode.value = true
+            mutableSearchQuery.value = trimmed
+            mutableSearchFocusedMovieRef.value = null
+            mutablePendingFocusFirstSearchResult.value = true
+            syncFocusedMovieRef()
+            mediaSourceHub?.searchMovies(trimmed)
+        }
+    }
+
+    /** Enters Search Mode and searches immediately for a recognized voice transcript. */
+    fun onVoiceSearchResult(transcript: String) {
+        val trimmed = transcript.trim()
+        if (trimmed.isEmpty()) {
+            mutableVoiceSearchError.value = VoiceSearchFeedback.NoMatch
+            return
+        }
+        searchDebounceJob?.cancel()
+        searchDebounceJob = null
+        mutableIsSearchMode.value = true
+        mutableSearchQuery.value = trimmed
+        mutableVoiceSearchError.value = null
+        mutableSearchFocusedMovieRef.value = null
+        mutablePendingFocusFirstSearchResult.value = true
+        syncFocusedMovieRef()
+        mediaSourceHub?.searchMovies(trimmed)
+    }
+
+    /** Clears any pending one-shot request to move focus onto the first search result. */
+    fun consumePendingSearchResultFocus() {
+        mutablePendingFocusFirstSearchResult.value = false
+    }
+
+    /** Surfaces a quiet non-fatal voice search error without disrupting current navigation. */
+    fun onVoiceSearchFeedback(feedback: VoiceSearchFeedback) {
+        mutableVoiceSearchError.value = feedback
+    }
+
+    /** Clears any prior voice search feedback before launching a fresh voice recognition prompt. */
+    fun clearVoiceSearchError() {
+        mutableVoiceSearchError.value = null
+    }
+
+    /** Clears the current query and search results while staying inside Search Mode. */
+    fun clearSearchQuery() {
+        searchDebounceJob?.cancel()
+        searchDebounceJob = null
+        mutableSearchQuery.value = ""
+        mutableVoiceSearchError.value = null
+        mutableSearchFocusedMovieRef.value = null
+        mutablePendingFocusFirstSearchResult.value = false
+        syncFocusedMovieRef()
+        mediaSourceHub?.clearSearch()
+    }
+
+    private fun syncFocusedMovieRef() {
+        mutableFocusedMovieRef.value =
+            if (mutableIsSearchMode.value) {
+                mutableSearchFocusedMovieRef.value
+            } else {
+                mutableBrowseFocusedMovieRef.value
+            }
     }
 
     private companion object {
         // Long enough to outlast a screen being made again, short enough to stop soon after it goes.
         const val STOP_TIMEOUT_MS = 5_000L
+        const val SEARCH_DEBOUNCE_MS = 300L
+        const val MIN_AUTO_SEARCH_LENGTH = 2
         const val ERROR_HUB_UNAVAILABLE = "Media source hub is unavailable"
     }
 }

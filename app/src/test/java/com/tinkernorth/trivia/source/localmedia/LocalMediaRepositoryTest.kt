@@ -24,7 +24,10 @@ import com.tinkernorth.trivia.source.store.mapBackedPrefs
 import com.tinkernorth.trivia.source.store.verifyOnlyPrefsFile
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -42,6 +45,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocalMediaRepositoryTest {
@@ -150,6 +159,7 @@ class LocalMediaRepositoryTest {
             env.repository.enableDeviceLibrary()
             runCurrent()
             assertTrue(env.repository.connectionSummary.value.connected)
+            assertEquals("Device & USB", env.repository.connectionSummary.value.serverName)
 
             // Reject invalid WebDAV credentials without persisting WebDAV config.
             server.enqueue(mockResponse(401, "Unauthorized"))
@@ -485,6 +495,602 @@ class LocalMediaRepositoryTest {
             assertEquals(SourceLoadFailureReason.Unauthorized, error?.reason)
         }
 
+    @Test
+    fun `loadMoviesPage caches scan across filter switches, search, and pagination without rescanning`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val scanCount = AtomicInteger(0)
+            val usbMovie = sampleDeviceVideo(id = "device:101", name = "Interstellar", year = 2014, dateAddedEpochMs = 1_710_000_000_000L)
+            val env =
+                createEnv(
+                    dispatcher = dispatcher,
+                    deviceVideos = listOf(usbMovie),
+                    onScan = { scanCount.incrementAndGet() },
+                )
+            env.repository.enableDeviceLibrary()
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            assertTrue(env.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+            val requestsAfterConnect = server.requestCount
+
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            val page0 = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = null, pageSize = 2).getOrThrow()
+            assertEquals(listOf("Alien", "Dune Part Two"), page0.items.map(SourceMovie::name))
+            assertEquals(3, page0.totalCount)
+            assertTrue(page0.hasMore)
+            assertEquals("2", page0.nextCursor)
+            assertEquals(1, scanCount.get())
+            assertEquals(requestsAfterConnect + 1, server.requestCount)
+
+            val page1 = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = page0.nextCursor, pageSize = 2).getOrThrow()
+            assertEquals(listOf("Interstellar"), page1.items.map(SourceMovie::name))
+            assertEquals(3, page1.totalCount)
+            assertFalse(page1.hasMore)
+            assertNull(page1.nextCursor)
+
+            val recent = env.repository.loadMoviesPage(filter = MediaFilter.RECENTLY_ADDED, cursor = null, pageSize = 50).getOrThrow()
+            assertEquals(listOf("Dune Part Two", "Interstellar", "Alien"), recent.items.map(SourceMovie::name))
+
+            val searched = env.repository.loadMoviesPage(filter = MediaFilter.ALL, searchQuery = "dune", pageSize = 50).getOrThrow()
+            assertEquals(listOf("Dune Part Two"), searched.items.map(SourceMovie::name))
+            assertEquals(1, searched.totalCount)
+            assertFalse(searched.hasMore)
+
+            assertEquals(1, scanCount.get())
+            assertEquals(requestsAfterConnect + 1, server.requestCount)
+
+            for (badCursor in listOf("", " ", "abc", "-1", "+5", " 0 ", "99999999999999999999")) {
+                val empty = env.repository.loadMoviesPage(cursor = badCursor).getOrThrow()
+                assertTrue(empty.items.isEmpty())
+                assertNull(empty.totalCount)
+                assertFalse(empty.hasMore)
+                assertNull(empty.nextCursor)
+            }
+            assertEquals(1, scanCount.get())
+            assertEquals(requestsAfterConnect + 1, server.requestCount)
+        }
+
+    @Test
+    fun `loadMoviesPage respects forceRefresh, invalidateCache, TTL on page 0 only, and permission upgrade`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val nowMs = AtomicLong(1_000L)
+            val scanCount = AtomicInteger(0)
+            val hasPermission = AtomicBoolean(false)
+            val usbMovie = sampleDeviceVideo(id = "device:1", name = "Interstellar", year = 2014, dateAddedEpochMs = 1_710_000_000_000L)
+            val env =
+                createEnv(
+                    dispatcher = dispatcher,
+                    deviceVideos = listOf(usbMovie),
+                    hasStoragePermissionProvider = { hasPermission.get() },
+                    onScan = { scanCount.incrementAndGet() },
+                    clockMs = { nowMs.get() },
+                )
+            env.repository.enableDeviceLibrary()
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            assertTrue(env.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+            val requestsAfterConnect = server.requestCount
+
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            val initial = env.repository.loadMoviesPage(filter = MediaFilter.ALL, pageSize = 1).getOrThrow()
+            assertEquals(2, initial.totalCount)
+            assertEquals(listOf("Alien"), initial.items.map(SourceMovie::name))
+            assertEquals("1", initial.nextCursor)
+            assertEquals(0, scanCount.get())
+            assertEquals(requestsAfterConnect + 1, server.requestCount)
+
+            nowMs.addAndGet(5 * 60 * 1_000L + 1_000L)
+            val page1AfterTtl =
+                env.repository
+                    .loadMoviesPage(
+                        filter = MediaFilter.ALL,
+                        cursor = initial.nextCursor,
+                        pageSize = 1,
+                    ).getOrThrow()
+            assertEquals(listOf("Dune Part Two"), page1AfterTtl.items.map(SourceMovie::name))
+            assertEquals(requestsAfterConnect + 1, server.requestCount)
+
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            val page0AfterTtl = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = null, pageSize = 50).getOrThrow()
+            assertEquals(2, page0AfterTtl.totalCount)
+            assertEquals(requestsAfterConnect + 2, server.requestCount)
+
+            hasPermission.set(true)
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            val afterPermission = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = null, pageSize = 50).getOrThrow()
+            assertEquals(3, afterPermission.totalCount)
+            assertEquals(1, scanCount.get())
+            assertEquals(requestsAfterConnect + 3, server.requestCount)
+
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = null, pageSize = 50, forceRefresh = true).getOrThrow()
+            assertEquals(2, scanCount.get())
+            assertEquals(requestsAfterConnect + 4, server.requestCount)
+
+            env.repository.invalidateCache()
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = null, pageSize = 50).getOrThrow()
+            assertEquals(3, scanCount.get())
+            assertEquals(requestsAfterConnect + 5, server.requestCount)
+
+            hasPermission.set(false)
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            val afterRevocation = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = null, pageSize = 50).getOrThrow()
+            assertEquals(2, afterRevocation.totalCount)
+            assertEquals(3, scanCount.get())
+            assertEquals(requestsAfterConnect + 6, server.requestCount)
+        }
+
+    @Test
+    fun `loadMoviesPage does not cache errors or partial WebDAV degradation`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val scanCount = AtomicInteger(0)
+            val usbMovie = sampleDeviceVideo(id = "device:7", name = "Interstellar", year = 2014, dateAddedEpochMs = 1_710_000_000_000L)
+            val env =
+                createEnv(
+                    dispatcher = dispatcher,
+                    deviceVideos = listOf(usbMovie),
+                    onScan = { scanCount.incrementAndGet() },
+                )
+            env.repository.enableDeviceLibrary()
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            assertTrue(env.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+
+            server.enqueue(mockResponse(500, "Server Error"))
+            val degraded = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+            assertEquals(listOf("Interstellar"), degraded.items.map(SourceMovie::name))
+            assertEquals(1, scanCount.get())
+
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            val recovered = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+            assertEquals(listOf("Alien", "Dune Part Two", "Interstellar"), recovered.items.map(SourceMovie::name))
+            assertEquals(2, scanCount.get())
+
+            val webDavOnlyEnv = createEnv(dispatcher = dispatcher)
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            assertTrue(webDavOnlyEnv.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+            server.enqueue(mockResponse(500, "Server Error"))
+            assertTrue(webDavOnlyEnv.repository.loadMoviesPage(filter = MediaFilter.ALL).isFailure)
+            server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+            val retrySuccess = webDavOnlyEnv.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+            assertEquals(2, retrySuccess.items.size)
+        }
+
+    @Test
+    fun `loadMoviesPage returns honest empty MoviePage for FAVORITES without scanning`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val scanCount = AtomicInteger(0)
+            val usbMovie = sampleDeviceVideo(id = "device:9", name = "Interstellar", year = 2014, dateAddedEpochMs = 1_710_000_000_000L)
+            val env =
+                createEnv(
+                    dispatcher = dispatcher,
+                    deviceVideos = listOf(usbMovie),
+                    onScan = { scanCount.incrementAndGet() },
+                )
+
+            assertTrue(env.repository.loadMoviesPage(filter = MediaFilter.FAVORITES).isFailure)
+
+            env.repository.enableDeviceLibrary()
+            val favoritesPage = env.repository.loadMoviesPage(filter = MediaFilter.FAVORITES).getOrThrow()
+            assertTrue(favoritesPage.items.isEmpty())
+            assertEquals(0, favoritesPage.totalCount)
+            assertFalse(favoritesPage.hasMore)
+            assertNull(favoritesPage.nextCursor)
+            assertEquals(0, scanCount.get())
+
+            val blankQueryFavorites = env.repository.loadMoviesPage(filter = MediaFilter.FAVORITES, searchQuery = "   ").getOrThrow()
+            assertTrue(blankQueryFavorites.items.isEmpty())
+            assertEquals(0, blankQueryFavorites.totalCount)
+            assertEquals(0, scanCount.get())
+
+            val searchFavorites = env.repository.loadMoviesPage(filter = MediaFilter.FAVORITES, searchQuery = "Interstellar").getOrThrow()
+            assertTrue(searchFavorites.items.isEmpty())
+            assertEquals(0, searchFavorites.totalCount)
+            assertFalse(searchFavorites.hasMore)
+            assertNull(searchFavorites.nextCursor)
+            assertEquals(0, scanCount.get())
+        }
+
+    @Test
+    fun `loadMoviesPage discovers 1-level WebDAV movie subfolders when root has zero direct videos`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher = dispatcher)
+            val nestedRootXml =
+                """
+                <?xml version="1.0" encoding="utf-8"?>
+                <D:multistatus xmlns:D="DAV:">
+                  <D:response>
+                    <D:href>/nas/movies/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                  <D:response>
+                    <D:href>/nas/movies/Extras/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                  <D:response>
+                    <D:href>/nas/movies/@eaDir/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                  <D:response>
+                    <D:href>/nas/movies/Inception%20(2010)/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                  <D:response>
+                    <D:href>/nas/movies/Broken%20Folder/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                  <D:response>
+                    <D:href>/nas/movies/The%20Matrix%20(1999)/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                </D:multistatus>
+                """.trimIndent()
+            val inceptionFolderXml =
+                """
+                <?xml version="1.0" encoding="utf-8"?>
+                <D:multistatus xmlns:D="DAV:">
+                  <D:response>
+                    <D:href>/nas/movies/Inception%20(2010)/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                  <D:response>
+                    <D:href>/nas/movies/Inception%20(2010)/Inception.2010.2160p.mkv</D:href>
+                    <D:propstat>
+                      <D:prop>
+                        <D:resourcetype/>
+                        <D:getlastmodified>Sat, 15 Jun 2024 18:00:00 GMT</D:getlastmodified>
+                      </D:prop>
+                    </D:propstat>
+                  </D:response>
+                  <D:response>
+                    <D:href>/nas/movies/Inception%20(2010)/poster.jpg</D:href>
+                    <D:propstat><D:prop><D:resourcetype/></D:prop></D:propstat>
+                  </D:response>
+                </D:multistatus>
+                """.trimIndent()
+            val matrixFolderXml =
+                """
+                <?xml version="1.0" encoding="utf-8"?>
+                <D:multistatus xmlns:D="DAV:">
+                  <D:response>
+                    <D:href>/nas/movies/The%20Matrix%20(1999)/</D:href>
+                    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+                  </D:response>
+                  <D:response>
+                    <D:href>/nas/movies/The%20Matrix%20(1999)/The.Matrix.1999.1080p.mkv</D:href>
+                    <D:propstat>
+                      <D:prop>
+                        <D:resourcetype/>
+                        <D:getlastmodified>Mon, 01 Jan 2024 12:00:00 GMT</D:getlastmodified>
+                      </D:prop>
+                    </D:propstat>
+                  </D:response>
+                </D:multistatus>
+                """.trimIndent()
+
+            server.enqueue(mockResponse(207, nestedRootXml))
+            assertTrue(env.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+            server.takeRequest()
+
+            server.enqueue(mockResponse(207, nestedRootXml))
+            server.enqueue(mockResponse(207, inceptionFolderXml))
+            server.enqueue(mockResponse(500, "Broken subfolder"))
+            server.enqueue(mockResponse(207, matrixFolderXml))
+
+            val page = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+            assertEquals(listOf("Inception", "The Matrix"), page.items.map(SourceMovie::name))
+            val inception = page.items.first { it.name == "Inception" }
+            assertEquals("$webDavFolderUrl/Inception%20(2010)/poster.jpg", inception.primaryImageUrl)
+            assertEquals(2, page.totalCount)
+
+            val requestedTargets = buildList { repeat(4) { add(server.takeRequest().target) } }
+            assertEquals("/nas/movies/", requestedTargets.first())
+            assertTrue(requestedTargets.none { it.contains("Extras") || it.contains("@eaDir") })
+        }
+
+    @Test
+    fun `loadMoviesPage coalesces concurrent first-page scans behind scanMutex`() =
+        runTest {
+            val scanCount = AtomicInteger(0)
+            val scanStarted = CountDownLatch(1)
+            val secondScanQueued = CountDownLatch(1)
+            val allowScanFinish = CountDownLatch(1)
+            val dispatchCount = AtomicInteger(0)
+            val trackingIo =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        val index = dispatchCount.incrementAndGet()
+                        Dispatchers.IO.dispatch(context) {
+                            block.run()
+                            if (index == 2) {
+                                secondScanQueued.countDown()
+                            }
+                        }
+                    }
+                }
+            val usbMovie = sampleDeviceVideo(id = "device:44", name = "Interstellar", year = 2014, dateAddedEpochMs = 1_710_000_000_000L)
+            val env =
+                createEnv(
+                    dispatcher = trackingIo,
+                    deviceVideos = listOf(usbMovie),
+                    onScan = {
+                        scanCount.incrementAndGet()
+                        scanStarted.countDown()
+                        allowScanFinish.await(5, TimeUnit.SECONDS)
+                    },
+                )
+            env.repository.enableDeviceLibrary()
+
+            try {
+                val browseDeferred = async(Dispatchers.Default) { env.repository.loadMoviesPage(filter = MediaFilter.ALL) }
+                assertTrue(scanStarted.await(5, TimeUnit.SECONDS))
+                val searchDeferred =
+                    async(Dispatchers.Default) {
+                        env.repository.loadMoviesPage(filter = MediaFilter.ALL, searchQuery = "Interstellar")
+                    }
+                assertTrue(secondScanQueued.await(5, TimeUnit.SECONDS))
+                assertFalse(searchDeferred.isCompleted)
+                allowScanFinish.countDown()
+
+                val (browseResult, searchResult) = listOf(browseDeferred, searchDeferred).awaitAll()
+                assertEquals(listOf("Interstellar"), browseResult.getOrThrow().items.map(SourceMovie::name))
+                assertEquals(listOf("Interstellar"), searchResult.getOrThrow().items.map(SourceMovie::name))
+                assertEquals(1, scanCount.get())
+            } finally {
+                allowScanFinish.countDown()
+            }
+        }
+
+    @Test
+    fun `loadMoviesPage never sends Basic Auth to foreign server after cross-origin root redirect`() =
+        runTest {
+            val foreignServer = MockWebServer()
+            foreignServer.start()
+            try {
+                val dispatcher = StandardTestDispatcher(testScheduler)
+                val env = createEnv(dispatcher = dispatcher)
+                server.enqueue(mockResponse(207, WEBDAV_MOVIES_XML))
+                assertTrue(env.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+                server.takeRequest()
+
+                val foreignRootUrl = foreignServer.url("/nas/movies/").toString()
+                server.enqueue(
+                    MockResponse
+                        .Builder()
+                        .code(302)
+                        .addHeader("Location", foreignRootUrl)
+                        .build(),
+                )
+                foreignServer.enqueue(mockResponse(207, twoSubfoldersRootXml()))
+
+                val page = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+                assertTrue(page.items.isEmpty())
+                assertEquals(1, foreignServer.requestCount)
+                val foreignRequest = foreignServer.takeRequest(1, TimeUnit.SECONDS)!!
+                assertNull(foreignRequest.headers["Authorization"])
+            } finally {
+                foreignServer.close()
+            }
+        }
+
+    @Test
+    fun `loadMoviesPage does not cache partial subfolder failures, fails when all fail, and surfaces Unauthorized`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher = dispatcher)
+            server.enqueue(mockResponse(207, twoSubfoldersRootXml()))
+            assertTrue(env.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+            server.takeRequest()
+
+            server.enqueue(mockResponse(207, twoSubfoldersRootXml()))
+            server.enqueue(mockResponse(207, singleSubfolderMovieXml("Alpha", "Alpha.2020.1080p.mkv")))
+            server.enqueue(mockResponse(500, "Server Error"))
+
+            val partialPage = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+            assertEquals(listOf("Alpha"), partialPage.items.map(SourceMovie::name))
+            val requestsAfterPartial = server.requestCount
+
+            server.enqueue(mockResponse(207, twoSubfoldersRootXml()))
+            server.enqueue(mockResponse(207, singleSubfolderMovieXml("Alpha", "Alpha.2020.1080p.mkv")))
+            server.enqueue(mockResponse(207, singleSubfolderMovieXml("Beta", "Beta.2021.1080p.mkv")))
+
+            val healedPage = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+            assertEquals(listOf("Alpha", "Beta"), healedPage.items.map(SourceMovie::name))
+            assertEquals(requestsAfterPartial + 3, server.requestCount)
+
+            val cachedAfterHeal = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+            assertEquals(listOf("Alpha", "Beta"), cachedAfterHeal.items.map(SourceMovie::name))
+            assertEquals(requestsAfterPartial + 3, server.requestCount)
+
+            env.repository.invalidateCache()
+            server.enqueue(mockResponse(207, twoSubfoldersRootXml()))
+            server.enqueue(mockResponse(500, "Server Error"))
+            server.enqueue(mockResponse(503, "Unavailable"))
+
+            val allFailed = env.repository.loadMoviesPage(filter = MediaFilter.ALL)
+            assertTrue(allFailed.isFailure)
+
+            server.enqueue(mockResponse(207, twoSubfoldersRootXml()))
+            server.enqueue(mockResponse(207, singleSubfolderMovieXml("Alpha", "Alpha.2020.1080p.mkv")))
+            server.enqueue(mockResponse(401, "Unauthorized"))
+
+            val unauthorized = env.repository.loadMoviesPage(filter = MediaFilter.ALL)
+            assertTrue(unauthorized.isFailure)
+            val unauthorizedError = unauthorized.exceptionOrNull() as? SourceLoadException
+            assertEquals(SourceLoadFailureReason.Unauthorized, unauthorizedError?.reason)
+        }
+
+    @Test
+    fun `loadMoviesPage skips subfolder probes after deadline and avoids caching partial timeout results`() =
+        runTest {
+            val env = createEnv(dispatcher = Dispatchers.IO, subfolderScanTimeoutMs = 200L)
+            server.enqueue(mockResponse(207, twoSubfoldersRootXml()))
+            assertTrue(env.repository.connectWebDav(webDavFolderUrl, "nas", "secret") is WebDavResult.Success)
+            server.takeRequest()
+
+            server.enqueue(mockResponse(207, twoSubfoldersRootXml()))
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .code(207)
+                    .headersDelay(500, TimeUnit.MILLISECONDS)
+                    .body(singleSubfolderMovieXml("Alpha", "Alpha.2020.1080p.mkv"))
+                    .build(),
+            )
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .code(207)
+                    .headersDelay(500, TimeUnit.MILLISECONDS)
+                    .body(singleSubfolderMovieXml("Beta", "Beta.2021.1080p.mkv"))
+                    .build(),
+            )
+
+            val timedOutResult = env.repository.loadMoviesPage(filter = MediaFilter.ALL)
+            assertTrue(timedOutResult.isFailure)
+
+            server.enqueue(mockResponse(207, twoSubfoldersRootXml()))
+            server.enqueue(mockResponse(207, singleSubfolderMovieXml("Alpha", "Alpha.2020.1080p.mkv")))
+            server.enqueue(mockResponse(207, singleSubfolderMovieXml("Beta", "Beta.2021.1080p.mkv")))
+
+            val recovered = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+            assertEquals(listOf("Alpha", "Beta"), recovered.items.map(SourceMovie::name))
+        }
+
+    @Test
+    fun `invalidateCache mid-scan prevents in-flight stale scan from repopulating cache`() =
+        runTest {
+            val scanCount = AtomicInteger(0)
+            val scanStarted = CountDownLatch(1)
+            val allowScanFinish = CountDownLatch(1)
+            val usbMovie = sampleDeviceVideo(id = "device:99", name = "Dune", year = 2021, dateAddedEpochMs = 1_710_000_000_000L)
+            val env =
+                createEnv(
+                    dispatcher = Dispatchers.IO,
+                    deviceVideos = listOf(usbMovie),
+                    onScan = {
+                        if (scanCount.incrementAndGet() == 1) {
+                            scanStarted.countDown()
+                            allowScanFinish.await(5, TimeUnit.SECONDS)
+                        }
+                    },
+                )
+            env.repository.enableDeviceLibrary()
+
+            try {
+                val firstLoad = async(Dispatchers.Default) { env.repository.loadMoviesPage(filter = MediaFilter.ALL) }
+                assertTrue(scanStarted.await(5, TimeUnit.SECONDS))
+                env.repository.invalidateCache()
+                allowScanFinish.countDown()
+
+                val firstPage = firstLoad.await().getOrThrow()
+                assertEquals(listOf("Dune"), firstPage.items.map(SourceMovie::name))
+                assertEquals(1, scanCount.get())
+
+                val secondLoad = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+                assertEquals(listOf("Dune"), secondLoad.items.map(SourceMovie::name))
+                assertEquals(2, scanCount.get())
+            } finally {
+                allowScanFinish.countDown()
+            }
+        }
+
+    @Test
+    fun `loadMoviesPage breaks identical title and timestamp ties deterministically by movie id`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env =
+                createEnv(
+                    dispatcher = dispatcher,
+                    deviceVideos =
+                        listOf(
+                            sampleDeviceVideo(id = "device:b", name = "Dune", year = 2021, dateAddedEpochMs = 1_710_000_000_000L),
+                            sampleDeviceVideo(id = "device:a", name = "Dune", year = 1984, dateAddedEpochMs = 1_710_000_000_000L),
+                        ),
+                )
+            env.repository.enableDeviceLibrary()
+
+            val allPage = env.repository.loadMoviesPage(filter = MediaFilter.ALL).getOrThrow()
+            val recentPage = env.repository.loadMoviesPage(filter = MediaFilter.RECENTLY_ADDED).getOrThrow()
+            assertEquals(listOf("device:a", "device:b"), allPage.items.map(SourceMovie::id))
+            assertEquals(listOf("device:a", "device:b"), recentPage.items.map(SourceMovie::id))
+        }
+
+    private fun twoSubfoldersRootXml(): String =
+        """
+        <?xml version="1.0" encoding="utf-8"?>
+        <D:multistatus xmlns:D="DAV:">
+          <D:response>
+            <D:href>/nas/movies/</D:href>
+            <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+          </D:response>
+          <D:response>
+            <D:href>/nas/movies/Alpha/</D:href>
+            <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+          </D:response>
+          <D:response>
+            <D:href>/nas/movies/Beta/</D:href>
+            <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+          </D:response>
+        </D:multistatus>
+        """.trimIndent()
+
+    private fun singleSubfolderMovieXml(
+        folderName: String,
+        fileName: String,
+    ): String =
+        """
+        <?xml version="1.0" encoding="utf-8"?>
+        <D:multistatus xmlns:D="DAV:">
+          <D:response>
+            <D:href>/nas/movies/$folderName/</D:href>
+            <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat>
+          </D:response>
+          <D:response>
+            <D:href>/nas/movies/$folderName/$fileName</D:href>
+            <D:propstat>
+              <D:prop>
+                <D:resourcetype/>
+                <D:getlastmodified>Sat, 15 Jun 2024 18:00:00 GMT</D:getlastmodified>
+              </D:prop>
+            </D:propstat>
+          </D:response>
+        </D:multistatus>
+        """.trimIndent()
+
+    private fun sampleDeviceVideo(
+        id: String,
+        name: String,
+        year: Int,
+        dateAddedEpochMs: Long,
+    ): ScannedDeviceVideo =
+        ScannedDeviceVideo(
+            movie =
+                SourceMovie(
+                    id = id,
+                    sourceKind = MediaSourceKind.LOCAL_MEDIA,
+                    name = name,
+                    year = year,
+                    runtimeTicks = SourceMovie.minutesToTicks(120),
+                    officialRating = null,
+                    communityRating = null,
+                    overview = null,
+                    genres = emptyList(),
+                    primaryImageUrl = "video-thumb://content://media/external/video/media/$id",
+                    backdropImageUrl = null,
+                    videoBadge = "4K",
+                    audioBadge = null,
+                    played = false,
+                    externalPlaybackUri = "content://media/external/video/media/$id",
+                ),
+            dateAddedEpochMs = dateAddedEpochMs,
+        )
+
     private fun sampleWebDavMovie(
         id: String,
         playbackUri: String,
@@ -512,6 +1118,10 @@ class LocalMediaRepositoryTest {
         deviceVideos: List<ScannedDeviceVideo> = emptyList(),
         installedPackages: Set<String> = emptySet(),
         hasStoragePermission: Boolean = true,
+        hasStoragePermissionProvider: () -> Boolean = { hasStoragePermission },
+        onScan: () -> Unit = {},
+        clockMs: () -> Long = System::currentTimeMillis,
+        subfolderScanTimeoutMs: Long = 8_000L,
     ): TestEnv {
         val (storeCtx, _) = mapBackedPrefs()
         val (prefsCtx, _) = mapBackedPrefs()
@@ -536,9 +1146,12 @@ class LocalMediaRepositoryTest {
             )
         val scanner =
             object : DeviceVideoScannerGateway {
-                override fun hasStoragePermission(): Boolean = hasStoragePermission
+                override fun hasStoragePermission(): Boolean = hasStoragePermissionProvider()
 
-                override fun scanVideos(): List<ScannedDeviceVideo> = deviceVideos
+                override fun scanVideos(): List<ScannedDeviceVideo> {
+                    onScan()
+                    return deviceVideos
+                }
             }
         val repository =
             LocalMediaRepository(
@@ -549,6 +1162,8 @@ class LocalMediaRepositoryTest {
                 artworkLoader = artworkLoader,
                 appScope = backgroundScope,
                 io = dispatcher,
+                clockMs = clockMs,
+                subfolderScanTimeoutMs = subfolderScanTimeoutMs,
             )
         return TestEnv(
             store = store,

@@ -7,6 +7,7 @@ import com.tinkernorth.trivia.core.net.resolveReference
 import com.tinkernorth.trivia.core.net.splitUriReference
 import com.tinkernorth.trivia.core.net.toUriString
 import com.tinkernorth.trivia.core.sources.MediaFilter
+import com.tinkernorth.trivia.core.sources.MoviePage
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -17,6 +18,7 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.URISyntaxException
+import java.net.URLDecoder
 import java.net.URLEncoder
 
 /**
@@ -62,125 +64,376 @@ class StremioClient internal constructor(
         searchQuery: String? = null,
         limit: Int = DEFAULT_MOVIES_LIMIT,
     ): StremioResult<List<SourceMovie>> {
+        val safeLimit = limit.coerceIn(1, MAX_MOVIES_LIMIT)
+        return fetchMoviesPage(
+            config = config,
+            filter = filter,
+            searchQuery = searchQuery,
+            cursor = null,
+            limit = safeLimit,
+        ).flatMap { page -> StremioResult.Success(page.items.take(safeLimit)) }
+    }
+
+    /**
+     * Loads one catalog or search page from the Stremio addon described by [config], using manifest
+     * capabilities to select `skip=` pagination and `search=` endpoints cleanly.
+     */
+    fun fetchMoviesPage(
+        config: StremioConfig,
+        filter: MediaFilter = MediaFilter.ALL,
+        searchQuery: String? = null,
+        cursor: String? = null,
+        limit: Int = DEFAULT_MOVIES_LIMIT,
+    ): StremioResult<MoviePage> {
         val normalized =
             when (val norm = StremioUrlNormalizer.normalize(config.addonManifestUrl, localNetworkAllowed())) {
                 is StremioResult.Success -> norm.value
                 is StremioResult.Error -> return norm
             }
-        val catalogId = resolvePrimaryCatalogId(config) ?: return StremioResult.Error(StremioFailure.InvalidUrl)
+        val primaryCatalogId = resolvePrimaryCatalogId(config) ?: return StremioResult.Error(StremioFailure.InvalidUrl)
         val safeLimit = limit.coerceIn(1, MAX_MOVIES_LIMIT)
         val cleanQuery = searchQuery?.trim()?.takeIf { it.isNotEmpty() }
+        val expectedMode = if (cleanQuery != null) CursorMode.SEARCH else CursorMode.BROWSE
+        val capabilities = resolveEffectiveCapabilities(config)
+
+        if (cursor != null) {
+            val parsed = decodeCursor(cursor)
+            return if (parsed == null || parsed.mode != expectedMode) {
+                StremioResult.Success(EMPTY_TERMINAL_PAGE)
+            } else {
+                fetchContinuedPage(
+                    addonBaseUrl = normalized.addonBaseUrl,
+                    config = config,
+                    capabilities = capabilities,
+                    cursor = parsed,
+                    cleanQuery = cleanQuery,
+                )
+            }
+        }
 
         return if (cleanQuery != null) {
-            fetchWithSearch(normalized.addonBaseUrl, catalogId, cleanQuery, safeLimit)
+            fetchFirstSearchPage(
+                addonBaseUrl = normalized.addonBaseUrl,
+                config = config,
+                capabilities = capabilities,
+                primaryCatalogId = primaryCatalogId,
+                cleanQuery = cleanQuery,
+                limit = safeLimit,
+            )
         } else {
-            fetchWithFilter(normalized.addonBaseUrl, config, catalogId, filter, safeLimit)
+            fetchFirstBrowsePage(
+                addonBaseUrl = normalized.addonBaseUrl,
+                config = config,
+                capabilities = capabilities,
+                primaryCatalogId = primaryCatalogId,
+                filter = filter,
+                limit = safeLimit,
+            )
         }
     }
 
-    private fun fetchWithSearch(
-        addonBaseUrl: String,
-        catalogId: String,
-        cleanQuery: String,
-        limit: Int,
-    ): StremioResult<List<SourceMovie>> {
-        val searchUrl = catalogSearchUrl(addonBaseUrl, catalogId, cleanQuery)
-        val searchResult = fetchCatalogMovies(addonBaseUrl, searchUrl)
-        return when {
-            searchResult is StremioResult.Success && searchResult.value.isNotEmpty() ->
-                StremioResult.Success(searchResult.value.take(limit))
-            shouldFallbackFromOptionalEndpoint(searchResult) ->
-                fetchCatalogMovies(addonBaseUrl, catalogUrl(addonBaseUrl, catalogId)).flatMap { movies ->
-                    val matched = movies.filter { movie -> matchesSearchQuery(movie, cleanQuery) }
-                    StremioResult.Success(matched.take(limit))
-                }
-            else -> searchResult
-        }
-    }
-
-    private fun fetchWithFilter(
+    private fun fetchContinuedPage(
         addonBaseUrl: String,
         config: StremioConfig,
-        catalogId: String,
+        capabilities: List<StremioCatalogCapability>?,
+        cursor: ParsedCursor,
+        cleanQuery: String?,
+    ): StremioResult<MoviePage> {
+        val canSkip =
+            when (cursor.mode) {
+                CursorMode.BROWSE -> supportsSkipFor(capabilities, cursor.catalogId)
+                CursorMode.SEARCH -> supportsSearchSkipFor(capabilities, cursor.catalogId, config)
+            }
+        if (!canSkip) return StremioResult.Success(EMPTY_TERMINAL_PAGE)
+        val url =
+            when (cursor.mode) {
+                CursorMode.BROWSE -> catalogUrl(addonBaseUrl, cursor.catalogId, skip = cursor.skip)
+                CursorMode.SEARCH -> catalogSearchUrl(addonBaseUrl, cursor.catalogId, cleanQuery.orEmpty(), skip = cursor.skip)
+            }
+        return when (val result = fetchCatalogChunk(addonBaseUrl, url)) {
+            is StremioResult.Error ->
+                if (result.failure == StremioFailure.Http(HttpURLConnection.HTTP_NOT_FOUND)) {
+                    StremioResult.Success(EMPTY_TERMINAL_PAGE)
+                } else {
+                    result
+                }
+            is StremioResult.Success ->
+                StremioResult.Success(
+                    buildPagedChunk(
+                        chunk = result.value,
+                        catalogId = cursor.catalogId,
+                        mode = cursor.mode,
+                        currentSkip = cursor.skip,
+                        supportsSkip = true,
+                        limit = MAX_MOVIES_LIMIT,
+                    ),
+                )
+        }
+    }
+
+    private fun fetchFirstSearchPage(
+        addonBaseUrl: String,
+        config: StremioConfig,
+        capabilities: List<StremioCatalogCapability>?,
+        primaryCatalogId: String,
+        cleanQuery: String,
+        limit: Int,
+    ): StremioResult<MoviePage> {
+        if (capabilities != null) {
+            val searchCap = selectSearchCapability(capabilities, primaryCatalogId)
+            return if (searchCap == null) {
+                fetchClientSideSearchPage(addonBaseUrl, primaryCatalogId, cleanQuery, limit)
+            } else {
+                val searchResult = fetchCatalogChunk(addonBaseUrl, catalogSearchUrl(addonBaseUrl, searchCap.id, cleanQuery, skip = 0))
+                resolveFirstSearchResult(
+                    searchResult = searchResult,
+                    addonBaseUrl = addonBaseUrl,
+                    primaryCatalogId = primaryCatalogId,
+                    searchCatalogId = searchCap.id,
+                    canSkip = searchCap.supportsSkip && !config.isCinemeta(),
+                    cleanQuery = cleanQuery,
+                    limit = limit,
+                )
+            }
+        }
+        val legacySearchResult = fetchCatalogChunk(addonBaseUrl, catalogSearchUrl(addonBaseUrl, primaryCatalogId, cleanQuery, skip = 0))
+        return resolveFirstSearchResult(
+            searchResult = legacySearchResult,
+            addonBaseUrl = addonBaseUrl,
+            primaryCatalogId = primaryCatalogId,
+            searchCatalogId = primaryCatalogId,
+            canSkip = false,
+            cleanQuery = cleanQuery,
+            limit = limit,
+        )
+    }
+
+    private fun resolveFirstSearchResult(
+        searchResult: StremioResult<DecodedCatalogChunk>,
+        addonBaseUrl: String,
+        primaryCatalogId: String,
+        searchCatalogId: String,
+        canSkip: Boolean,
+        cleanQuery: String,
+        limit: Int,
+    ): StremioResult<MoviePage> =
+        when {
+            searchResult is StremioResult.Success && searchResult.value.movies.isNotEmpty() ->
+                StremioResult.Success(
+                    buildPagedChunk(
+                        chunk = searchResult.value,
+                        catalogId = searchCatalogId,
+                        mode = CursorMode.SEARCH,
+                        currentSkip = 0,
+                        supportsSkip = canSkip,
+                        limit = limit,
+                    ),
+                )
+            shouldFallbackFromOptionalEndpoint(searchResult) ->
+                fetchClientSideSearchPage(addonBaseUrl, primaryCatalogId, cleanQuery, limit)
+            searchResult is StremioResult.Error -> searchResult
+            else -> StremioResult.Success(EMPTY_TERMINAL_PAGE)
+        }
+
+    private fun fetchClientSideSearchPage(
+        addonBaseUrl: String,
+        browseCatalogId: String,
+        cleanQuery: String,
+        limit: Int,
+    ): StremioResult<MoviePage> =
+        fetchCatalogChunk(addonBaseUrl, catalogUrl(addonBaseUrl, browseCatalogId, skip = 0)).flatMap { chunk ->
+            val matched =
+                chunk.movies
+                    .filter { movie -> matchesSearchQuery(movie, cleanQuery) }
+                    .take(limit)
+            StremioResult.Success(
+                MoviePage(
+                    items = matched,
+                    totalCount = matched.size,
+                    nextCursor = null,
+                    hasMore = false,
+                ),
+            )
+        }
+
+    private fun fetchFirstBrowsePage(
+        addonBaseUrl: String,
+        config: StremioConfig,
+        capabilities: List<StremioCatalogCapability>?,
+        primaryCatalogId: String,
         filter: MediaFilter,
         limit: Int,
-    ): StremioResult<List<SourceMovie>> =
+    ): StremioResult<MoviePage> =
         when (filter) {
             MediaFilter.ALL,
             MediaFilter.UNWATCHED,
-            ->
-                fetchCatalogMovies(addonBaseUrl, catalogUrl(addonBaseUrl, catalogId)).flatMap { movies ->
-                    StremioResult.Success(movies.take(limit))
-                }
+            -> fetchDirectBrowsePage(addonBaseUrl, capabilities, primaryCatalogId, limit)
             MediaFilter.RECENTLY_ADDED ->
-                fetchFilteredOrSorted(
+                fetchFilteredOrSortedPage(
                     addonBaseUrl = addonBaseUrl,
                     config = config,
-                    baseCatalogId = catalogId,
+                    capabilities = capabilities,
+                    baseCatalogId = primaryCatalogId,
                     preferredCatalogId = StremioConfig.CATALOG_ID_YEAR,
                     fallbackComparator = RECENTLY_ADDED_COMPARATOR,
                     limit = limit,
                 )
             MediaFilter.FAVORITES ->
-                fetchFilteredOrSorted(
+                fetchFilteredOrSortedPage(
                     addonBaseUrl = addonBaseUrl,
                     config = config,
-                    baseCatalogId = catalogId,
+                    capabilities = capabilities,
+                    baseCatalogId = primaryCatalogId,
                     preferredCatalogId = StremioConfig.CATALOG_ID_IMDB_RATING,
                     fallbackComparator = FAVORITES_COMPARATOR,
                     limit = limit,
                 )
         }
 
-    private fun fetchFilteredOrSorted(
+    private fun fetchDirectBrowsePage(
+        addonBaseUrl: String,
+        capabilities: List<StremioCatalogCapability>?,
+        catalogId: String,
+        limit: Int,
+    ): StremioResult<MoviePage> =
+        fetchCatalogChunk(addonBaseUrl, catalogUrl(addonBaseUrl, catalogId, skip = 0)).flatMap { chunk ->
+            StremioResult.Success(
+                buildPagedChunk(
+                    chunk = chunk,
+                    catalogId = catalogId,
+                    mode = CursorMode.BROWSE,
+                    currentSkip = 0,
+                    supportsSkip = supportsSkipFor(capabilities, catalogId),
+                    limit = limit,
+                ),
+            )
+        }
+
+    private fun fetchFilteredOrSortedPage(
         addonBaseUrl: String,
         config: StremioConfig,
+        capabilities: List<StremioCatalogCapability>?,
         baseCatalogId: String,
         preferredCatalogId: String,
         fallbackComparator: Comparator<SourceMovie>,
         limit: Int,
-    ): StremioResult<List<SourceMovie>> {
-        val canTryPreferred =
-            !baseCatalogId.equals(preferredCatalogId, ignoreCase = true) &&
-                shouldTryAlternateCatalog(config, preferredCatalogId)
-        if (canTryPreferred) {
-            val preferredResult = fetchCatalogMovies(addonBaseUrl, catalogUrl(addonBaseUrl, preferredCatalogId))
-            if (preferredResult is StremioResult.Success && preferredResult.value.isNotEmpty()) {
-                return StremioResult.Success(preferredResult.value.take(limit))
+    ): StremioResult<MoviePage> {
+        if (baseCatalogId.equals(preferredCatalogId, ignoreCase = true)) {
+            return fetchDirectBrowsePage(addonBaseUrl, capabilities, baseCatalogId, limit)
+        }
+        if (shouldTryAlternateCatalog(config, preferredCatalogId)) {
+            val preferredResult = fetchCatalogChunk(addonBaseUrl, catalogUrl(addonBaseUrl, preferredCatalogId, skip = 0))
+            if (preferredResult is StremioResult.Success && preferredResult.value.movies.isNotEmpty()) {
+                return StremioResult.Success(
+                    buildPagedChunk(
+                        chunk = preferredResult.value,
+                        catalogId = preferredCatalogId,
+                        mode = CursorMode.BROWSE,
+                        currentSkip = 0,
+                        supportsSkip = supportsSkipFor(capabilities, preferredCatalogId),
+                        limit = limit,
+                    ),
+                )
             }
             if (!shouldFallbackFromOptionalEndpoint(preferredResult)) {
-                return preferredResult
+                return when (preferredResult) {
+                    is StremioResult.Error -> preferredResult
+                    is StremioResult.Success -> StremioResult.Success(EMPTY_TERMINAL_PAGE)
+                }
             }
         }
-        return fetchCatalogMovies(addonBaseUrl, catalogUrl(addonBaseUrl, baseCatalogId)).flatMap { movies ->
-            StremioResult.Success(movies.sortedWith(fallbackComparator).take(limit))
+        return fetchCatalogChunk(addonBaseUrl, catalogUrl(addonBaseUrl, baseCatalogId, skip = 0)).flatMap { chunk ->
+            val sorted = chunk.movies.sortedWith(fallbackComparator).take(limit)
+            StremioResult.Success(
+                MoviePage(
+                    items = sorted,
+                    totalCount = sorted.size,
+                    nextCursor = null,
+                    hasMore = false,
+                ),
+            )
         }
     }
+
+    private fun buildPagedChunk(
+        chunk: DecodedCatalogChunk,
+        catalogId: String,
+        mode: CursorMode,
+        currentSkip: Int,
+        supportsSkip: Boolean,
+        limit: Int,
+    ): MoviePage {
+        val items = chunk.movies.take(if (supportsSkip) MAX_MOVIES_LIMIT else limit)
+        val advance = minOf(chunk.rawMetasCount, MAX_MOVIES_LIMIT)
+        val nextSkipLong = currentSkip.toLong() + advance.toLong()
+        val hasMore = supportsSkip && advance > 0 && nextSkipLong <= Int.MAX_VALUE.toLong()
+        val nextCursor =
+            if (hasMore) {
+                encodeCursor(catalogId = catalogId, mode = mode, skip = nextSkipLong.toInt())
+            } else {
+                null
+            }
+        return MoviePage(
+            items = items,
+            totalCount = null,
+            nextCursor = nextCursor,
+            hasMore = hasMore,
+        )
+    }
+
+    private fun resolveEffectiveCapabilities(config: StremioConfig): List<StremioCatalogCapability>? =
+        when {
+            config.catalogCapabilities.isNotEmpty() -> config.catalogCapabilities
+            config.isCinemeta() -> StremioConfig.DEFAULT_CINEMETA_CAPABILITIES
+            else -> null
+        }
+
+    private fun selectSearchCapability(
+        capabilities: List<StremioCatalogCapability>,
+        primaryCatalogId: String,
+    ): StremioCatalogCapability? =
+        capabilities.firstOrNull { it.id.equals(primaryCatalogId, ignoreCase = true) && it.supportsSearch }
+            ?: capabilities.firstOrNull { it.supportsSearch }
+
+    private fun supportsSkipFor(
+        capabilities: List<StremioCatalogCapability>?,
+        catalogId: String,
+    ): Boolean =
+        capabilities
+            ?.firstOrNull { it.id.equals(catalogId, ignoreCase = true) }
+            ?.supportsSkip == true
+
+    private fun supportsSearchSkipFor(
+        capabilities: List<StremioCatalogCapability>?,
+        catalogId: String,
+        config: StremioConfig,
+    ): Boolean = !config.isCinemeta() && supportsSkipFor(capabilities, catalogId)
 
     private fun shouldTryAlternateCatalog(
         config: StremioConfig,
         alternateCatalogId: String,
     ): Boolean {
         val advertised = config.availableMovieCatalogIds
-        return if (advertised.isNotEmpty()) {
-            advertised.any { it.equals(alternateCatalogId, ignoreCase = true) }
-        } else {
-            config.isCinemeta()
+        return when {
+            advertised.isNotEmpty() -> advertised.any { it.equals(alternateCatalogId, ignoreCase = true) }
+            config.catalogCapabilities.isNotEmpty() ->
+                config.catalogCapabilities.any { !it.searchOnly && it.id.equals(alternateCatalogId, ignoreCase = true) }
+            else -> config.isCinemeta()
         }
     }
 
-    private fun shouldFallbackFromOptionalEndpoint(result: StremioResult<List<SourceMovie>>): Boolean =
+    private fun shouldFallbackFromOptionalEndpoint(result: StremioResult<DecodedCatalogChunk>): Boolean =
         when (result) {
-            is StremioResult.Success -> result.value.isEmpty()
+            is StremioResult.Success -> result.value.movies.isEmpty()
             is StremioResult.Error -> result.failure == StremioFailure.Http(HttpURLConnection.HTTP_NOT_FOUND)
         }
 
-    private fun fetchCatalogMovies(
+    private fun fetchCatalogChunk(
         addonBaseUrl: String,
         url: String,
-    ): StremioResult<List<SourceMovie>> =
+    ): StremioResult<DecodedCatalogChunk> =
         executeGet(url).flatMap { fetched ->
-            decodeCatalogMovies(addonBaseUrl, fetched.body)
+            decodeCatalogChunk(addonBaseUrl, fetched.body)
         }
 
     private fun decodeManifest(
@@ -192,10 +445,13 @@ class StremioClient internal constructor(
                 ?: return StremioResult.Error(StremioFailure.InvalidResponse)
         val id = dto.id?.trim()?.takeIf { it.isNotEmpty() } ?: return StremioResult.Error(StremioFailure.InvalidResponse)
         val name = dto.name?.trim()?.takeIf { it.isNotEmpty() } ?: return StremioResult.Error(StremioFailure.InvalidResponse)
-        val movieCatalogIds =
+        val movieCatalogs =
             dto.catalogs
                 .orEmpty()
-                .filter { it.type.equals(STREMIO_MOVIE_TYPE, ignoreCase = true) && !it.hasRequiredExtra() }
+                .filter { it.type.equals(STREMIO_MOVIE_TYPE, ignoreCase = true) }
+        val movieCatalogIds =
+            movieCatalogs
+                .filterNot(StremioCatalogDescriptorDto::hasRequiredExtra)
                 .mapNotNull { it.id?.trim()?.takeIf(::isValidCatalogId) }
                 .distinct()
         if (movieCatalogIds.isEmpty()) {
@@ -209,14 +465,43 @@ class StremioClient internal constructor(
                 name = name,
                 description = dto.description?.trim()?.takeIf { it.isNotEmpty() },
                 movieCatalogIds = movieCatalogIds,
+                catalogCapabilities = extractCatalogCapabilities(movieCatalogs),
             ),
         )
     }
 
-    private fun decodeCatalogMovies(
+    private fun extractCatalogCapabilities(movieCatalogs: List<StremioCatalogDescriptorDto>): List<StremioCatalogCapability> {
+        val merged = LinkedHashMap<String, StremioCatalogCapability>()
+        for (catalog in movieCatalogs) {
+            val catalogId = catalog.id?.trim()?.takeIf(::isValidCatalogId) ?: continue
+            val searchOnly = catalog.hasRequiredExtra()
+            if (searchOnly && !catalog.supportsSearch()) continue
+            val capability =
+                StremioCatalogCapability(
+                    id = catalogId,
+                    supportsSkip = catalog.supportsSkip(),
+                    supportsSearch = catalog.supportsSearch(),
+                    searchOnly = searchOnly,
+                )
+            val existing = merged[catalogId]
+            merged[catalogId] =
+                if (existing == null) {
+                    capability
+                } else {
+                    existing.copy(
+                        supportsSkip = existing.supportsSkip || capability.supportsSkip,
+                        supportsSearch = existing.supportsSearch || capability.supportsSearch,
+                        searchOnly = existing.searchOnly && capability.searchOnly,
+                    )
+                }
+        }
+        return merged.values.toList()
+    }
+
+    private fun decodeCatalogChunk(
         addonBaseUrl: String,
         body: String,
-    ): StremioResult<List<SourceMovie>> {
+    ): StremioResult<DecodedCatalogChunk> {
         val dto =
             decodeJsonOrNull<StremioCatalogResponseDto>(body)
                 ?: return StremioResult.Error(StremioFailure.InvalidResponse)
@@ -225,7 +510,7 @@ class StremioClient internal constructor(
             metas
                 .mapNotNull { meta -> meta.toSourceMovie(addonBaseUrl) }
                 .distinctBy { it.id }
-        return StremioResult.Success(movies)
+        return StremioResult.Success(DecodedCatalogChunk(movies = movies, rawMetasCount = metas.size))
     }
 
     private inline fun <reified T> decodeJsonOrNull(body: String): T? =
@@ -389,13 +674,54 @@ class StremioClient internal constructor(
     private fun catalogUrl(
         addonBaseUrl: String,
         catalogId: String,
-    ): String = "$addonBaseUrl/catalog/$STREMIO_MOVIE_TYPE/${urlEncode(catalogId)}.json"
+        skip: Int = 0,
+    ): String =
+        if (skip > 0) {
+            "$addonBaseUrl/catalog/$STREMIO_MOVIE_TYPE/${urlEncode(catalogId)}/skip=$skip.json"
+        } else {
+            "$addonBaseUrl/catalog/$STREMIO_MOVIE_TYPE/${urlEncode(catalogId)}.json"
+        }
 
     private fun catalogSearchUrl(
         addonBaseUrl: String,
         catalogId: String,
         query: String,
-    ): String = "$addonBaseUrl/catalog/$STREMIO_MOVIE_TYPE/${urlEncode(catalogId)}/search=${urlEncode(query)}.json"
+        skip: Int = 0,
+    ): String =
+        if (skip > 0) {
+            "$addonBaseUrl/catalog/$STREMIO_MOVIE_TYPE/${urlEncode(catalogId)}/search=${urlEncode(query)}&skip=$skip.json"
+        } else {
+            "$addonBaseUrl/catalog/$STREMIO_MOVIE_TYPE/${urlEncode(catalogId)}/search=${urlEncode(query)}.json"
+        }
+
+    private fun encodeCursor(
+        catalogId: String,
+        mode: CursorMode,
+        skip: Int,
+    ): String = "$CURSOR_VERSION$CURSOR_DELIMITER${urlEncode(catalogId)}$CURSOR_DELIMITER${mode.wireValue}$CURSOR_DELIMITER$skip"
+
+    private fun decodeCursor(raw: String): ParsedCursor? {
+        val parts = raw.split(CURSOR_DELIMITER)
+        if (parts.size != CURSOR_PARTS_COUNT || parts[0] != CURSOR_VERSION) return null
+        val catalogId = decodeCatalogIdSegment(parts[1])
+        val mode = CursorMode.fromWireValue(parts[2])
+        val skip = parts[3].toIntOrNull()?.takeIf { it > 0 }
+        return if (catalogId != null && mode != null && skip != null) {
+            ParsedCursor(catalogId = catalogId, mode = mode, skip = skip)
+        } else {
+            null
+        }
+    }
+
+    private fun decodeCatalogIdSegment(encoded: String): String? {
+        val decoded =
+            try {
+                URLDecoder.decode(encoded.replace("+", "%2B"), Charsets.UTF_8.name())
+            } catch (_: IllegalArgumentException) {
+                return null
+            }
+        return decoded.takeIf(::isValidCatalogId)
+    }
 
     private fun matchesSearchQuery(
         movie: SourceMovie,
@@ -411,6 +737,29 @@ class StremioClient internal constructor(
             is StremioResult.Success -> transform(value)
             is StremioResult.Error -> this
         }
+
+    private data class DecodedCatalogChunk(
+        val movies: List<SourceMovie>,
+        val rawMetasCount: Int,
+    )
+
+    private data class ParsedCursor(
+        val catalogId: String,
+        val mode: CursorMode,
+        val skip: Int,
+    )
+
+    private enum class CursorMode(
+        val wireValue: String,
+    ) {
+        BROWSE(CURSOR_MODE_BROWSE),
+        SEARCH(CURSOR_MODE_SEARCH),
+        ;
+
+        companion object {
+            fun fromWireValue(value: String): CursorMode? = entries.firstOrNull { it.wireValue == value }
+        }
+    }
 
     private data class FetchedDocument(
         val finalUrl: String,
@@ -486,5 +835,12 @@ class StremioClient internal constructor(
         private const val MAX_DRAIN_BYTES = 16 * 1024
         private const val DEFAULT_APP_VERSION = "1.0.0"
         private const val ERROR_TOO_MANY_REDIRECTS = "Too many redirects"
+        private const val CURSOR_VERSION = "v1"
+        private const val CURSOR_DELIMITER = "|"
+        private const val CURSOR_MODE_BROWSE = "browse"
+        private const val CURSOR_MODE_SEARCH = "search"
+        private const val CURSOR_PARTS_COUNT = 4
+        private val EMPTY_TERMINAL_PAGE =
+            MoviePage(items = emptyList(), totalCount = null, nextCursor = null, hasMore = false)
     }
 }

@@ -9,6 +9,7 @@ import com.tinkernorth.trivia.core.net.resolveReference
 import com.tinkernorth.trivia.core.net.splitUriReference
 import com.tinkernorth.trivia.core.net.toUriString
 import com.tinkernorth.trivia.core.sources.MediaFilter
+import com.tinkernorth.trivia.core.sources.MoviePage
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -158,6 +159,36 @@ class PlexClient internal constructor(
     }
 
     /**
+     * Fetches one incremental page of movies across configured movie library sections using
+     * single-section direct paging or multi-section k-way pointer merging.
+     */
+    fun fetchMoviesPage(
+        config: PlexServerConfig,
+        filter: MediaFilter = MediaFilter.ALL,
+        searchQuery: String? = null,
+        cursor: String? = null,
+        limit: Int = DEFAULT_MOVIES_LIMIT,
+    ): PlexResult<MoviePage> {
+        val base = validateTarget(config.serverUrl) ?: return failureForTarget(config.serverUrl)
+        val cleanToken = config.authToken.trimmedOrNull() ?: return PlexResult.Error(PlexFailure.Unauthorized)
+        if (cursor != null && decodePlexCursor(cursor) == null) return PlexResult.Success(EMPTY_PLEX_PAGE)
+        val safeLimit = limit.coerceIn(1, MAX_MOVIES_LIMIT)
+        return when (val sectionKeys = resolveMovieSectionKeys(base, cleanToken, config)) {
+            is PlexResult.Error -> sectionKeys
+            is PlexResult.Success ->
+                fetchPlexMoviesPage(
+                    sectionKeys = sectionKeys.value,
+                    filter = filter,
+                    cursor = cursor,
+                    limit = safeLimit,
+                    fetchSection = { sectionKey, offset, pageLimit ->
+                        fetchSectionPage(base, config, sectionKey, filter, searchQuery, offset, pageLimit)
+                    },
+                )
+        }
+    }
+
+    /**
      * Fetches movies across all configured movie library sections, deduplicating by `ratingKey`
      * and mapping Plex metadata, artwork transcode URLs, video/audio badges, and IMDb IDs into
      * unified [SourceMovie] entries.
@@ -167,16 +198,14 @@ class PlexClient internal constructor(
         filter: MediaFilter = MediaFilter.ALL,
         searchQuery: String? = null,
         limit: Int = DEFAULT_MOVIES_LIMIT,
-    ): PlexResult<List<SourceMovie>> {
-        val base = validateTarget(config.serverUrl) ?: return failureForTarget(config.serverUrl)
-        val cleanToken = config.authToken.trimmedOrNull() ?: return PlexResult.Error(PlexFailure.Unauthorized)
-        val safeLimit = limit.coerceIn(1, MAX_MOVIES_LIMIT)
-        val sectionKeys = resolveMovieSectionKeys(base, cleanToken, config)
-        return when (sectionKeys) {
-            is PlexResult.Error -> sectionKeys
-            is PlexResult.Success -> queryMovieSections(base, config, sectionKeys.value, filter, searchQuery, safeLimit)
-        }
-    }
+    ): PlexResult<List<SourceMovie>> =
+        fetchMoviesPage(
+            config = config,
+            filter = filter,
+            searchQuery = searchQuery,
+            cursor = null,
+            limit = limit,
+        ).flatMap { page -> PlexResult.Success(page.items) }
 
     /**
      * Sends a Plex Companion `playMedia` command strictly to localhost (`127.0.0.1:32500` by
@@ -258,73 +287,33 @@ class PlexClient internal constructor(
         }
     }
 
-    private fun queryMovieSections(
-        base: String,
-        config: PlexServerConfig,
-        sectionKeys: List<String>,
-        filter: MediaFilter,
-        searchQuery: String?,
-        limit: Int,
-    ): PlexResult<List<SourceMovie>> {
-        val query = buildMoviesQuery(filter, searchQuery, limit)
-        val merged = LinkedHashMap<String, ParsedPlexMovie>()
-        var succeededSections = 0
-        var firstError: PlexResult.Error? = null
-
-        for (key in sectionKeys) {
-            when (val sectionError = fetchSingleSectionInto(base, config, key, query, merged)) {
-                null -> succeededSections++
-                else -> {
-                    if (sectionError.failure == PlexFailure.Unauthorized) return sectionError
-                    if (firstError == null) firstError = sectionError
-                }
-            }
-        }
-
-        if (succeededSections == 0) {
-            return firstError ?: PlexResult.Error(PlexFailure.NoMovieLibraries)
-        }
-        val ordered = orderParsedMovies(merged.values.toList(), filter, multipleSections = sectionKeys.size > 1)
-        return PlexResult.Success(ordered.take(limit).map { it.movie })
-    }
-
-    private fun fetchSingleSectionInto(
+    private fun fetchSectionPage(
         base: String,
         config: PlexServerConfig,
         sectionKey: String,
-        query: String,
-        merged: MutableMap<String, ParsedPlexMovie>,
-    ): PlexResult.Error? {
-        val url = "$base/library/sections/${urlEncode(sectionKey)}/all?$query"
-        return when (val result = executeJson<PlexMoviesResponseDto>(url, METHOD_GET, config.clientIdentifier, config.authToken)) {
-            is PlexResult.Error -> result
-            is PlexResult.Success -> {
-                val container = result.value.container ?: return PlexResult.Error(PlexFailure.InvalidResponse)
-                for (item in container.metadata) {
-                    val parsed = item.toParsedMovie(config, base, ::urlEncode) ?: continue
-                    merged.putIfAbsent(parsed.movie.id, parsed)
-                }
-                null
-            }
-        }
-    }
-
-    private fun orderParsedMovies(
-        items: List<ParsedPlexMovie>,
         filter: MediaFilter,
-        multipleSections: Boolean,
-    ): List<ParsedPlexMovie> {
-        if (!multipleSections) return items
-        return when (filter) {
-            MediaFilter.ALL, MediaFilter.UNWATCHED -> items.sortedBy { it.sortTitle.lowercase() }
-            MediaFilter.RECENTLY_ADDED -> items.sortedByDescending { it.addedAt }
-            MediaFilter.FAVORITES -> items.sortedByDescending { it.movie.communityRating ?: -1.0 }
+        searchQuery: String?,
+        offset: Int,
+        limit: Int,
+    ): PlexResult<PlexSectionFetchPage> {
+        val query = buildMoviesQuery(filter, searchQuery, offset, limit)
+        val url = "$base/library/sections/${urlEncode(sectionKey)}/all?$query"
+        return executeJson<PlexMoviesResponseDto>(url, METHOD_GET, config.clientIdentifier, config.authToken).flatMap { response ->
+            val container = response.container ?: return@flatMap PlexResult.Error(PlexFailure.InvalidResponse)
+            val entries = container.metadata.map { it.toParsedMovie(config, base, ::urlEncode) }
+            PlexResult.Success(
+                PlexSectionFetchPage(
+                    rawEntries = entries,
+                    totalSize = container.totalSize?.takeIf { it >= 0 },
+                ),
+            )
         }
     }
 
     private fun buildMoviesQuery(
         filter: MediaFilter,
         searchQuery: String?,
+        startOffset: Int,
         limit: Int,
     ): String {
         val params =
@@ -345,7 +334,7 @@ class PlexClient internal constructor(
         if (cleanSearch != null) {
             params += "title=${urlEncode(cleanSearch)}"
         }
-        params += "X-Plex-Container-Start=0"
+        params += "X-Plex-Container-Start=$startOffset"
         params += "X-Plex-Container-Size=$limit"
         return params.joinToString("&")
     }

@@ -6,7 +6,6 @@
     <string name="connections_section_connected">연결됨</string>
     <string name="connections_section_add">연결 추가</string>
     <string name="connections_section_trivia">퀴즈 서버</string>
-    <string name="connections_set_active">활성으로 설정</string>
     <string name="connections_manage">관리</string>
     <!-- 영화 소스를 제거할 때 확인 대화상자의 제목. %1$s는 소스 이름입니다. -->
     <string name="connections_disconnect_title">%1$s 연결을 해제할까요?</string>
@@ -15,14 +14,13 @@
     <string name="connections_trivia_default_note">%1$s (기본)</string>
     <!-- 라이브러리 크기를 아는 연결된 영화 소스의 부제: "서버 이름 · 영화 42편". -->
     <plurals name="connections_source_movies_count">
-        <item quantity="other">%1$s · 영화 %2$d편</item>
+        <item quantity="other">%1$s · 영화 %2$,d편</item>
     </plurals>
 
     <!-- 연결 허브와 공용 설정 컨트롤 -->
     <string name="sources_hub_eyebrow">연결</string>
     <string name="sources_hub_subtitle">미디어 서버, 로컬 저장소 또는 카탈로그를 연결해 영화를 찾아보고 시작하세요.</string>
     <string name="sources_try_demo">샘플 라이브러리</string>
-    <string name="sources_status_active">활성</string>
     <string name="sources_status_connected">연결됨</string>
     <string name="sources_status_setup">설정 필요</string>
     <string name="sources_name_local">로컬, USB 및 NAS</string>
@@ -32,7 +30,6 @@
     <string name="sources_desc_kodi">이 TV 또는 로컬 네트워크의 Kodi를 연결해요.</string>
     <string name="sources_desc_local">기기 저장소, USB 드라이브, WebDAV 공유, 내장 플레이어를 지원해요.</string>
     <string name="sources_desc_stremio">Cinemeta나 사용자 지정 애드온을 둘러보고 Stremio에서 영화를 열어요.</string>
-    <string name="sources_manage_active_detail">무비 나이트에 사용하는 영화 라이브러리예요.</string>
     <string name="sources_manage_connected_detail">연결되어 무비 나이트에 사용할 준비가 됐어요.</string>
     <string name="sources_reconnect">다시 연결</string>
     <string name="sources_disconnect">연결 해제</string>

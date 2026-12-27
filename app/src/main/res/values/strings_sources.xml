@@ -25,7 +25,6 @@
     <string name="connections_section_connected">CONNECTED</string>
     <string name="connections_section_add">ADD A CONNECTION</string>
     <string name="connections_section_trivia">TRIVIA SERVER</string>
-    <string name="connections_set_active">Set active</string>
     <string name="connections_manage">Manage</string>
     <!-- Confirmation dialog title when removing a movie source; %1$s is the source name. -->
     <string name="connections_disconnect_title">Disconnect %1$s?</string>
@@ -34,15 +33,14 @@
     <string name="connections_trivia_default_note">%1$s (default)</string>
     <!-- Subtitle for a connected movie source with a known library size: "Server name · 42 movies". -->
     <plurals name="connections_source_movies_count">
-        <item quantity="one">%1$s · %2$d movie</item>
-        <item quantity="other">%1$s · %2$d movies</item>
+        <item quantity="one">%1$s · %2$,d movie</item>
+        <item quantity="other">%1$s · %2$,d movies</item>
     </plurals>
 
     <!-- Connections Hub & shared setup controls -->
     <string name="sources_hub_eyebrow">CONNECTIONS</string>
     <string name="sources_hub_subtitle">Connect a media server, local storage, or catalogue to browse and start a movie.</string>
     <string name="sources_try_demo">Sample library</string>
-    <string name="sources_status_active">ACTIVE</string>
     <string name="sources_status_connected">CONNECTED</string>
     <string name="sources_status_setup">SET UP</string>
     <string name="sources_name_local">Local, USB &amp; NAS</string>
@@ -52,7 +50,6 @@
     <string name="sources_desc_kodi">Connect Kodi on this TV or on your local network.</string>
     <string name="sources_desc_local">Device storage, USB drives, WebDAV shares, and built-in player.</string>
     <string name="sources_desc_stremio">Browse Cinemeta or custom addons and open titles in Stremio.</string>
-    <string name="sources_manage_active_detail">Active movie library for movie night.</string>
     <string name="sources_manage_connected_detail">Connected and ready for movie night.</string>
     <string name="sources_reconnect">Reconnect</string>
     <string name="sources_disconnect">Disconnect</string>

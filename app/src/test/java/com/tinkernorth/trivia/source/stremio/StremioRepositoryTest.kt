@@ -9,6 +9,7 @@ import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
+import com.tinkernorth.trivia.core.stremio.StremioCatalogCapability
 import com.tinkernorth.trivia.core.stremio.StremioClient
 import com.tinkernorth.trivia.core.stremio.StremioConfig
 import com.tinkernorth.trivia.core.stremio.StremioFailure
@@ -400,6 +401,87 @@ class StremioRepositoryTest {
 
             hub.disconnect(MediaSourceKind.STREMIO)
             assertEquals(StremioConnectionState.Disconnected, env.repository.connectionState.value)
+        }
+
+    @Test
+    fun `connectAddon persists catalogCapabilities through StremioStore and loadMoviesPage paginates`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val env = createEnv(dispatcher)
+            assertTrue(env.repository.loadMoviesPage().isFailure)
+
+            server.enqueue(
+                jsonResponse(
+                    """
+                    {
+                      "id": "com.example.paged",
+                      "name": "Paged Cinema",
+                      "catalogs": [
+                        {
+                          "type": "movie",
+                          "id": "curated",
+                          "extra": [{"name": "skip"}]
+                        },
+                        {
+                          "type": "movie",
+                          "id": "finder",
+                          "extra": [{"name": "search", "isRequired": true}, {"name": "skip"}]
+                        }
+                      ]
+                    }
+                    """.trimIndent(),
+                ),
+            )
+
+            val connected = (env.repository.connectAddon(baseUrl) as StremioResult.Success).value
+            val expectedCapabilities =
+                listOf(
+                    StremioCatalogCapability(id = "curated", supportsSkip = true, supportsSearch = false, searchOnly = false),
+                    StremioCatalogCapability(id = "finder", supportsSkip = true, supportsSearch = true, searchOnly = true),
+                )
+            assertEquals(expectedCapabilities, connected.catalogCapabilities)
+            val persisted = (env.store.state.value as StremioConnectionState.Connected).config
+            assertEquals(expectedCapabilities, persisted.catalogCapabilities)
+
+            server.enqueue(
+                jsonResponse(
+                    """
+                    {
+                      "metas": [
+                        {"id": "tt0000001", "type": "movie", "name": "First Film"},
+                        {"id": "tt0000002", "type": "movie", "name": "Second Film"}
+                      ]
+                    }
+                    """.trimIndent(),
+                ),
+            )
+            server.enqueue(
+                jsonResponse(
+                    """
+                    {
+                      "metas": [
+                        {"id": "tt0000003", "type": "movie", "name": "Third Film"}
+                      ]
+                    }
+                    """.trimIndent(),
+                ),
+            )
+            server.enqueue(MockResponse.Builder().code(404).build())
+
+            val page0 = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = null, pageSize = 2).getOrThrow()
+            assertEquals(listOf("First Film", "Second Film"), page0.items.map { it.name })
+            assertTrue(page0.hasMore)
+            assertEquals("v1|curated|browse|2", page0.nextCursor)
+
+            val page1 = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = page0.nextCursor, pageSize = 2).getOrThrow()
+            assertEquals(listOf("Third Film"), page1.items.map { it.name })
+            assertTrue(page1.hasMore)
+            assertEquals("v1|curated|browse|3", page1.nextCursor)
+
+            val page2 = env.repository.loadMoviesPage(filter = MediaFilter.ALL, cursor = page1.nextCursor, pageSize = 2).getOrThrow()
+            assertTrue(page2.items.isEmpty())
+            assertFalse(page2.hasMore)
+            assertNull(page2.nextCursor)
         }
 
     private fun TestScope.createEnv(

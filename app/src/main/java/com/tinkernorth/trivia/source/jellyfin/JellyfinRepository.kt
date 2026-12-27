@@ -9,6 +9,7 @@ import com.tinkernorth.trivia.core.jellyfin.JellyfinClient
 import com.tinkernorth.trivia.core.jellyfin.JellyfinFailure
 import com.tinkernorth.trivia.core.jellyfin.JellyfinMovie
 import com.tinkernorth.trivia.core.jellyfin.JellyfinMovieFilter
+import com.tinkernorth.trivia.core.jellyfin.JellyfinMoviesPage
 import com.tinkernorth.trivia.core.jellyfin.JellyfinResult
 import com.tinkernorth.trivia.core.jellyfin.JellyfinServerConfig
 import com.tinkernorth.trivia.core.jellyfin.PublicServerInfo
@@ -194,6 +195,47 @@ class JellyfinRepository internal constructor(
         syncArtworkHeaders(config)
     }
 
+    /**
+     * Fetches one page of movies from the connected Jellyfin server without mutating [movies] or
+     * cancelling concurrent browse, search, or load-more requests.
+     */
+    suspend fun fetchMoviesPage(
+        filter: JellyfinMovieFilter = JellyfinMovieFilter.ALL,
+        searchQuery: String? = null,
+        startIndex: Int = 0,
+        limit: Int = JellyfinClient.DEFAULT_MOVIES_LIMIT,
+    ): JellyfinResult<JellyfinMoviesPage> {
+        val config =
+            (store.state.value as? JellyfinConnectionState.Connected)?.config
+                ?: return JellyfinResult.Error(JellyfinFailure.Unreachable(ERROR_NOT_CONNECTED))
+        return fetchMoviesPage(
+            config = config,
+            filter = filter,
+            searchQuery = searchQuery,
+            startIndex = startIndex,
+            limit = limit,
+        )
+    }
+
+    internal suspend fun fetchMoviesPage(
+        config: JellyfinServerConfig,
+        filter: JellyfinMovieFilter = JellyfinMovieFilter.ALL,
+        searchQuery: String? = null,
+        startIndex: Int = 0,
+        limit: Int = JellyfinClient.DEFAULT_MOVIES_LIMIT,
+    ): JellyfinResult<JellyfinMoviesPage> {
+        val cleanQuery = searchQuery?.trim()?.takeIf { it.isNotEmpty() }
+        return withContext(io) {
+            client.fetchMoviesPage(
+                config = config,
+                filter = filter,
+                searchTerm = cleanQuery,
+                startIndex = startIndex,
+                limit = limit,
+            )
+        }
+    }
+
     /** Loads movies for the active connection mode using [filter] and optional [searchQuery]. */
     suspend fun loadMovies(
         filter: JellyfinMovieFilter = JellyfinMovieFilter.ALL,
@@ -308,6 +350,10 @@ class JellyfinRepository internal constructor(
                 registeredArtworkPrefix = null
             }
         }
+    }
+
+    private companion object {
+        const val ERROR_NOT_CONNECTED = "Jellyfin server is not connected"
     }
 }
 

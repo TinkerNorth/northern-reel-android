@@ -6,22 +6,20 @@
     <string name="connections_section_connected">CONECTADAS</string>
     <string name="connections_section_add">AÑADIR UNA CONEXIÓN</string>
     <string name="connections_section_trivia">SERVIDOR DE TRIVIA</string>
-    <string name="connections_set_active">Establecer como activa</string>
     <string name="connections_manage">Gestionar</string>
     <string name="connections_disconnect_title">¿Desconectar %1$s?</string>
     <string name="connections_disconnect_body">Las credenciales guardadas para esta fuente se eliminarán de este TV.</string>
     <string name="connections_trivia_default_note">%1$s (predeterminado)</string>
     <plurals name="connections_source_movies_count">
-        <item quantity="one">%1$s · %2$d película</item>
-        <item quantity="many">%1$s · %2$d películas</item>
-        <item quantity="other">%1$s · %2$d películas</item>
+        <item quantity="one">%1$s · %2$,d película</item>
+        <item quantity="many">%1$s · %2$,d películas</item>
+        <item quantity="other">%1$s · %2$,d películas</item>
     </plurals>
 
     <!-- Centro de conexiones y configuración -->
     <string name="sources_hub_eyebrow">CONEXIONES</string>
     <string name="sources_hub_subtitle">Conecta un servidor multimedia, almacenamiento local o catálogo para explorar e iniciar una película.</string>
     <string name="sources_try_demo">Biblioteca de muestra</string>
-    <string name="sources_status_active">ACTIVA</string>
     <string name="sources_status_connected">CONECTADA</string>
     <string name="sources_status_setup">CONFIGURAR</string>
     <string name="sources_name_local">Local, USB y NAS</string>
@@ -31,7 +29,6 @@
     <string name="sources_desc_kodi">Conecta Kodi en este TV o en tu red local.</string>
     <string name="sources_desc_local">Almacenamiento del TV, unidades USB, carpetas WebDAV y reproductor integrado.</string>
     <string name="sources_desc_stremio">Explora Cinemeta o complementos propios y abre títulos en Stremio.</string>
-    <string name="sources_manage_active_detail">Biblioteca de películas activa para noche de cine.</string>
     <string name="sources_manage_connected_detail">Conectada y lista para noche de cine.</string>
     <string name="sources_reconnect">Reconectar</string>
     <string name="sources_disconnect">Desconectar</string>

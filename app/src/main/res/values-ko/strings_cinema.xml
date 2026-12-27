@@ -23,9 +23,22 @@
     <string name="home_nav_connections">연결</string>
     <string name="home_plan_movie_night">무비 나이트 계획하기</string>
     <string name="home_play_now">지금 재생</string>
-    <string name="home_switch_source_title">영화 라이브러리 전환</string>
-    <string name="home_manage_connections">연결 관리…</string>
     <string name="home_launch_error_title">영화를 시작하지 못했어요</string>
+    <plurals name="home_libraries_count">
+        <item quantity="other">라이브러리 %1$d개</item>
+    </plurals>
+    <plurals name="home_libraries_access_needed">
+        <item quantity="other">라이브러리 %1$d개 · 접근 권한 필요</item>
+    </plurals>
+    <plurals name="home_libraries_offline">
+        <item quantity="other">라이브러리 %1$d개 · 오프라인</item>
+    </plurals>
+    <plurals name="home_libraries_signin_needed">
+        <item quantity="other">라이브러리 %1$d개 · 로그인 필요</item>
+    </plurals>
+    <plurals name="home_libraries_issues">
+        <item quantity="other">라이브러리 %1$d개 · 연결 문제</item>
+    </plurals>
 
     <!-- 쇼 설정(무비 나이트 계획하기 / 퀴즈 세션) -->
     <string name="setup_eyebrow_movie">무비 나이트 계획</string>
@@ -110,18 +123,75 @@
     <string name="cinema_end_show_action">세션 종료</string>
     <string name="cinema_demo_badge">샘플 라이브러리</string>
 
-    <!-- 영화 라이브러리 필터 -->
-    <string name="cinema_filter_all">모든 영화</string>
+    <!-- 영화 라이브러리 필터, 검색 및 멀티 소스 레인 -->
+    <string name="cinema_filter_all">전체</string>
     <string name="cinema_filter_recent">최근 추가</string>
     <string name="cinema_filter_unwatched">안 본 영화</string>
     <string name="cinema_filter_favorites">즐겨찾기</string>
-    <string name="cinema_movies_loading">영화 라이브러리를 불러오는 중…</string>
-    <string name="cinema_movies_empty">이 필터에 맞는 영화가 없어요.</string>
-    <string name="cinema_movies_error">이 소스에서 영화를 불러오지 못했어요.</string>
     <string name="cinema_movies_retry">다시 시도</string>
     <plurals name="cinema_movies_count">
-        <item quantity="other">영화 %1$d편</item>
+        <item quantity="other">영화 %1$,d편</item>
     </plurals>
+    <plurals name="cinema_movies_count_plus">
+        <item quantity="other">영화 %1$,d편+</item>
+    </plurals>
+    <plurals name="cinema_favourites_count">
+        <item quantity="other">즐겨찾기 %1$,d편</item>
+    </plurals>
+    <plurals name="cinema_favourites_count_plus">
+        <item quantity="other">즐겨찾기 %1$,d편+</item>
+    </plurals>
+    <plurals name="cinema_search_matches_count">
+        <item quantity="other">결과 %1$,d개</item>
+    </plurals>
+    <plurals name="cinema_search_matches_count_plus">
+        <item quantity="other">결과 %1$,d개+</item>
+    </plurals>
+    <string name="cinema_search_action">검색</string>
+    <string name="cinema_search_voice">음성</string>
+    <string name="cinema_search_voice_cd">음성 검색</string>
+    <string name="cinema_search_clear">지우기</string>
+    <string name="cinema_search_placeholder_all">모든 라이브러리에서 영화 검색</string>
+    <!-- 영화 라이브러리가 하나 연결된 경우의 검색창 힌트. %1$s는 라이브러리 이름입니다. -->
+    <string name="cinema_search_placeholder_one">%1$s에서 영화 검색</string>
+    <plurals name="cinema_search_prompt_all">
+        <item quantity="other">라이브러리 %1$d개에서 검색하려면 영화 제목을 입력하거나 ‘음성’을 누르세요.</item>
+    </plurals>
+    <!-- 영화 라이브러리가 하나 연결된 경우의 검색 안내 문구. %1$s는 라이브러리 이름입니다. -->
+    <string name="cinema_search_prompt_one">%1$s에서 검색하려면 영화 제목을 입력하거나 ‘음성’을 누르세요.</string>
+    <string name="cinema_search_prompt_no_voice">검색할 영화 제목을 입력하세요.</string>
+    <string name="cinema_search_keep_typing">계속 입력하거나 ‘검색’을 누르세요.</string>
+    <string name="cinema_search_voice_prompt">영화 제목을 말하세요</string>
+    <string name="cinema_search_voice_no_match">영화 제목을 알아듣지 못했어요. 다시 시도하거나 직접 입력해 검색하세요.</string>
+    <string name="cinema_search_voice_offline">음성 검색에는 네트워크 연결이 필요해요. 대신 직접 입력해 검색하세요.</string>
+    <string name="cinema_search_voice_error">음성 검색을 완료하지 못했어요. 다시 시도하거나 직접 입력해 검색하세요.</string>
+    <string name="cinema_search_voice_unavailable">이 기기에서는 음성 검색을 사용할 수 없어요. 대신 직접 입력해 검색하세요.</string>
+    <string name="cinema_search_searching">검색하는 중…</string>
+    <string name="cinema_search_no_matches">결과 없음</string>
+    <!-- 연결된 어떤 소스에서도 검색어와 일치하는 영화가 없을 때의 요약. %1$s는 검색어입니다. -->
+    <string name="cinema_search_none_found_all">\"%1$s\"에 맞는 영화가 없어요.</string>
+    <string name="cinema_lane_loading">불러오는 중…</string>
+    <string name="cinema_lane_load_more_error">더 불러오지 못했어요</string>
+    <string name="cinema_lane_empty_all">이 라이브러리에 영화가 없어요.</string>
+    <string name="cinema_lane_empty_recent">최근에 추가된 영화가 없어요.</string>
+    <string name="cinema_lane_empty_unwatched">여기의 영화를 모두 봤어요.</string>
+    <string name="cinema_lane_empty_favourites">이 라이브러리에 즐겨찾기가 없어요.</string>
+    <string name="cinema_lane_empty_favourites_local">로컬 폴더에서는 즐겨찾기를 사용할 수 없어요.</string>
+    <string name="cinema_lane_show_all">모든 영화 보기</string>
+    <string name="cinema_status_offline">오프라인</string>
+    <string name="cinema_status_access_needed">접근 권한 필요</string>
+    <string name="cinema_status_signin_needed">로그인 필요</string>
+    <!-- 연결할 수 없는 영화 레인의 오류 메시지. %1$s는 서버 또는 소스 이름입니다. -->
+    <string name="cinema_lane_error_unreachable">%1$s에 연결할 수 없어요. 서버를 확인한 뒤 다시 시도하세요.</string>
+    <string name="cinema_lane_error_auth">로그인이 만료되었어요. 영화를 불러오려면 다시 연결하세요.</string>
+    <string name="cinema_lane_waiting_local_net">로컬 네트워크 접근 권한을 기다리는 중이에요.</string>
+    <string name="cinema_banner_local_net_body">Wi-Fi의 미디어 서버에 연결하려면 로컬 네트워크 접근을 허용하세요.</string>
+    <string name="cinema_banner_local_net_denied">로컬 네트워크 접근이 꺼져 있어요. 미디어 서버에 연결하려면 앱 정보에서 켜세요.</string>
+    <string name="cinema_lane_storage_needed_tv">이 TV와 USB 드라이브의 영화를 검색하려면 저장소 접근을 허용하세요.</string>
+    <string name="cinema_lane_storage_needed_device">이 기기와 USB 드라이브의 영화를 검색하려면 저장소 접근을 허용하세요.</string>
+    <string name="cinema_lane_storage_denied">저장소 접근이 꺼져 있어요. 로컬 영화를 검색하려면 앱 정보에서 켜세요.</string>
+    <string name="cinema_action_allow_storage">저장소 허용</string>
+    <string name="cinema_action_open_settings">설정 열기</string>
 
     <!-- Jellyfin 연결 -->
     <string name="cinema_jf_eyebrow">Jellyfin 서버</string>

@@ -90,10 +90,9 @@ internal data class SourceDisplayMeta(
     @param:StringRes val descriptionRes: Int,
 )
 
-/** Callbacks wired to [SourceManagePane] for activating, reconnecting or disconnecting a source. */
+/** Callbacks wired to [SourceManagePane] for reconnecting or disconnecting a source. */
 internal data class SourceManageActions(
     val onSelectLocalPlayer: (LocalPlayerTarget) -> Unit,
-    val onUseSource: () -> Unit,
     val onReconnect: () -> Unit,
     val onDisconnect: () -> Unit,
 )
@@ -171,28 +170,20 @@ internal fun SourceStatusPill(
     modifier: Modifier = Modifier,
 ) {
     val colors = CinemaTheme.colors
-    when {
-        summary.active ->
-            TvStatusBadge(
-                label = stringResource(R.string.sources_status_active),
-                color = colors.primary,
-                fillColor = colors.primaryFill,
-                modifier = modifier,
-            )
-        summary.connected ->
-            TvStatusBadge(
-                label = stringResource(R.string.sources_status_connected),
-                color = colors.success,
-                fillColor = colors.successFill,
-                modifier = modifier,
-            )
-        else ->
-            TvStatusBadge(
-                label = stringResource(R.string.sources_status_setup),
-                color = colors.muted,
-                fillColor = colors.surfaceDim,
-                modifier = modifier,
-            )
+    if (summary.connected) {
+        TvStatusBadge(
+            label = stringResource(R.string.sources_status_connected),
+            color = colors.success,
+            fillColor = colors.successFill,
+            modifier = modifier,
+        )
+    } else {
+        TvStatusBadge(
+            label = stringResource(R.string.sources_status_setup),
+            color = colors.muted,
+            fillColor = colors.surfaceDim,
+            modifier = modifier,
+        )
     }
 }
 
@@ -243,14 +234,7 @@ internal fun SourceManagePane(
             ) {
                 SourceStatusPill(summary = summary)
                 Text(
-                    text =
-                        stringResource(
-                            if (summary.active) {
-                                R.string.sources_manage_active_detail
-                            } else {
-                                R.string.sources_manage_connected_detail
-                            },
-                        ),
+                    text = stringResource(R.string.sources_manage_connected_detail),
                     style = CinemaTheme.type.body,
                     color = colors.onSurface,
                 )
@@ -271,23 +255,11 @@ internal fun SourceManagePane(
                 horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!summary.active) {
-                    TvPrimaryButton(
-                        text = stringResource(R.string.connections_set_active),
-                        onClick = actions.onUseSource,
-                        modifier = Modifier.focusRequester(primaryFocus),
-                    )
-                    TvSecondaryButton(
-                        text = stringResource(R.string.sources_reconnect),
-                        onClick = actions.onReconnect,
-                    )
-                } else {
-                    TvPrimaryButton(
-                        text = stringResource(R.string.sources_reconnect),
-                        onClick = actions.onReconnect,
-                        modifier = Modifier.focusRequester(primaryFocus),
-                    )
-                }
+                TvPrimaryButton(
+                    text = stringResource(R.string.sources_reconnect),
+                    onClick = actions.onReconnect,
+                    modifier = Modifier.focusRequester(primaryFocus),
+                )
                 TvGhostButton(
                     text = stringResource(R.string.sources_disconnect),
                     onClick = actions.onDisconnect,
@@ -394,6 +366,7 @@ internal fun SourceLocalNetworkBanner(
                 .fillMaxWidth()
                 .clip(shape)
                 .background(colors.surface, shape)
+                .background(colors.warningFill, shape)
                 .border(BANNER_BORDER, colors.warning, shape)
                 .padding(horizontal = CinemaTheme.space.xl, vertical = CinemaTheme.space.md),
         horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.lg),
@@ -410,7 +383,7 @@ internal fun SourceLocalNetworkBanner(
             color = colors.onSurfaceStrong,
             modifier = Modifier.weight(1f),
         )
-        TvSecondaryButton(
+        TvPrimaryButton(
             text = stringResource(actionRes),
             onClick = onAllow,
         )

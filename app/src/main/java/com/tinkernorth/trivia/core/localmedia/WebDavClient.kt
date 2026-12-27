@@ -35,6 +35,12 @@ internal data class WebDavMovieItem(
     val lastModifiedEpochMs: Long,
 )
 
+/** Result of one Depth: 1 WebDAV folder listing: direct movies plus eligible child collection URLs. */
+internal data class WebDavFolderListing(
+    val movies: List<WebDavMovieItem>,
+    val childCollectionUrls: List<String>,
+)
+
 /**
  * Pure Kotlin blocking WebDAV `PROPFIND` (`Depth: 1`) client with zero extra runtime dependencies.
  *
@@ -113,6 +119,76 @@ class WebDavClient internal constructor(
         }
     }
 
+    /**
+     * Executes one `Depth: 1` listing on the configured WebDAV root and returns direct movies
+     * alongside eligible same-origin child collection URLs for bounded 1-level subfolder discovery.
+     */
+    internal fun fetchFolderListing(config: LocalMediaConfig): WebDavResult<WebDavFolderListing> {
+        val rawUrl =
+            config.webDavUrl?.trim()?.takeIf { it.isNotEmpty() }
+                ?: return WebDavResult.Success(WebDavFolderListing(emptyList(), emptyList()))
+        val normalized = validateTarget(rawUrl) ?: return failureForTarget(rawUrl)
+        val authHeader = WebDavBasicAuth.encodeHeaderOrNull(config.webDavUsername, config.webDavPassword)
+        val requestUrl = WebDavUrlNormalizer.folderRequestUrl(normalized)
+        return when (val response = executePropfind(requestUrl, authHeader)) {
+            is WebDavResult.Error -> response
+            is WebDavResult.Success -> {
+                val finalUrl = response.value.finalUrl
+                val finalNormalized = finalUrl.trimEnd('/')
+                val entries = parseMultiStatusXml(response.value.body, finalUrl)
+                val movies = mapEntriesToMovies(entries, normalized)
+                val children =
+                    if (isAuthCompatible(originalUrl = normalized, targetUrl = finalNormalized)) {
+                        extractEligibleChildFolders(entries, finalNormalized)
+                    } else {
+                        emptyList()
+                    }
+                WebDavResult.Success(WebDavFolderListing(movies = movies, childCollectionUrls = children))
+            }
+        }
+    }
+
+    /** Returns true when [targetUrl] shares origin with [originalUrl] or is a same-host HTTP->HTTPS upgrade. */
+    internal fun isAuthCompatible(
+        originalUrl: String,
+        targetUrl: String,
+    ): Boolean {
+        val original = parseConnectionTarget(originalUrl.trim()) ?: return false
+        val target = parseConnectionTarget(targetUrl.trim()) ?: return false
+        return sameOrigin(original, target) || isSameHostHttpsUpgrade(original, target)
+    }
+
+    /** Lists movies directly inside one validated child [folderUrl] while tagging [serverIdentifier]. */
+    internal fun fetchMoviesInFolder(
+        folderUrl: String,
+        username: String,
+        password: String,
+        serverIdentifier: String,
+        connectTimeoutOverrideMs: Int? = null,
+        readTimeoutOverrideMs: Int? = null,
+    ): WebDavResult<List<WebDavMovieItem>> {
+        val normalized = validateTarget(folderUrl) ?: return failureForTarget(folderUrl)
+        val authHeader = WebDavBasicAuth.encodeHeaderOrNull(username, password)
+        val requestUrl = WebDavUrlNormalizer.folderRequestUrl(normalized)
+        val effectiveConnectMs = resolveTimeoutMs(connectTimeoutOverrideMs, connectTimeoutMs)
+        val effectiveReadMs = resolveTimeoutMs(readTimeoutOverrideMs, readTimeoutMs)
+        return when (val response = executePropfind(requestUrl, authHeader, effectiveConnectMs, effectiveReadMs)) {
+            is WebDavResult.Error -> response
+            is WebDavResult.Success ->
+                WebDavResult.Success(
+                    mapEntriesToMovies(
+                        parseMultiStatusXml(response.value.body, response.value.finalUrl),
+                        serverIdentifier,
+                    ),
+                )
+        }
+    }
+
+    private fun resolveTimeoutMs(
+        overrideMs: Int?,
+        defaultMs: Int,
+    ): Int = if (overrideMs != null) minOf(overrideMs.coerceAtLeast(1), defaultMs) else defaultMs
+
     private fun validateTarget(url: String): String? {
         val normalized = WebDavUrlNormalizer.normalizeOrNull(url) ?: return null
         val isCleartext = normalized.startsWith(HTTP_PREFIX)
@@ -137,11 +213,22 @@ class WebDavClient internal constructor(
     private fun executePropfind(
         initialUrl: String,
         authHeader: String?,
+        effectiveConnectTimeoutMs: Int = connectTimeoutMs,
+        effectiveReadTimeoutMs: Int = readTimeoutMs,
     ): WebDavResult<HttpResponse> {
         var currentUrl = initialUrl
         var currentAuth = authHeader
         for (hop in 0..MAX_REDIRECTS) {
-            when (val step = executePropfindHop(currentUrl, currentAuth, hop)) {
+            when (
+                val step =
+                    executePropfindHop(
+                        url = currentUrl,
+                        authHeader = currentAuth,
+                        hop = hop,
+                        effectiveConnectTimeoutMs = effectiveConnectTimeoutMs,
+                        effectiveReadTimeoutMs = effectiveReadTimeoutMs,
+                    )
+            ) {
                 is PropfindStep.Done -> return step.result
                 is PropfindStep.Redirect -> {
                     currentUrl = step.nextUrl
@@ -156,9 +243,11 @@ class WebDavClient internal constructor(
         url: String,
         authHeader: String?,
         hop: Int,
+        effectiveConnectTimeoutMs: Int,
+        effectiveReadTimeoutMs: Int,
     ): PropfindStep {
         val target = parseConnectionTarget(url) ?: return PropfindStep.Done(WebDavResult.Error(WebDavFailure.InvalidUrl))
-        val responseResult = sendSinglePropfind(target, authHeader)
+        val responseResult = sendSinglePropfind(target, authHeader, effectiveConnectTimeoutMs, effectiveReadTimeoutMs)
         if (responseResult !is WebDavResult.Success) {
             return PropfindStep.Done(responseResult)
         }
@@ -220,10 +309,12 @@ class WebDavClient internal constructor(
     private fun sendSinglePropfind(
         target: ConnectionTarget,
         authHeader: String?,
+        effectiveConnectTimeoutMs: Int,
+        effectiveReadTimeoutMs: Int,
     ): WebDavResult<HttpResponse> {
         var socket: Socket? = null
         return try {
-            val activeSocket = openSocket(target)
+            val activeSocket = openSocket(target, effectiveConnectTimeoutMs, effectiveReadTimeoutMs)
             socket = activeSocket
             writePropfindRequest(activeSocket, target, authHeader)
             readHttpResponse(BufferedInputStream(activeSocket.getInputStream()), target.fullUrl)
@@ -246,20 +337,24 @@ class WebDavClient internal constructor(
         }
     }
 
-    private fun openSocket(target: ConnectionTarget): Socket {
+    private fun openSocket(
+        target: ConnectionTarget,
+        effectiveConnectTimeoutMs: Int,
+        effectiveReadTimeoutMs: Int,
+    ): Socket {
         val raw = Socket()
         var ssl: SSLSocket? = null
         var connected = false
         try {
-            raw.connect(InetSocketAddress(target.host, target.port), connectTimeoutMs)
-            raw.soTimeout = readTimeoutMs
+            raw.connect(InetSocketAddress(target.host, target.port), effectiveConnectTimeoutMs)
+            raw.soTimeout = effectiveReadTimeoutMs
             if (!target.isHttps) {
                 connected = true
                 return raw
             }
             val tlsSocket = sslSocketFactory.createSocket(raw, target.host, target.port, true) as SSLSocket
             ssl = tlsSocket
-            tlsSocket.soTimeout = readTimeoutMs
+            tlsSocket.soTimeout = effectiveReadTimeoutMs
             tlsSocket.startHandshake()
             if (!hostnameVerifier.verify(target.host, tlsSocket.session)) {
                 throw SSLPeerUnverifiedException("Hostname verification failed for ${target.host}")
@@ -934,3 +1029,77 @@ class WebDavClient internal constructor(
         private val NON_ALNUM_REGEX = Regex("""[^a-z0-9]+""")
     }
 }
+
+private fun extractEligibleChildFolders(
+    entries: List<WebDavEntry>,
+    parentNormalizedUrl: String,
+): List<String> {
+    val parentOrigin = normalizedOriginOf(parentNormalizedUrl) ?: return emptyList()
+    val parentPath = normalizedFolderPathOf(parentNormalizedUrl)
+    return entries
+        .asSequence()
+        .filter(WebDavEntry::isCollection)
+        .filterNot { isNoiseDirectoryName(it.fileName) }
+        .filter { isSameOriginDescendant(it.resolvedUrl, parentOrigin, parentPath) }
+        .map { it.resolvedUrl.trimEnd('/') }
+        .distinct()
+        .toList()
+}
+
+private fun isSameOriginDescendant(
+    candidateUrl: String,
+    parentOrigin: String,
+    parentPath: String,
+): Boolean {
+    if (normalizedOriginOf(candidateUrl) != parentOrigin) return false
+    val candidatePath = normalizedFolderPathOf(candidateUrl)
+    val expectedPrefix = "$parentPath/"
+    return candidatePath.startsWith(expectedPrefix) && candidatePath.length > expectedPrefix.length
+}
+
+private fun normalizedOriginOf(url: String): String? {
+    val parts = splitUriReference(url)
+    val scheme = parts.scheme?.lowercase(Locale.US)
+    val isHttp = scheme == WEBDAV_HTTP_SCHEME || scheme == WEBDAV_HTTPS_SCHEME
+    val authority = parts.authority
+    val host = authority?.let(::hostOf)?.lowercase(Locale.US)?.removeSuffix(".")
+    if (!isHttp || authority == null || '@' in authority || host.isNullOrEmpty()) return null
+    val afterHost = if (authority.startsWith('[')) authority.substringAfter(']') else authority
+    val rawPort = if (':' in afterHost) afterHost.substringAfter(':') else ""
+    val explicitPort = rawPort.takeIf { it.isNotEmpty() }?.toIntOrNull()
+    val defaultPort = if (scheme == WEBDAV_HTTPS_SCHEME) WEBDAV_HTTPS_PORT else WEBDAV_HTTP_PORT
+    val effectivePort = explicitPort ?: defaultPort
+    val formattedHost = if (':' in host) "[$host]" else host
+    return "$scheme://$formattedHost:$effectivePort"
+}
+
+private fun normalizedFolderPathOf(url: String): String = WebDavClient.percentDecodePathSegment(splitUriReference(url).path).trimEnd('/')
+
+private fun isNoiseDirectoryName(fileName: String): Boolean {
+    val trimmed = fileName.trim()
+    if (trimmed.isEmpty()) return true
+    if (trimmed[0] in NOISE_DIR_PREFIXES) return true
+    val lowered = trimmed.lowercase(Locale.US)
+    val spaced = lowered.replace('_', ' ').replace('-', ' ').replace('.', ' ')
+    return lowered in NOISE_DIR_NAMES || spaced in NOISE_DIR_NAMES
+}
+
+private const val WEBDAV_HTTP_SCHEME = "http"
+private const val WEBDAV_HTTPS_SCHEME = "https"
+private const val WEBDAV_HTTP_PORT = 80
+private const val WEBDAV_HTTPS_PORT = 443
+private val NOISE_DIR_PREFIXES = setOf('.', '@', '#')
+private val NOISE_DIR_NAMES =
+    setOf(
+        "extras",
+        "featurettes",
+        "trailers",
+        "subtitles",
+        "subs",
+        "sample",
+        "samples",
+        "bonus",
+        "deleted scenes",
+        "behind the scenes",
+        "system volume information",
+    )

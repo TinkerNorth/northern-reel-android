@@ -23,9 +23,32 @@
     <string name="home_nav_connections">Veze</string>
     <string name="home_plan_movie_night">Planiraj filmsku večer</string>
     <string name="home_play_now">Pusti odmah</string>
-    <string name="home_switch_source_title">Promijeni biblioteku filmova</string>
-    <string name="home_manage_connections">Upravljaj vezama…</string>
     <string name="home_launch_error_title">Nije moguće pokrenuti film</string>
+    <plurals name="home_libraries_count">
+        <item quantity="one">%1$d biblioteka</item>
+        <item quantity="few">%1$d biblioteke</item>
+        <item quantity="other">%1$d biblioteka</item>
+    </plurals>
+    <plurals name="home_libraries_access_needed">
+        <item quantity="one">%1$d biblioteka · Potreban pristup</item>
+        <item quantity="few">%1$d biblioteke · Potreban pristup</item>
+        <item quantity="other">%1$d biblioteka · Potreban pristup</item>
+    </plurals>
+    <plurals name="home_libraries_offline">
+        <item quantity="one">%1$d biblioteka · Van mreže</item>
+        <item quantity="few">%1$d biblioteke · Van mreže</item>
+        <item quantity="other">%1$d biblioteka · Van mreže</item>
+    </plurals>
+    <plurals name="home_libraries_signin_needed">
+        <item quantity="one">%1$d biblioteka · Potrebna prijava</item>
+        <item quantity="few">%1$d biblioteke · Potrebna prijava</item>
+        <item quantity="other">%1$d biblioteka · Potrebna prijava</item>
+    </plurals>
+    <plurals name="home_libraries_issues">
+        <item quantity="one">%1$d biblioteka · Problemi s vezom</item>
+        <item quantity="few">%1$d biblioteke · Problemi s vezom</item>
+        <item quantity="other">%1$d biblioteka · Problemi s vezom</item>
+    </plurals>
 
     <!-- Postavljanje sesije (Planiraj filmsku večer / Sesija kviza) -->
     <string name="setup_eyebrow_movie">PLANIRAJ FILMSKU VEČER</string>
@@ -105,19 +128,84 @@
     <string name="cinema_end_show_action">Završi sesiju</string>
     <string name="cinema_demo_badge">OGLEDNA BIBLIOTEKA</string>
 
-    <string name="cinema_filter_all">Svi filmovi</string>
+    <string name="cinema_filter_all">Svi</string>
     <string name="cinema_filter_recent">Nedavno dodano</string>
     <string name="cinema_filter_unwatched">Nepogledano</string>
     <string name="cinema_filter_favorites">Omiljeni</string>
-    <string name="cinema_movies_loading">Učitavanje vaše biblioteke filmova…</string>
-    <string name="cinema_movies_empty">Nijedan film ne odgovara ovom filteru.</string>
-    <string name="cinema_movies_error">Nije moguće učitati filmove iz ovog izvora.</string>
     <string name="cinema_movies_retry">Pokušaj ponovo</string>
     <plurals name="cinema_movies_count">
-        <item quantity="one">%1$d film</item>
-        <item quantity="few">%1$d filma</item>
-        <item quantity="other">%1$d filmova</item>
+        <item quantity="one">%1$,d film</item>
+        <item quantity="few">%1$,d filma</item>
+        <item quantity="other">%1$,d filmova</item>
     </plurals>
+    <plurals name="cinema_movies_count_plus">
+        <item quantity="one">%1$,d+ film</item>
+        <item quantity="few">%1$,d+ filma</item>
+        <item quantity="other">%1$,d+ filmova</item>
+    </plurals>
+    <plurals name="cinema_favourites_count">
+        <item quantity="one">%1$,d omiljeni</item>
+        <item quantity="few">%1$,d omiljena</item>
+        <item quantity="other">%1$,d omiljenih</item>
+    </plurals>
+    <plurals name="cinema_favourites_count_plus">
+        <item quantity="one">%1$,d+ omiljeni</item>
+        <item quantity="few">%1$,d+ omiljena</item>
+        <item quantity="other">%1$,d+ omiljenih</item>
+    </plurals>
+    <plurals name="cinema_search_matches_count">
+        <item quantity="one">%1$,d rezultat</item>
+        <item quantity="few">%1$,d rezultata</item>
+        <item quantity="other">%1$,d rezultata</item>
+    </plurals>
+    <plurals name="cinema_search_matches_count_plus">
+        <item quantity="one">%1$,d+ rezultat</item>
+        <item quantity="few">%1$,d+ rezultata</item>
+        <item quantity="other">%1$,d+ rezultata</item>
+    </plurals>
+    <string name="cinema_search_action">Traži</string>
+    <string name="cinema_search_voice">Glas</string>
+    <string name="cinema_search_voice_cd">Glasovna pretraga</string>
+    <string name="cinema_search_clear">Očisti</string>
+    <string name="cinema_search_placeholder_all">Pretraži filmove u svim bibliotekama</string>
+    <string name="cinema_search_placeholder_one">Pretraži filmove u %1$s</string>
+    <plurals name="cinema_search_prompt_all">
+        <item quantity="one">Upišite naziv filma ili pritisnite Glas da pretražite %1$d biblioteku.</item>
+        <item quantity="few">Upišite naziv filma ili pritisnite Glas da pretražite %1$d biblioteke.</item>
+        <item quantity="other">Upišite naziv filma ili pritisnite Glas da pretražite %1$d biblioteka.</item>
+    </plurals>
+    <string name="cinema_search_prompt_one">Upišite naziv filma ili pritisnite Glas da pretražite %1$s.</string>
+    <string name="cinema_search_prompt_no_voice">Upišite naziv filma za pretragu.</string>
+    <string name="cinema_search_keep_typing">Nastavite kucati ili pritisnite Traži.</string>
+    <string name="cinema_search_voice_prompt">Izgovorite naziv filma</string>
+    <string name="cinema_search_voice_no_match">Naziv filma nije prepoznat. Pokušajte ponovo ili upišite za pretragu.</string>
+    <string name="cinema_search_voice_offline">Glasovna pretraga zahtijeva mrežnu vezu. Umjesto toga upišite za pretragu.</string>
+    <string name="cinema_search_voice_error">Glasovna pretraga nije uspjela. Pokušajte ponovo ili upišite za pretragu.</string>
+    <string name="cinema_search_voice_unavailable">Glasovna pretraga nije dostupna na ovom uređaju. Umjesto toga upišite za pretragu.</string>
+    <string name="cinema_search_searching">Pretraživanje…</string>
+    <string name="cinema_search_no_matches">Nema rezultata</string>
+    <string name="cinema_search_none_found_all">Nijedan film ne odgovara upitu \"%1$s\".</string>
+    <string name="cinema_lane_loading">Učitavanje…</string>
+    <string name="cinema_lane_load_more_error">Nije moguće učitati više</string>
+    <string name="cinema_lane_empty_all">Nema filmova u ovoj biblioteci.</string>
+    <string name="cinema_lane_empty_recent">Nema nedavno dodanih filmova.</string>
+    <string name="cinema_lane_empty_unwatched">Svi filmovi ovdje su već pogledani.</string>
+    <string name="cinema_lane_empty_favourites">Nema omiljenih u ovoj biblioteci.</string>
+    <string name="cinema_lane_empty_favourites_local">Omiljeni nisu dostupni za lokalne mape.</string>
+    <string name="cinema_lane_show_all">Prikaži sve filmove</string>
+    <string name="cinema_status_offline">Van mreže</string>
+    <string name="cinema_status_access_needed">Potreban pristup</string>
+    <string name="cinema_status_signin_needed">Potrebna prijava</string>
+    <string name="cinema_lane_error_unreachable">Nije moguće doći do %1$s. Provjerite server i pokušajte ponovo.</string>
+    <string name="cinema_lane_error_auth">Prijava je istekla. Ponovo se povežite da učitate filmove.</string>
+    <string name="cinema_lane_waiting_local_net">Čeka se pristup lokalnoj mreži.</string>
+    <string name="cinema_banner_local_net_body">Dozvolite pristup lokalnoj mreži da biste pristupili medijskim serverima na Wi-Fi-ju.</string>
+    <string name="cinema_banner_local_net_denied">Pristup lokalnoj mreži je isključen. Uključite ga u Informacijama o aplikaciji da biste pristupili medijskim serverima.</string>
+    <string name="cinema_lane_storage_needed_tv">Dozvolite pristup pohrani za skeniranje filmova na ovom TV-u i USB diskovima.</string>
+    <string name="cinema_lane_storage_needed_device">Dozvolite pristup pohrani za skeniranje filmova na ovom uređaju i USB diskovima.</string>
+    <string name="cinema_lane_storage_denied">Pristup pohrani je isključen. Uključite ga u Informacijama o aplikaciji za skeniranje lokalnih filmova.</string>
+    <string name="cinema_action_allow_storage">Dozvoli pohranu</string>
+    <string name="cinema_action_open_settings">Otvori Postavke</string>
 
     <string name="cinema_jf_eyebrow">JELLYFIN SERVER</string>
     <string name="cinema_jf_title">Povežite svoj Jellyfin server</string>

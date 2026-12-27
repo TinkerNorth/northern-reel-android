@@ -10,6 +10,15 @@ import com.tinkernorth.trivia.core.net.isWellFormedAuthority
 import com.tinkernorth.trivia.core.net.splitUriReference
 import kotlinx.serialization.Serializable
 
+/** Advertised pagination and search capabilities for one movie catalog in a Stremio manifest. */
+@Serializable
+data class StremioCatalogCapability(
+    val id: String,
+    val supportsSkip: Boolean = false,
+    val supportsSearch: Boolean = false,
+    val searchOnly: Boolean = false,
+)
+
 /**
  * Persisted configuration for a Stremio Addon Protocol catalog source.
  *
@@ -21,6 +30,7 @@ data class StremioConfig(
     val addonName: String = DEFAULT_ADDON_NAME,
     val catalogId: String = DEFAULT_CATALOG_ID,
     val availableMovieCatalogIds: List<String> = emptyList(),
+    val catalogCapabilities: List<StremioCatalogCapability> = emptyList(),
 ) {
     internal fun isCinemeta(): Boolean {
         val host = StremioUrlNormalizer.extractNormalizedHost(addonManifestUrl)
@@ -34,6 +44,28 @@ data class StremioConfig(
         const val CATALOG_ID_YEAR = "year"
         const val CATALOG_ID_IMDB_RATING = "imdbRating"
 
+        val DEFAULT_CINEMETA_CAPABILITIES: List<StremioCatalogCapability> =
+            listOf(
+                StremioCatalogCapability(
+                    id = DEFAULT_CATALOG_ID,
+                    supportsSkip = true,
+                    supportsSearch = true,
+                    searchOnly = false,
+                ),
+                StremioCatalogCapability(
+                    id = CATALOG_ID_YEAR,
+                    supportsSkip = true,
+                    supportsSearch = false,
+                    searchOnly = false,
+                ),
+                StremioCatalogCapability(
+                    id = CATALOG_ID_IMDB_RATING,
+                    supportsSkip = true,
+                    supportsSearch = false,
+                    searchOnly = false,
+                ),
+            )
+
         private const val CINEMETA_HOST = "v3-cinemeta.strem.io"
     }
 }
@@ -46,6 +78,7 @@ data class StremioAddonInfo(
     val name: String,
     val description: String?,
     val movieCatalogIds: List<String>,
+    val catalogCapabilities: List<StremioCatalogCapability> = emptyList(),
 )
 
 /** Canonicalized manifest and base URLs for a Stremio addon. */

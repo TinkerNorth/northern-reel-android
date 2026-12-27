@@ -15,6 +15,7 @@ import com.tinkernorth.trivia.core.plex.PlexUrlNormalizer
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
+import com.tinkernorth.trivia.core.sources.MoviePage
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
 import com.tinkernorth.trivia.core.sources.SourceLoadException
 import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
@@ -193,14 +194,37 @@ class PlexRepository internal constructor(
     override suspend fun loadMovies(
         filter: MediaFilter,
         searchQuery: String?,
-    ): Result<List<SourceMovie>> {
+    ): Result<List<SourceMovie>> =
+        loadMoviesPage(
+            filter = filter,
+            searchQuery = searchQuery,
+            cursor = null,
+            pageSize = PlexClient.DEFAULT_MOVIES_LIMIT,
+        ).map { it.items }
+
+    override suspend fun loadMoviesPage(
+        filter: MediaFilter,
+        searchQuery: String?,
+        cursor: String?,
+        pageSize: Int,
+        forceRefresh: Boolean,
+    ): Result<MoviePage> {
         val connected =
             store.state.value as? PlexConnectionState.Connected
                 ?: return Result.failure(IllegalStateException(ERROR_NOT_CONNECTED))
-        val initial = withContext(io) { client.fetchMovies(connected.config, filter, searchQuery) }
+        val initial =
+            withContext(io) {
+                client.fetchMoviesPage(
+                    config = connected.config,
+                    filter = filter,
+                    searchQuery = searchQuery,
+                    cursor = cursor,
+                    limit = pageSize,
+                )
+            }
         val resolved =
-            if (shouldRefreshMovieSections(initial, connected.config)) {
-                refreshSectionsAndRetryMovies(connected.config, filter, searchQuery)
+            if (cursor == null && shouldRefreshMovieSections(initial, connected.config)) {
+                refreshSectionsAndRetryMoviesPage(connected.config, filter, searchQuery, pageSize)
             } else {
                 initial
             }
@@ -231,7 +255,7 @@ class PlexRepository internal constructor(
     }
 
     private fun shouldRefreshMovieSections(
-        result: PlexResult<List<SourceMovie>>,
+        result: PlexResult<MoviePage>,
         config: PlexServerConfig,
     ): Boolean {
         if (config.movieSectionKeys.isEmpty()) return false
@@ -240,11 +264,12 @@ class PlexRepository internal constructor(
             failure == PlexFailure.NoMovieLibraries
     }
 
-    private suspend fun refreshSectionsAndRetryMovies(
+    private suspend fun refreshSectionsAndRetryMoviesPage(
         config: PlexServerConfig,
         filter: MediaFilter,
         searchQuery: String?,
-    ): PlexResult<List<SourceMovie>> {
+        pageSize: Int,
+    ): PlexResult<MoviePage> {
         val sectionsResult =
             withContext(io) {
                 client.fetchMovieSections(config.serverUrl, config.authToken, config.clientIdentifier)
@@ -260,7 +285,15 @@ class PlexRepository internal constructor(
         if (currentConfig?.serverUrl == config.serverUrl && currentConfig.machineIdentifier == config.machineIdentifier) {
             persistConnection(updatedConfig)
         }
-        return withContext(io) { client.fetchMovies(updatedConfig, filter, searchQuery) }
+        return withContext(io) {
+            client.fetchMoviesPage(
+                config = updatedConfig,
+                filter = filter,
+                searchQuery = searchQuery,
+                cursor = null,
+                limit = pageSize,
+            )
+        }
     }
 
     private fun connectCandidateUri(
