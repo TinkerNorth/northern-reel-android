@@ -27,6 +27,9 @@ data class ScannedDeviceVideo(
 
 /** Abstraction over Android `MediaStore` video scanning for deterministic unit tests. */
 interface DeviceVideoScannerGateway {
+    /** Returns true when runtime storage access for local/USB video scanning has been granted. */
+    fun hasStoragePermission(): Boolean = true
+
     /** Returns movie-candidate videos discovered on internal storage and mounted USB volumes. */
     fun scanVideos(): List<ScannedDeviceVideo>
 }
@@ -44,6 +47,8 @@ class DeviceVideoScanner
     constructor(
         @ApplicationContext private val context: Context,
     ) : DeviceVideoScannerGateway {
+        override fun hasStoragePermission(): Boolean = DeviceVideoScanner.hasStoragePermission(context)
+
         override fun scanVideos(): List<ScannedDeviceVideo> =
             try {
                 context.contentResolver

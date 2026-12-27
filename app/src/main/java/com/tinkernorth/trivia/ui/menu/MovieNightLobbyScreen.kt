@@ -64,11 +64,13 @@ import androidx.compose.ui.window.DialogProperties
 import com.tinkernorth.trivia.R
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
 import com.tinkernorth.trivia.source.store.OnboardingState
+import com.tinkernorth.trivia.source.system.isLocalNetworkPermissionEnforced
 import com.tinkernorth.trivia.ui.common.ContextStringLookup
 import com.tinkernorth.trivia.ui.common.animationsDisabled
 import com.tinkernorth.trivia.ui.common.resolve
@@ -372,10 +374,11 @@ fun MovieNightLobbyScreen(
     artworkLoader: RemoteArtworkLoader,
     actions: LobbyActions,
     modifier: Modifier = Modifier,
+    artworkRetryKey: Any = Unit,
 ) {
     val hasConnectedSource = model.connectedSources.isNotEmpty()
     val readyMovies = (model.movies as? SourceMoviesState.Ready)?.movies.orEmpty()
-    var focusedMovieId by remember { mutableStateOf<String?>(null) }
+    var focusedMovieId by remember(model.activeSource?.kind, model.activeFilter) { mutableStateOf<String?>(null) }
 
     val focusedMovie =
         remember(readyMovies, focusedMovieId) {
@@ -395,6 +398,7 @@ fun MovieNightLobbyScreen(
             maxWidth = BACKDROP_WIDTH_PX,
             maxHeight = BACKDROP_HEIGHT_PX,
             keepPreviousWhileLoading = true,
+            retryKey = artworkRetryKey,
         )
 
     var showStopConfirm by remember { mutableStateOf(false) }
@@ -457,6 +461,7 @@ fun MovieNightLobbyScreen(
                     compact = model.mainMenu.resume != null,
                     primaryFocus = primaryFocus,
                     artworkLoader = artworkLoader,
+                    artworkRetryKey = artworkRetryKey,
                     onMovieFocused = { focusedMovieId = it.id },
                     actions = actions,
                 )
@@ -465,6 +470,7 @@ fun MovieNightLobbyScreen(
                     model = model,
                     primaryFocus = primaryFocus,
                     artworkLoader = artworkLoader,
+                    artworkRetryKey = artworkRetryKey,
                     actions = actions,
                 )
             }
@@ -475,7 +481,13 @@ fun MovieNightLobbyScreen(
                 connectedSources = model.connectedSources,
                 onSelectSource = { kind ->
                     showSourceSwitcher = false
-                    actions.library.onSelectSource(kind)
+                    val alreadyReadyActive =
+                        kind == model.activeSource?.kind &&
+                            model.movies is SourceMoviesState.Ready &&
+                            model.activeFilter == MediaFilter.ALL
+                    if (!alreadyReadyActive) {
+                        actions.library.onSelectSource(kind)
+                    }
                 },
                 onManageConnections = {
                     showSourceSwitcher = false
@@ -671,6 +683,7 @@ private fun TriviaFirstHome(
     model: LobbyUiModel,
     primaryFocus: FocusRequester,
     artworkLoader: RemoteArtworkLoader,
+    artworkRetryKey: Any,
     actions: LobbyActions,
 ) {
     val colors = CinemaTheme.colors
@@ -755,6 +768,7 @@ private fun TriviaFirstHome(
                             url = pack.entry.cover,
                             maxWidth = PACK_COVER_DECODE_WIDTH_PX,
                             maxHeight = PACK_COVER_DECODE_HEIGHT_PX,
+                            retryKey = artworkRetryKey,
                         )
                     val questionSubtitle =
                         pack.entry.questionCount?.let { count ->
@@ -856,6 +870,7 @@ private fun ConnectedLibraryHome(
     compact: Boolean,
     primaryFocus: FocusRequester,
     artworkLoader: RemoteArtworkLoader,
+    artworkRetryKey: Any,
     onMovieFocused: (SourceMovie) -> Unit,
     actions: LobbyActions,
 ) {
@@ -963,6 +978,7 @@ private fun ConnectedLibraryHome(
         MoviePosterRailSection(
             moviesState = moviesState,
             artworkLoader = artworkLoader,
+            artworkRetryKey = artworkRetryKey,
             onMovieFocused = onMovieFocused,
             onMovieSelected = { actions.onOpenSetup(it, null) },
             onRetry = actions.library.onRetryMovies,
@@ -975,6 +991,7 @@ private fun ConnectedLibraryHome(
 private fun MoviePosterRailSection(
     moviesState: SourceMoviesState,
     artworkLoader: RemoteArtworkLoader,
+    artworkRetryKey: Any,
     onMovieFocused: (SourceMovie) -> Unit,
     onMovieSelected: (SourceMovie) -> Unit,
     onRetry: () -> Unit,
@@ -1004,6 +1021,12 @@ private fun MoviePosterRailSection(
             }
         }
         is SourceMoviesState.Failed -> {
+            val primaryActionLabelRes =
+                if (moviesState.reason == SourceLoadFailureReason.LocalNetworkRequired && isLocalNetworkPermissionEnforced()) {
+                    R.string.sources_allow_local_net
+                } else {
+                    R.string.cinema_movies_retry
+                }
             TvPanel(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.cinema_movies_error),
@@ -1021,7 +1044,7 @@ private fun MoviePosterRailSection(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(CinemaTheme.space.md)) {
                     TvPrimaryButton(
-                        text = stringResource(R.string.cinema_movies_retry),
+                        text = stringResource(primaryActionLabelRes),
                         onClick = onRetry,
                     )
                     TvSecondaryButton(
@@ -1054,6 +1077,7 @@ private fun MoviePosterRailSection(
                                 url = movie.primaryImageUrl,
                                 maxWidth = POSTER_DECODE_WIDTH_PX,
                                 maxHeight = POSTER_DECODE_HEIGHT_PX,
+                                retryKey = artworkRetryKey,
                             )
                         val subtitle =
                             listOfNotNull(

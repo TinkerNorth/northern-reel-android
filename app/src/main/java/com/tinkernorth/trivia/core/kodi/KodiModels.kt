@@ -131,13 +131,13 @@ object KodiUrlNormalizer {
 
     /**
      * True when reaching [url] crosses onto another device on the local network and therefore
-     * requires `ACCESS_LOCAL_NETWORK` on Android 17+ (private/link-local IPs and `.local`,
-     * excluding loopback on this device).
+     * requires `ACCESS_LOCAL_NETWORK` on Android 17+ (private/link-local IPs, `.local`, local DNS
+     * suffixes, and single-label LAN hostnames, excluding loopback on this device).
      */
     fun requiresLocalNetworkPermission(url: String): Boolean {
         val host = extractNormalizedHost(url) ?: return false
         val isLoopback = isLoopbackName(host) || addressScopeOf(host) == AddressScope.Loopback
-        return !isLoopback && isPrivateOrLocalHost(host)
+        return !isLoopback && (isPrivateOrLocalHost(host) || isLocalDnsName(host))
     }
 
     internal fun extractNormalizedHost(url: String): String? {
@@ -152,7 +152,7 @@ object KodiUrlNormalizer {
         if (hasNonHttpSchemePrefix(wrapped)) return null
         val provisional = "$HTTPS_SCHEME://$wrapped"
         val host = extractNormalizedHost(provisional) ?: return null
-        val defaultScheme = if (isPrivateOrLocalHost(host) || '.' !in host) HTTP_SCHEME else HTTPS_SCHEME
+        val defaultScheme = if (isPrivateOrLocalHost(host) || isLocalDnsName(host)) HTTP_SCHEME else HTTPS_SCHEME
         return PreparedInput("$defaultScheme://$wrapped", hadExplicitScheme = false)
     }
 

@@ -120,7 +120,7 @@ object WebDavUrlNormalizer {
     fun requiresLocalNetworkPermission(url: String): Boolean {
         val host = extractNormalizedHost(url) ?: return false
         val isLoopback = isLoopbackName(host) || addressScopeOf(host) == AddressScope.Loopback
-        return !isLoopback && isPrivateOrLocalHost(host)
+        return !isLoopback && (isPrivateOrLocalHost(host) || isLocalDnsName(host))
     }
 
     /** Derives a short human-readable label (e.g. `"nas.local/Movies"`) from [url]. */

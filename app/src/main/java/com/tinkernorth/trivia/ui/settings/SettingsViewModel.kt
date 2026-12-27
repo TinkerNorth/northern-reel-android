@@ -6,8 +6,12 @@ package com.tinkernorth.trivia.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tinkernorth.trivia.core.net.ServerAddress
+import com.tinkernorth.trivia.core.net.normaliseServerAddress
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceSummary
+import com.tinkernorth.trivia.di.AllowCleartext
+import com.tinkernorth.trivia.source.catalog.CatalogFetch
+import com.tinkernorth.trivia.source.catalog.CatalogGateway
 import com.tinkernorth.trivia.source.catalog.CatalogProblem
 import com.tinkernorth.trivia.source.catalog.CatalogSource
 import com.tinkernorth.trivia.source.catalog.CatalogState
@@ -67,6 +71,14 @@ fun connectionCheckOf(state: CatalogState): ConnectionCheck? {
     }
 }
 
+/** Maps a direct [CatalogFetch] probe result to a [ConnectionCheck] status. */
+fun connectionCheckForFetch(fetch: CatalogFetch): ConnectionCheck =
+    when (fetch) {
+        is CatalogFetch.Fresh -> ConnectionCheck.Connected(fetch.catalog.packs.size)
+        is CatalogFetch.Stale -> ConnectionCheck.Failed(fetch.problem)
+        is CatalogFetch.Failed -> ConnectionCheck.Failed(fetch.problem)
+    }
+
 /**
  * Settings' SERVER section: the server in use, changing it, and checking that it answers. A check asks
  * the catalog source for the catalog afresh, the way the pack list does, and waits for the answer;
@@ -77,19 +89,25 @@ fun connectionCheckOf(state: CatalogState): ConnectionCheck? {
 class SettingsViewModel private constructor(
     private val servers: ServerStore,
     private val catalog: CatalogSource,
+    private val catalogGateway: CatalogGateway?,
+    private val allowCleartext: Boolean,
     hubProvider: () -> MediaSourceHub?,
 ) : ViewModel() {
     @Inject
     constructor(
         servers: ServerStore,
         catalog: CatalogSource,
+        catalogGateway: CatalogGateway,
+        @AllowCleartext allowCleartext: Boolean,
         mediaSourceHub: MediaSourceHub,
-    ) : this(servers, catalog, { mediaSourceHub })
+    ) : this(servers, catalog, catalogGateway, allowCleartext, { mediaSourceHub })
 
     internal constructor(
         servers: ServerStore,
         catalog: CatalogSource,
-    ) : this(servers, catalog, { null })
+        catalogGateway: CatalogGateway? = null,
+        allowCleartext: Boolean = false,
+    ) : this(servers, catalog, catalogGateway, allowCleartext, { null })
 
     private val mediaSourceHub: MediaSourceHub? = hubProvider()
 
@@ -135,8 +153,25 @@ class SettingsViewModel private constructor(
      */
     val serverNeedsLocalNetworkPermission: Boolean get() = needsLocalNetworkPermission(servers.state.value.catalogUrl)
 
-    /** Asks the server for its catalog and reports what it answered. */
-    fun checkConnection() {
+    /** True when [rawAddress] points to a local-network server requiring Android 17+ permission. */
+    fun addressNeedsLocalNetworkPermission(rawAddress: String): Boolean {
+        val valid = normaliseServerAddress(rawAddress, allowCleartext) as? ServerAddress.Valid ?: return false
+        return needsLocalNetworkPermission(valid.catalogUrl)
+    }
+
+    /**
+     * Asks the server for its catalog and reports what it answered. When [rawAddress] is provided,
+     * probes that candidate address directly without changing the saved server.
+     */
+    fun checkConnection(rawAddress: String? = null) {
+        if (rawAddress == null) {
+            checkSavedServer()
+        } else {
+            checkTypedServer(rawAddress)
+        }
+    }
+
+    private fun checkSavedServer() {
         checking?.cancel()
         check.value = ConnectionCheck.Checking
         catalog.refresh()
@@ -146,10 +181,28 @@ class SettingsViewModel private constructor(
             }
     }
 
+    private fun checkTypedServer(rawAddress: String) {
+        val gateway = catalogGateway
+        if (gateway == null) {
+            checkSavedServer()
+            return
+        }
+        val valid = normaliseServerAddress(rawAddress, allowCleartext) as? ServerAddress.Valid ?: return
+        checking?.cancel()
+        check.value = ConnectionCheck.Checking
+        checking =
+            viewModelScope.launch {
+                check.value = connectionCheckForFetch(gateway.fetchCatalog(valid.catalogUrl))
+            }
+    }
+
     /** Makes [input] the server when it is a usable address; see ServerStore.setAddress. */
     fun changeServer(input: String): ServerAddress = servers.setAddress(input)
 
     fun useDefaultServer() = servers.resetToDefault()
+
+    /** Clears any in-flight or displayed connection check status. */
+    fun clearConnectionCheck() = forgetCheck()
 
     private fun forgetCheck() {
         checking?.cancel()

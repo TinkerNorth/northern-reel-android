@@ -197,7 +197,7 @@ object StremioUrlNormalizer {
         if (trimmed.isEmpty() || trimmed.length > MAX_URL_LENGTH || hasForbiddenChars(trimmed)) return null
         return when {
             trimmed.startsWith(STREMIO_SCHEME_PREFIX, ignoreCase = true) ->
-                "$HTTPS_SCHEME://${trimmed.substring(STREMIO_SCHEME_PREFIX.length)}"
+                prepareSchemelessCandidate(trimmed.substring(STREMIO_SCHEME_PREFIX.length))
             "://" in trimmed -> trimmed
             else -> prepareSchemelessCandidate(trimmed)
         }

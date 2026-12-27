@@ -3,6 +3,8 @@
 
 package com.tinkernorth.trivia.core.plex
 
+import com.tinkernorth.trivia.core.net.AddressScope
+import com.tinkernorth.trivia.core.net.addressScopeOf
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import kotlinx.serialization.SerialName
@@ -157,7 +159,7 @@ internal fun PlexResourceDto.toDomainServer(fallbackToken: String): PlexResource
 
     val prioritizedUris =
         connections
-            .mapNotNull { conn -> conn.resolveUsableUri()?.let { uri -> RankedConnection(uri, conn.local == true, conn.relay == true) } }
+            .flatMap { conn -> conn.expandRankedConnections() }
             .sortedWith(
                 compareBy<RankedConnection> { it.isRelay }
                     .thenByDescending { it.isLocal }
@@ -166,6 +168,7 @@ internal fun PlexResourceDto.toDomainServer(fallbackToken: String): PlexResource
             .distinct()
     val bestUri = prioritizedUris.firstOrNull() ?: return null
     val serverName = name?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_PLEX_SERVER_NAME
+    val hasLocalConnection = connections.any { it.local == true && it.relay != true }
     return PlexResourceServer(
         name = serverName,
         machineIdentifier = machineId,
@@ -173,7 +176,31 @@ internal fun PlexResourceDto.toDomainServer(fallbackToken: String): PlexResource
         bestUri = bestUri,
         allUris = prioritizedUris,
         owned = owned == true,
+        hasLocalConnection = hasLocalConnection,
     )
+}
+
+private fun PlexResourceConnectionDto.expandRankedConnections(): List<RankedConnection> {
+    val primaryUri = resolveUsableUri() ?: return emptyList()
+    val isLocal = local == true
+    val isRelay = relay == true
+    val primary = RankedConnection(primaryUri, isLocal = isLocal, isRelay = isRelay)
+    val fallbackUri = if (isLocal && !isRelay) synthesizeLocalHttpFallback(primaryUri) else null
+    return if (fallbackUri != null) {
+        listOf(primary, RankedConnection(fallbackUri, isLocal = true, isRelay = false))
+    } else {
+        listOf(primary)
+    }
+}
+
+private fun PlexResourceConnectionDto.synthesizeLocalHttpFallback(primaryUri: String): String? {
+    val cleanAddress = address?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val scope = addressScopeOf(cleanAddress)
+    if (scope != AddressScope.LocalNetwork && scope != AddressScope.Loopback) return null
+    val formattedAddress = if (':' in cleanAddress && !cleanAddress.startsWith('[')) "[$cleanAddress]" else cleanAddress
+    val resolvedPort = port?.takeIf { it > 0 } ?: PlexUrlNormalizer.DEFAULT_HTTP_PORT
+    val candidate = usableNormalizedUrl("$SCHEME_HTTP://$formattedAddress:$resolvedPort") ?: return null
+    return candidate.takeIf { it != primaryUri }
 }
 
 private fun PlexResourceConnectionDto.resolveUsableUri(): String? {
@@ -234,11 +261,11 @@ internal fun PlexMovieMetadataDto.toParsedMovie(
             genres = genres.mapNotNull { it.tag?.trim()?.takeIf(String::isNotEmpty) },
             primaryImageUrl =
                 primaryThumb?.let {
-                    buildTranscodeUrl(baseUrl, it, POSTER_WIDTH, POSTER_HEIGHT, config.authToken, encodeParam)
+                    buildTranscodeUrl(baseUrl, it, POSTER_WIDTH, POSTER_HEIGHT, encodeParam)
                 },
             backdropImageUrl =
                 backdropArt?.let {
-                    buildTranscodeUrl(baseUrl, it, BACKDROP_WIDTH, BACKDROP_HEIGHT, config.authToken, encodeParam)
+                    buildTranscodeUrl(baseUrl, it, BACKDROP_WIDTH, BACKDROP_HEIGHT, encodeParam)
                 },
             videoBadge = PlexMediaBadges.extractVideoBadge(media),
             audioBadge = PlexMediaBadges.extractAudioBadge(media),
@@ -260,11 +287,10 @@ internal fun buildTranscodeUrl(
     imagePath: String,
     width: Int,
     height: Int,
-    authToken: String,
     encodeParam: (String) -> String,
 ): String =
     "$baseUrl/photo/:/transcode?width=$width&height=$height&minSize=1&upscale=1" +
-        "&url=${encodeParam(imagePath)}&X-Plex-Token=${encodeParam(authToken)}"
+        "&url=${encodeParam(imagePath)}"
 
 internal fun extractImdbId(guids: List<PlexGuidDto>): String? =
     guids.firstNotNullOfOrNull { guid ->

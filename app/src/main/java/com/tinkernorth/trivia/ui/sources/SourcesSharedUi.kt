@@ -45,9 +45,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tinkernorth.trivia.BuildConfig
 import com.tinkernorth.trivia.R
 import com.tinkernorth.trivia.core.net.DEFAULT_SERVER_ADDRESS
 import com.tinkernorth.trivia.core.net.ServerAddress
+import com.tinkernorth.trivia.core.net.normaliseServerAddress
 import com.tinkernorth.trivia.core.sources.LocalPlayerTarget
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceSummary
@@ -101,7 +103,7 @@ internal data class TriviaServerDialogActions(
     val onSave: (String) -> ServerAddress,
     val onUseDefault: () -> Unit,
     val onDismiss: () -> Unit,
-    val onCheckConnection: (() -> Unit)? = null,
+    val onCheckConnection: ((String) -> Unit)? = null,
 )
 
 /** Maps each [MediaSourceKind] to its canonical single-tone Dish vector icon resource. */
@@ -491,6 +493,17 @@ internal fun TriviaServerEditDialog(
         }
     }
 
+    fun attemptCheck() {
+        val check = actions.onCheckConnection ?: return
+        when (val result = normaliseServerAddress(typed, allowCleartext = BuildConfig.DEBUG)) {
+            is ServerAddress.Valid -> {
+                errorRes = null
+                check(typed)
+            }
+            is ServerAddress.Invalid -> errorRes = addressProblemMessageOf(result.problem)
+        }
+    }
+
     Dialog(
         onDismissRequest = actions.onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -545,7 +558,7 @@ internal fun TriviaServerEditDialog(
                 ) {
                     TvSecondaryButton(
                         text = stringResource(R.string.settings_check_connection),
-                        onClick = actions.onCheckConnection,
+                        onClick = ::attemptCheck,
                     )
                     statusLine?.let { status ->
                         val statusColor =

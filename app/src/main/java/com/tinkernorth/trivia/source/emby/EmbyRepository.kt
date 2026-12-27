@@ -14,6 +14,8 @@ import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.di.IoDispatcher
@@ -21,11 +23,9 @@ import com.tinkernorth.trivia.source.media.RemoteArtworkLoader
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -51,14 +51,8 @@ class EmbyRepository
 
         val connectionState: StateFlow<EmbyConnectionState> = store.state
 
-        override val connectionSummary: StateFlow<SourceSummary> =
-            store.state
-                .map(::summaryForEmby)
-                .stateIn(
-                    scope = appScope,
-                    started = SharingStarted.Eagerly,
-                    initialValue = summaryForEmby(store.state.value),
-                )
+        private val mutableConnectionSummary = MutableStateFlow(summaryForEmby(store.state.value))
+        override val connectionSummary: StateFlow<SourceSummary> = mutableConnectionSummary.asStateFlow()
 
         private val mutableDiscoveredServers = MutableStateFlow<List<DiscoveredEmbyServer>>(emptyList())
         val discoveredServers: StateFlow<List<DiscoveredEmbyServer>> = mutableDiscoveredServers.asStateFlow()
@@ -72,6 +66,12 @@ class EmbyRepository
         init {
             val initialConfig = (store.state.value as? EmbyConnectionState.Connected)?.config
             syncArtworkHeaders(initialConfig)
+            appScope.launch {
+                store.state.collect { state ->
+                    mutableConnectionSummary.value = summaryForEmby(state)
+                    syncArtworkHeaders((state as? EmbyConnectionState.Connected)?.config)
+                }
+            }
         }
 
         /** Broadcasts a UDP LAN discovery scan and updates [discoveredServers] and [discovering]. */
@@ -130,7 +130,7 @@ class EmbyRepository
                     }
             ) {
                 is EmbyResult.Success -> Result.success(result.value)
-                is EmbyResult.Error -> Result.failure(IllegalStateException(messageForEmbyFailure(result.failure)))
+                is EmbyResult.Error -> Result.failure(exceptionForEmbyFailure(result.failure))
             }
         }
 
@@ -151,11 +151,13 @@ class EmbyRepository
         override fun disconnect() {
             syncArtworkHeaders(null)
             store.disconnect()
+            mutableConnectionSummary.value = summaryForEmby(EmbyConnectionState.Disconnected)
         }
 
         private fun persistOnSuccess(result: EmbyResult<EmbyServerConfig>) {
             if (result is EmbyResult.Success) {
                 store.saveConnection(result.value)
+                mutableConnectionSummary.value = summaryForEmby(EmbyConnectionState.Connected(result.value))
                 syncArtworkHeaders(result.value)
             }
         }
@@ -206,6 +208,17 @@ private fun summaryForEmby(state: EmbyConnectionState): SourceSummary =
                 serverName = null,
             )
     }
+
+private fun exceptionForEmbyFailure(failure: EmbyFailure): Throwable {
+    val message = messageForEmbyFailure(failure)
+    val reason =
+        when (failure) {
+            EmbyFailure.LocalNetworkRequired -> SourceLoadFailureReason.LocalNetworkRequired
+            EmbyFailure.Unauthorized -> SourceLoadFailureReason.Unauthorized
+            else -> SourceLoadFailureReason.Other
+        }
+    return SourceLoadException(message, reason)
+}
 
 private fun messageForEmbyFailure(failure: EmbyFailure): String =
     when (failure) {

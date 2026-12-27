@@ -45,9 +45,14 @@ class SettingsViewModelTest {
     }
 
     // A screen whose state is watched, as the Activity watches it while it is started.
-    private fun TestScope.screen(): Screen {
+    private fun TestScope.screen(withGateway: Boolean = false): Screen {
         val catalog = CatalogSource(servers, gateway, backgroundScope)
-        val viewModel = SettingsViewModel(servers, catalog)
+        val viewModel =
+            if (withGateway) {
+                SettingsViewModel(servers, catalog, catalogGateway = gateway, allowCleartext = false)
+            } else {
+                SettingsViewModel(servers, catalog)
+            }
         backgroundScope.launch { viewModel.uiState.collect {} }
         runCurrent()
         return Screen(viewModel, catalog)
@@ -201,6 +206,37 @@ class SettingsViewModelTest {
             connectionCheckOf(CatalogState.Failed(CatalogProblem.InsecureConnection)),
         )
     }
+
+    @Test
+    fun `checking a typed address probes that address via gateway without changing the saved server`() =
+        runTest {
+            val screen = screen(withGateway = true)
+
+            screen.viewModel.checkConnection("trivia.example.com")
+            runCurrent()
+
+            assertEquals(ConnectionCheck.Checking, screen.check)
+            assertEquals(listOf(OTHER_URL), gateway.requested)
+            assertEquals(DEFAULT_SERVER, screen.viewModel.server)
+
+            gateway.answer(OTHER_URL, CatalogFetch.Fresh(catalogOf(entry("a"), entry("b"))))
+            runCurrent()
+
+            assertEquals(ConnectionCheck.Connected(packs = 2), screen.check)
+            assertEquals(DEFAULT_SERVER, screen.viewModel.server)
+
+            screen.viewModel.checkConnection("http://trivia.example.com")
+            runCurrent()
+            assertEquals(listOf(OTHER_URL), gateway.requested)
+            assertEquals(ConnectionCheck.Connected(packs = 2), screen.check)
+
+            screen.viewModel.clearConnectionCheck()
+            runCurrent()
+            assertEquals(ConnectionCheck.Idle, screen.check)
+
+            assertTrue(screen.viewModel.addressNeedsLocalNetworkPermission("192.168.1.20:8443"))
+            assertFalse(screen.viewModel.addressNeedsLocalNetworkPermission("trivia.example.com"))
+        }
 
     // A gateway that holds each request until the test answers it.
     private class HeldGateway : CatalogGateway {

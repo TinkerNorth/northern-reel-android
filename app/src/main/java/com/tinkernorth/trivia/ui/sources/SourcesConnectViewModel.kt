@@ -20,17 +20,21 @@ import com.tinkernorth.trivia.core.kodi.KodiServerConfig
 import com.tinkernorth.trivia.core.localmedia.LocalMediaConfig
 import com.tinkernorth.trivia.core.localmedia.WebDavResult
 import com.tinkernorth.trivia.core.net.ServerAddress
+import com.tinkernorth.trivia.core.net.normaliseServerAddress
 import com.tinkernorth.trivia.core.plex.DiscoveredPlexServer
 import com.tinkernorth.trivia.core.plex.PlexPinState
 import com.tinkernorth.trivia.core.plex.PlexResourceServer
 import com.tinkernorth.trivia.core.plex.PlexResult
 import com.tinkernorth.trivia.core.plex.PlexServerConfig
 import com.tinkernorth.trivia.core.sources.LocalPlayerTarget
+import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.core.sources.isRealSource
 import com.tinkernorth.trivia.core.stremio.StremioConfig
 import com.tinkernorth.trivia.core.stremio.StremioResult
+import com.tinkernorth.trivia.di.AllowCleartext
+import com.tinkernorth.trivia.source.catalog.CatalogGateway
 import com.tinkernorth.trivia.source.catalog.CatalogSource
 import com.tinkernorth.trivia.source.emby.EmbyRepository
 import com.tinkernorth.trivia.source.jellyfin.JellyfinRepository
@@ -46,6 +50,7 @@ import com.tinkernorth.trivia.source.stremio.StremioConnectionState
 import com.tinkernorth.trivia.source.stremio.StremioRepository
 import com.tinkernorth.trivia.source.system.needsLocalNetworkPermission
 import com.tinkernorth.trivia.ui.settings.ConnectionCheck
+import com.tinkernorth.trivia.ui.settings.connectionCheckForFetch
 import com.tinkernorth.trivia.ui.settings.connectionCheckOf
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineStart
@@ -89,6 +94,8 @@ class SourcesConnectViewModel
         private val slideshowPreferences: SlideshowPreferencesStore,
         private val servers: ServerStore,
         private val catalog: CatalogSource,
+        private val catalogGateway: CatalogGateway,
+        @param:AllowCleartext private val allowCleartext: Boolean,
     ) : ViewModel() {
         private val jellyfin: JellyfinRepository get() = repositories.jellyfin
         private val emby: EmbyRepository get() = repositories.emby
@@ -171,11 +178,15 @@ class SourcesConnectViewModel
             }
         }
 
-        /** Switches the active source in [MediaSourceHub] and triggers a fresh library load. */
+        /** Switches the active source in [MediaSourceHub] and triggers a fresh library load on hub scope. */
         fun selectActiveSource(kind: MediaSourceKind) {
             if (!kind.isRealSource) return
             hub.selectSource(kind)
-            viewModelScope.launch { hub.loadMovies() }
+            hub.refreshMovies(MediaFilter.ALL)
+        }
+
+        private fun activateConnectedSource(kind: MediaSourceKind) {
+            hub.onSourceConnected(kind)
         }
 
         /** Disconnects the provider backing [kind] and clears any cached library state if active. */
@@ -185,8 +196,25 @@ class SourcesConnectViewModel
 
         // --- Trivia server ---
 
-        /** Requests a fresh catalogue check from the configured trivia server. */
-        fun checkTriviaServer() {
+        /** True when [rawAddress] points to a local-network trivia server requiring Android 17+ permission. */
+        fun triviaAddressNeedsLocalNetworkPermission(rawAddress: String): Boolean {
+            val valid = normaliseServerAddress(rawAddress, allowCleartext) as? ServerAddress.Valid ?: return false
+            return needsLocalNetworkPermission(valid.catalogUrl)
+        }
+
+        /**
+         * Requests a fresh catalogue check. When [rawAddress] is provided, probes that candidate
+         * address directly without changing the saved server.
+         */
+        fun checkTriviaServer(rawAddress: String? = null) {
+            if (rawAddress == null) {
+                checkSavedTriviaServer()
+            } else {
+                checkTypedTriviaServer(rawAddress)
+            }
+        }
+
+        private fun checkSavedTriviaServer() {
             triviaCheckJob?.cancel()
             mutableTriviaServerStatus.value = ConnectionCheck.Checking
             catalog.refresh()
@@ -196,11 +224,24 @@ class SourcesConnectViewModel
                 }
         }
 
+        private fun checkTypedTriviaServer(rawAddress: String) {
+            val valid = normaliseServerAddress(rawAddress, allowCleartext) as? ServerAddress.Valid ?: return
+            triviaCheckJob?.cancel()
+            mutableTriviaServerStatus.value = ConnectionCheck.Checking
+            triviaCheckJob =
+                viewModelScope.launch {
+                    mutableTriviaServerStatus.value = connectionCheckForFetch(catalogGateway.fetchCatalog(valid.catalogUrl))
+                }
+        }
+
         /** Updates the trivia server address when [raw] is valid, returning the validation result. */
         fun setTriviaServer(raw: String): ServerAddress = servers.setAddress(raw)
 
         /** Resets the trivia server back to the default TinkerNorth catalogue. */
         fun resetTriviaServer() = servers.resetToDefault()
+
+        /** Clears any in-flight or displayed trivia server check status. */
+        fun clearTriviaServerCheck() = forgetTriviaCheck()
 
         private fun forgetTriviaCheck() {
             triviaCheckJob?.cancel()
@@ -234,7 +275,7 @@ class SourcesConnectViewModel
         ): JellyfinResult<JellyfinServerConfig> =
             jellyfin.completeQuickConnect(serverUrl, secret).also { result ->
                 if (result is JellyfinResult.Success) {
-                    selectActiveSource(MediaSourceKind.JELLYFIN)
+                    activateConnectedSource(MediaSourceKind.JELLYFIN)
                 }
             }
 
@@ -246,7 +287,7 @@ class SourcesConnectViewModel
         ): JellyfinResult<JellyfinServerConfig> =
             jellyfin.loginWithPassword(serverUrl, user, pass).also { result ->
                 if (result is JellyfinResult.Success) {
-                    selectActiveSource(MediaSourceKind.JELLYFIN)
+                    activateConnectedSource(MediaSourceKind.JELLYFIN)
                 }
             }
 
@@ -257,7 +298,7 @@ class SourcesConnectViewModel
         ): JellyfinResult<JellyfinServerConfig> =
             jellyfin.loginWithApiKey(serverUrl, apiKey).also { result ->
                 if (result is JellyfinResult.Success) {
-                    selectActiveSource(MediaSourceKind.JELLYFIN)
+                    activateConnectedSource(MediaSourceKind.JELLYFIN)
                 }
             }
 
@@ -278,7 +319,7 @@ class SourcesConnectViewModel
         suspend fun connectPlexResource(server: PlexResourceServer): PlexResult<PlexServerConfig> =
             plex.connectResourceServer(server).also { result ->
                 if (result is PlexResult.Success) {
-                    selectActiveSource(MediaSourceKind.PLEX)
+                    activateConnectedSource(MediaSourceKind.PLEX)
                 }
             }
 
@@ -289,7 +330,7 @@ class SourcesConnectViewModel
         ): PlexResult<PlexServerConfig> =
             plex.connectManualServer(url, token).also { result ->
                 if (result is PlexResult.Success) {
-                    selectActiveSource(MediaSourceKind.PLEX)
+                    activateConnectedSource(MediaSourceKind.PLEX)
                 }
             }
 
@@ -311,7 +352,7 @@ class SourcesConnectViewModel
         ): EmbyResult<EmbyServerConfig> =
             emby.loginWithPassword(url, user, pass).also { result ->
                 if (result is EmbyResult.Success) {
-                    selectActiveSource(MediaSourceKind.EMBY)
+                    activateConnectedSource(MediaSourceKind.EMBY)
                 }
             }
 
@@ -322,7 +363,7 @@ class SourcesConnectViewModel
         ): EmbyResult<EmbyServerConfig> =
             emby.loginWithApiKey(url, apiKey).also { result ->
                 if (result is EmbyResult.Success) {
-                    selectActiveSource(MediaSourceKind.EMBY)
+                    activateConnectedSource(MediaSourceKind.EMBY)
                 }
             }
 
@@ -332,7 +373,7 @@ class SourcesConnectViewModel
         suspend fun connectKodiLocal(): KodiResult<KodiServerConfig> =
             kodi.connectLocalDefault().also { result ->
                 if (result is KodiResult.Success) {
-                    selectActiveSource(MediaSourceKind.KODI)
+                    activateConnectedSource(MediaSourceKind.KODI)
                 }
             }
 
@@ -344,7 +385,7 @@ class SourcesConnectViewModel
         ): KodiResult<KodiServerConfig> =
             kodi.connect(serverUrl = url, username = user, password = pass).also { result ->
                 if (result is KodiResult.Success) {
-                    selectActiveSource(MediaSourceKind.KODI)
+                    activateConnectedSource(MediaSourceKind.KODI)
                 }
             }
 
@@ -353,7 +394,7 @@ class SourcesConnectViewModel
         /** Enables local TV storage and mounted USB movie scanning and activates Local Media. */
         fun enableLocalDevice() {
             localMedia.enableDeviceLibrary()
-            selectActiveSource(MediaSourceKind.LOCAL_MEDIA)
+            activateConnectedSource(MediaSourceKind.LOCAL_MEDIA)
         }
 
         /** Probes and saves a WebDAV NAS folder at [url] and activates Local Media on success. */
@@ -364,7 +405,7 @@ class SourcesConnectViewModel
         ): WebDavResult<LocalMediaConfig> =
             localMedia.connectWebDav(url = url, username = user, password = pass).also { result ->
                 if (result is WebDavResult.Success) {
-                    selectActiveSource(MediaSourceKind.LOCAL_MEDIA)
+                    activateConnectedSource(MediaSourceKind.LOCAL_MEDIA)
                 }
             }
 
@@ -381,14 +422,14 @@ class SourcesConnectViewModel
         /** Connects to Stremio's built-in Cinemeta catalog and activates Stremio immediately. */
         fun connectStremioCinemeta(): StremioConfig =
             stremio.connectCinemeta().also {
-                selectActiveSource(MediaSourceKind.STREMIO)
+                activateConnectedSource(MediaSourceKind.STREMIO)
             }
 
         /** Connects to a custom Stremio addon manifest URL and activates Stremio on success. */
         suspend fun connectStremioAddon(manifestUrl: String): StremioResult<StremioConfig> =
             stremio.connectAddon(manifestUrl).also { result ->
                 if (result is StremioResult.Success) {
-                    selectActiveSource(MediaSourceKind.STREMIO)
+                    activateConnectedSource(MediaSourceKind.STREMIO)
                 }
             }
 

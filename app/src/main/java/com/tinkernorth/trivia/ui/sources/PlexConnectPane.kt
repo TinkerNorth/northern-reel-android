@@ -777,6 +777,7 @@ private fun plexFailureMessageRes(failure: PlexFailure): Int =
     }
 
 private fun hasLocalPlexUri(server: PlexResourceServer): Boolean {
+    if (server.hasLocalConnection) return true
     val candidates = server.allUris.ifEmpty { listOf(server.bestUri) }
     return candidates.any { uri ->
         PlexUrlNormalizer.isLoopbackUrl(uri) || PlexUrlNormalizer.requiresLocalNetworkPermission(uri)

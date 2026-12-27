@@ -262,6 +262,39 @@ class JellyfinClientTest {
         assertTrue(req.headers["Authorization"].orEmpty().contains("""Token="api-key-999""""))
     }
 
+    @Test
+    fun `authenticateWithApiKey prefers active administrator over earlier non-admin user`() {
+        server.enqueue(
+            jsonResponse(
+                """
+                [
+                  {"Id": "u-disabled", "Name": "Old Admin", "Policy": {"IsDisabled": true, "IsAdministrator": true}},
+                  {"Id": "u-guest", "Name": "Guest", "ServerId": "srv-5", "Policy": {"IsDisabled": false, "IsAdministrator": false}},
+                  {"Id": "u-admin", "Name": "Owner", "ServerId": "srv-5", "Policy": {"IsDisabled": false, "IsAdministrator": true}}
+                ]
+                """.trimIndent(),
+            ),
+        )
+        server.enqueue(jsonResponse("""{"Id":"srv-5","ServerName":"Vault"}"""))
+
+        val result = client.authenticateWithApiKey(baseUrl, "api-key-admin", TEST_DEVICE_ID)
+
+        assertEquals(
+            JellyfinResult.Success(
+                JellyfinServerConfig(
+                    serverUrl = baseUrl,
+                    serverName = "Vault",
+                    serverId = "srv-5",
+                    userId = "u-admin",
+                    userName = "Owner",
+                    accessToken = "api-key-admin",
+                    deviceId = TEST_DEVICE_ID,
+                ),
+            ),
+            result,
+        )
+    }
+
     // ── Movies & MediaStream badges ──────────────────────────────────────────
 
     @Test
@@ -410,6 +443,113 @@ class JellyfinClientTest {
         server.enqueue(jsonResponse("""{"Items":[]}"""))
         client.fetchMovies(sampleConfig(), filter = JellyfinMovieFilter.FAVORITES)
         assertTrue(server.takeRequest().target.contains("IsFavorite=true"))
+    }
+
+    @Test
+    fun `fetchMovies omits MediaSources from Fields query parameter while keeping MediaStreams`() {
+        server.enqueue(jsonResponse("""{"Items":[]}"""))
+
+        val result = client.fetchMovies(sampleConfig())
+
+        assertTrue(result is JellyfinResult.Success)
+        val target = server.takeRequest().target
+        val fields =
+            target
+                .substringAfter("Fields=", missingDelimiterValue = "")
+                .substringBefore("&")
+                .replace("%2C", ",", ignoreCase = true)
+                .split(",")
+        assertTrue(target, "MediaStreams" in fields)
+        assertFalse(target, "MediaSources" in fields)
+    }
+
+    @Test
+    fun `fetchMovies parses ImageTags containing null values without failing`() {
+        server.enqueue(
+            jsonResponse(
+                """
+                {
+                  "Items": [
+                    {
+                      "Id": "mov-null-tag",
+                      "Name": "Null Tag Cinema",
+                      "ProductionYear": 2025,
+                      "ImageTags": {"Primary": "tag1", "Logo": null}
+                    }
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+
+        val result = client.fetchMovies(sampleConfig())
+
+        assertTrue("Expected Success, got $result", result is JellyfinResult.Success)
+        val movie = (result as JellyfinResult.Success).value.single()
+        assertEquals("mov-null-tag", movie.id)
+        assertEquals(
+            "$baseUrl/Items/mov-null-tag/Images/Primary?fillWidth=800&quality=92&tag=tag1",
+            movie.primaryImageUrl,
+        )
+    }
+
+    @Test
+    fun `getPublicServerInfo follows same-origin 301 and 308 redirects`() {
+        for (statusCode in listOf(301, 308)) {
+            server.enqueue(
+                MockResponse
+                    .Builder()
+                    .code(statusCode)
+                    .addHeader("Location", "/jellyfin/System/Info/Public")
+                    .build(),
+            )
+            server.enqueue(
+                jsonResponse("""{"Id":"srv-redir-$statusCode","ServerName":"Proxy Jellyfin","Version":"10.10.3"}"""),
+            )
+
+            val result = client.getPublicServerInfo(baseUrl)
+
+            assertEquals(
+                JellyfinResult.Success(
+                    PublicServerInfo(
+                        id = "srv-redir-$statusCode",
+                        serverName = "Proxy Jellyfin",
+                        version = "10.10.3",
+                        localAddress = null,
+                        startupWizardCompleted = true,
+                    ),
+                ),
+                result,
+            )
+            assertEquals("/System/Info/Public", server.takeRequest().target)
+            assertEquals("/jellyfin/System/Info/Public", server.takeRequest().target)
+        }
+    }
+
+    @Test
+    fun `authenticateByName refuses cross-origin 307 and 308 redirects without forwarding password body`() {
+        val otherServer = MockWebServer()
+        otherServer.start()
+        try {
+            val otherUrl = otherServer.url("/Users/AuthenticateByName").toString()
+            for (statusCode in listOf(307, 308)) {
+                server.enqueue(
+                    MockResponse
+                        .Builder()
+                        .code(statusCode)
+                        .addHeader("Location", otherUrl)
+                        .build(),
+                )
+
+                val result = client.authenticateByName(baseUrl, "Sam", "s3cr3t", TEST_DEVICE_ID)
+
+                assertEquals(JellyfinResult.Error(JellyfinFailure.InvalidUrl), result)
+                assertEquals("/Users/AuthenticateByName", server.takeRequest().target)
+                assertEquals(0, otherServer.requestCount)
+            }
+        } finally {
+            otherServer.close()
+        }
     }
 
     // ── Sessions & PlayNow ───────────────────────────────────────────────────

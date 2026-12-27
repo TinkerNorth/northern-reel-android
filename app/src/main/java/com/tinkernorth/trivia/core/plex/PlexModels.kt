@@ -38,6 +38,7 @@ data class PlexResourceServer(
     val bestUri: String,
     val allUris: List<String>,
     val owned: Boolean,
+    val hasLocalConnection: Boolean = false,
 )
 
 /** A Plex Media Server announced over LAN GDM discovery (UDP port 32414). */
@@ -142,13 +143,14 @@ object PlexUrlNormalizer {
 
     /**
      * True when reaching [url] crosses onto another device on the local network and therefore
-     * requires `ACCESS_LOCAL_NETWORK` on Android 17+ (private/link-local IPs and `.local`,
-     * excluding loopback on this device).
+     * requires `ACCESS_LOCAL_NETWORK` on Android 17+ (private/link-local IPs, `.local`,
+     * `.home.arpa`, `.lan`, `.home`, `.internal`, single-label LAN hostnames, and private-IP
+     * `*.plex.direct` hostnames, excluding loopback on this device).
      */
     fun requiresLocalNetworkPermission(url: String): Boolean {
         val host = extractNormalizedHost(url) ?: return false
-        val isLoopback = isLoopbackHost(host)
-        return !isLoopback && isPrivateOrLocalHost(host)
+        if (isLoopbackHost(host)) return false
+        return isPrivateOrLocalHost(host) || isLocalDnsName(host) || plexDirectAddressScope(host) == AddressScope.LocalNetwork
     }
 
     /** True when [url] strictly targets this device's loopback interface (`127.0.0.0/8`, `::1`, or `localhost`). */
@@ -246,6 +248,14 @@ object PlexUrlNormalizer {
 
     private fun isLoopbackHost(host: String): Boolean = isLoopbackName(host) || addressScopeOf(host) == AddressScope.Loopback
 
+    private fun plexDirectAddressScope(host: String): AddressScope? {
+        if (!host.endsWith(PLEX_DIRECT_SUFFIX)) return null
+        val leadingLabel = host.substringBefore('.')
+        if ('-' !in leadingLabel) return null
+        return addressScopeOf(leadingLabel.replace('-', '.'))
+            ?: addressScopeOf(leadingLabel.replace('-', ':'))
+    }
+
     private data class PreparedInput(
         val url: String,
         val hadExplicitScheme: Boolean,
@@ -256,6 +266,7 @@ object PlexUrlNormalizer {
     private const val HTTP_SCHEME = "http"
     private const val HTTPS_SCHEME = "https"
     private const val MDNS_SUFFIX = ".local"
+    private const val PLEX_DIRECT_SUFFIX = ".plex.direct"
     private const val NO_PORT = -1
     private const val DEFAULT_EXPLICIT_HTTP_PORT = 80
     private const val DEFAULT_HTTPS_PORT = 443

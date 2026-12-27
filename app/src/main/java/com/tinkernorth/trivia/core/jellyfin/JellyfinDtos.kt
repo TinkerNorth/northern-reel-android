@@ -70,7 +70,7 @@ internal data class MovieItemDto(
     @SerialName("CommunityRating") val communityRating: Double? = null,
     @SerialName("Overview") val overview: String? = null,
     @SerialName("Genres") val genres: List<String>? = null,
-    @SerialName("ImageTags") val imageTags: Map<String, String>? = null,
+    @SerialName("ImageTags") val imageTags: Map<String, String?>? = null,
     @SerialName("BackdropImageTags") val backdropImageTags: List<String>? = null,
     @SerialName("UserData") val userData: MovieUserDataDto? = null,
     @SerialName("MediaStreams") val mediaStreams: List<MediaStreamDto>? = null,

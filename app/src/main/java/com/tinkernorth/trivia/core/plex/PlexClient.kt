@@ -3,6 +3,11 @@
 
 package com.tinkernorth.trivia.core.plex
 
+import com.tinkernorth.trivia.core.net.UriParts
+import com.tinkernorth.trivia.core.net.hostOf
+import com.tinkernorth.trivia.core.net.resolveReference
+import com.tinkernorth.trivia.core.net.splitUriReference
+import com.tinkernorth.trivia.core.net.toUriString
 import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import kotlinx.serialization.SerializationException
@@ -13,6 +18,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URI
+import java.net.URISyntaxException
 import java.net.URLEncoder
 
 /**
@@ -91,7 +97,7 @@ class PlexClient internal constructor(
 
     /**
      * Probes a Plex Media Server at [serverUrl] for its `machineIdentifier` and `friendlyName`.
-     * Uses `GET /` when [authToken] is provided (falling back to `/identity` on 404), or
+     * Uses `GET /` when [authToken] is provided (falling back to `/identity` on 401/403/404), or
      * `GET /identity` for unauthenticated probes.
      */
     fun probeServer(
@@ -107,7 +113,12 @@ class PlexClient internal constructor(
             return executeProbe("$base/identity", cleanClientId, authToken = null, fallbackName = fallbackName)
         }
         val rootResult = executeProbe("$base/", cleanClientId, authToken = cleanToken, fallbackName = fallbackName)
-        val shouldFallback = rootResult is PlexResult.Error && rootResult.failure == PlexFailure.Http(HttpURLConnection.HTTP_NOT_FOUND)
+        val shouldFallback =
+            rootResult is PlexResult.Error &&
+                (
+                    rootResult.failure == PlexFailure.Unauthorized ||
+                        rootResult.failure == PlexFailure.Http(HttpURLConnection.HTTP_NOT_FOUND)
+                )
         return if (shouldFallback) {
             executeProbe("$base/identity", cleanClientId, authToken = cleanToken, fallbackName = fallbackName)
         } else {
@@ -193,6 +204,7 @@ class PlexClient internal constructor(
             clientId = config.clientIdentifier,
             authToken = config.authToken,
             allowEmptyBody = true,
+            allowRedirects = false,
             connectTimeout = companionTimeoutMs,
             readTimeout = companionTimeoutMs,
         ).flatMap { PlexResult.Success(Unit) }
@@ -385,33 +397,158 @@ class PlexClient internal constructor(
         authToken: String?,
         allowEmptyBody: Boolean = false,
         mapNotFoundAsPinExpired: Boolean = false,
+        allowRedirects: Boolean = true,
         connectTimeout: Int = connectTimeoutMs,
         readTimeout: Int = readTimeoutMs,
     ): PlexResult<String> {
+        var request =
+            RawRequest(
+                url = url,
+                method = method,
+                clientId = clientId,
+                authToken = authToken,
+                allowEmptyBody = allowEmptyBody,
+                mapNotFoundAsPinExpired = mapNotFoundAsPinExpired,
+                allowRedirects = allowRedirects,
+                connectTimeout = connectTimeout,
+                readTimeout = readTimeout,
+            )
+        repeat(MAX_REDIRECTS + 1) { hop ->
+            when (val step = executeSingleRaw(request)) {
+                is RequestStep.Completed -> return step.result
+                is RequestStep.Redirect -> {
+                    val next =
+                        if (hop >= MAX_REDIRECTS) {
+                            PlexResult.Error(PlexFailure.Unreachable(ERROR_TOO_MANY_REDIRECTS))
+                        } else {
+                            resolveNextRedirect(request, step)
+                        }
+                    when (next) {
+                        is PlexResult.Success -> request = next.value
+                        is PlexResult.Error -> return next
+                    }
+                }
+            }
+        }
+        return PlexResult.Error(PlexFailure.Unreachable(ERROR_TOO_MANY_REDIRECTS))
+    }
+
+    private fun executeSingleRaw(request: RawRequest): RequestStep {
         var connection: HttpURLConnection? = null
         return try {
-            val targetUrl = URI(url).toURL()
+            val targetUrl = URI(request.url).toURL()
             val conn = (targetUrl.openConnection() as HttpURLConnection)
             connection = conn
-            prepareConnection(conn, method, clientId, authToken, connectTimeout, readTimeout)
-            readResponse(conn, allowEmptyBody, mapNotFoundAsPinExpired)
+            prepareConnection(
+                connection = conn,
+                method = request.method,
+                clientId = request.clientId,
+                authToken = request.authToken,
+                connectTimeout = request.connectTimeout,
+                readTimeout = request.readTimeout,
+            )
+            readStep(conn, request.allowEmptyBody, request.mapNotFoundAsPinExpired, request.allowRedirects)
         } catch (_: SocketTimeoutException) {
-            PlexResult.Error(PlexFailure.Timeout)
+            RequestStep.Completed(PlexResult.Error(PlexFailure.Timeout))
+        } catch (_: URISyntaxException) {
+            RequestStep.Completed(PlexResult.Error(PlexFailure.InvalidUrl))
         } catch (e: SecurityException) {
             val failure =
-                if (PlexUrlNormalizer.requiresLocalNetworkPermission(url)) {
+                if (PlexUrlNormalizer.requiresLocalNetworkPermission(request.url)) {
                     PlexFailure.LocalNetworkRequired
                 } else {
                     PlexFailure.Unreachable(e.message ?: e::class.java.simpleName)
                 }
-            PlexResult.Error(failure)
+            RequestStep.Completed(PlexResult.Error(failure))
         } catch (e: IOException) {
-            PlexResult.Error(PlexFailure.Unreachable(e.message ?: e::class.java.simpleName))
+            RequestStep.Completed(PlexResult.Error(PlexFailure.Unreachable(e.message ?: e::class.java.simpleName)))
         } catch (e: IllegalArgumentException) {
-            PlexResult.Error(PlexFailure.Unreachable(e.message ?: e::class.java.simpleName))
+            RequestStep.Completed(PlexResult.Error(PlexFailure.Unreachable(e.message ?: e::class.java.simpleName)))
         } finally {
             connection?.disconnect()
         }
+    }
+
+    private fun resolveNextRedirect(
+        current: RawRequest,
+        step: RequestStep.Redirect,
+    ): PlexResult<RawRequest> {
+        val resolved =
+            resolveRedirectParts(current.url, step.location)
+                ?: return PlexResult.Error(PlexFailure.InvalidUrl)
+        val nextUrl = resolved.toUriString()
+        if (isSchemeDowngrade(current.url, nextUrl)) {
+            return PlexResult.Error(PlexFailure.InvalidUrl)
+        }
+        val validationUrl = resolved.copy(query = null, fragment = null).toUriString()
+        if (validateTarget(validationUrl) == null) {
+            return failureForTarget(validationUrl)
+        }
+        val preserveMethod = step.status == HTTP_TEMPORARY_REDIRECT || step.status == HTTP_PERMANENT_REDIRECT
+        val nextMethod = if (preserveMethod) current.method else METHOD_GET
+        val nextToken = if (shouldPreserveAuth(current.url, nextUrl)) current.authToken else null
+        return PlexResult.Success(
+            current.copy(
+                url = nextUrl,
+                method = nextMethod,
+                authToken = nextToken,
+            ),
+        )
+    }
+
+    private fun resolveRedirectParts(
+        currentUrl: String,
+        location: String,
+    ): UriParts? {
+        if (location.any { it <= ' ' || it == '\u007F' }) return null
+        val resolved = resolveReference(splitUriReference(currentUrl), splitUriReference(location))
+        val scheme = resolved.scheme?.lowercase()
+        val validScheme = scheme == HTTP_SCHEME || scheme == HTTPS_SCHEME
+        return if (validScheme && !resolved.authority.isNullOrBlank()) resolved else null
+    }
+
+    private fun isSchemeDowngrade(
+        fromUrl: String,
+        toUrl: String,
+    ): Boolean =
+        fromUrl.startsWith(HTTPS_PREFIX, ignoreCase = true) &&
+            toUrl.startsWith(HTTP_PREFIX, ignoreCase = true)
+
+    private fun shouldPreserveAuth(
+        fromUrl: String,
+        toUrl: String,
+    ): Boolean {
+        val from = extractOrigin(fromUrl) ?: return false
+        val to = extractOrigin(toUrl) ?: return false
+        if (from.host != to.host) return false
+        val sameOrigin = from.scheme == to.scheme && from.port == to.port
+        val sameHostHttpsUpgrade = from.scheme == HTTP_SCHEME && to.scheme == HTTPS_SCHEME
+        return sameOrigin || sameHostHttpsUpgrade
+    }
+
+    private fun extractOrigin(url: String): UrlOrigin? {
+        val parts = splitUriReference(url)
+        val scheme = parts.scheme?.lowercase()
+        val authority = parts.authority
+        val host = authority?.let(::hostOf)?.lowercase()?.removeSuffix(".")
+        val port = if (scheme != null && authority != null) effectivePort(scheme, authority) else null
+        return if (scheme != null && host != null && port != null) {
+            UrlOrigin(scheme = scheme, host = host, port = port)
+        } else {
+            null
+        }
+    }
+
+    private fun effectivePort(
+        scheme: String,
+        authority: String,
+    ): Int? {
+        val hostAndPort = authority.substringAfterLast('@')
+        val afterHost = if (hostAndPort.startsWith('[')) hostAndPort.substringAfter(']') else hostAndPort
+        val defaultPort = if (scheme == HTTPS_SCHEME) DEFAULT_HTTPS_PORT else DEFAULT_EXPLICIT_HTTP_PORT
+        if (':' !in afterHost) return defaultPort
+        val rawPort = afterHost.substringAfter(':')
+        return if (rawPort.isEmpty()) defaultPort else rawPort.toIntOrNull()
     }
 
     private fun prepareConnection(
@@ -437,25 +574,37 @@ class PlexClient internal constructor(
         }
     }
 
-    private fun readResponse(
+    private fun readStep(
         connection: HttpURLConnection,
         allowEmptyBody: Boolean,
         mapNotFoundAsPinExpired: Boolean,
-    ): PlexResult<String> {
+        allowRedirects: Boolean,
+    ): RequestStep {
         val status = connection.responseCode
+        if (allowRedirects && status in REDIRECT_STATUSES) {
+            val location = connection.getHeaderField(HEADER_LOCATION)?.trim()?.takeIf { it.isNotEmpty() }
+            drainQuietly(connection.errorStream)
+            return if (location != null) {
+                RequestStep.Redirect(status, location)
+            } else {
+                RequestStep.Completed(PlexResult.Error(mapHttpStatus(status, mapNotFoundAsPinExpired)))
+            }
+        }
         if (status !in HTTP_OK_MIN..HTTP_OK_MAX) {
             drainQuietly(connection.errorStream)
-            return PlexResult.Error(mapHttpStatus(status, mapNotFoundAsPinExpired))
+            return RequestStep.Completed(PlexResult.Error(mapHttpStatus(status, mapNotFoundAsPinExpired)))
         }
         if (allowEmptyBody && status == HttpURLConnection.HTTP_NO_CONTENT) {
-            return PlexResult.Success("")
+            return RequestStep.Completed(PlexResult.Success(""))
         }
         val body = connection.inputStream.use { input -> readBodyCapped(input, MAX_RESPONSE_BYTES) }
-        return if (body == null) {
-            PlexResult.Error(PlexFailure.InvalidResponse)
-        } else {
-            PlexResult.Success(body)
-        }
+        val result =
+            if (body == null) {
+                PlexResult.Error(PlexFailure.InvalidResponse)
+            } else {
+                PlexResult.Success(body)
+            }
+        return RequestStep.Completed(result)
     }
 
     private fun mapHttpStatus(
@@ -534,10 +683,40 @@ class PlexClient internal constructor(
             is PlexResult.Error -> this
         }
 
+    private data class RawRequest(
+        val url: String,
+        val method: String,
+        val clientId: String,
+        val authToken: String?,
+        val allowEmptyBody: Boolean,
+        val mapNotFoundAsPinExpired: Boolean,
+        val allowRedirects: Boolean,
+        val connectTimeout: Int,
+        val readTimeout: Int,
+    )
+
+    private data class UrlOrigin(
+        val scheme: String,
+        val host: String,
+        val port: Int,
+    )
+
+    private sealed interface RequestStep {
+        data class Completed(
+            val result: PlexResult<String>,
+        ) : RequestStep
+
+        data class Redirect(
+            val status: Int,
+            val location: String,
+        ) : RequestStep
+    }
+
     companion object {
         const val PLEX_PRODUCT = "Northern Reel"
         const val PLEX_PLATFORM = "Android TV"
         const val PLEX_DEVICE = "Android TV"
+        const val HEADER_PLEX_TOKEN = "X-Plex-Token"
         const val DEFAULT_PLEX_TV_BASE_URL = "https://plex.tv"
         const val DEFAULT_MOVIES_LIMIT = 200
         const val MAX_MOVIES_LIMIT = 500
@@ -578,16 +757,33 @@ class PlexClient internal constructor(
         private const val METHOD_GET = "GET"
         private const val METHOD_POST = "POST"
         private const val HEADER_ACCEPT = "Accept"
+        private const val HEADER_LOCATION = "Location"
         private const val HEADER_PLEX_PRODUCT = "X-Plex-Product"
         private const val HEADER_PLEX_VERSION = "X-Plex-Version"
         private const val HEADER_PLEX_CLIENT_ID = "X-Plex-Client-Identifier"
         private const val HEADER_PLEX_PLATFORM = "X-Plex-Platform"
         private const val HEADER_PLEX_DEVICE = "X-Plex-Device"
-        private const val HEADER_PLEX_TOKEN = "X-Plex-Token"
         private const val CONTENT_TYPE_JSON = "application/json"
+        private const val HTTP_SCHEME = "http"
+        private const val HTTPS_SCHEME = "https"
         private const val HTTP_PREFIX = "http://"
+        private const val HTTPS_PREFIX = "https://"
+        private const val DEFAULT_EXPLICIT_HTTP_PORT = 80
+        private const val DEFAULT_HTTPS_PORT = 443
         private const val HTTP_OK_MIN = 200
         private const val HTTP_OK_MAX = 299
+        private const val HTTP_TEMPORARY_REDIRECT = 307
+        private const val HTTP_PERMANENT_REDIRECT = 308
+        private val REDIRECT_STATUSES =
+            setOf(
+                HttpURLConnection.HTTP_MOVED_PERM,
+                HttpURLConnection.HTTP_MOVED_TEMP,
+                HttpURLConnection.HTTP_SEE_OTHER,
+                HTTP_TEMPORARY_REDIRECT,
+                HTTP_PERMANENT_REDIRECT,
+            )
+        private const val MAX_REDIRECTS = 3
+        private const val ERROR_TOO_MANY_REDIRECTS = "Too many redirects"
         private const val SECTION_TYPE_MOVIE = "movie"
         private const val DEFAULT_MOVIES_SECTION_TITLE = "Movies"
         private const val DEFAULT_SERVER_NAME = "Plex Media Server"

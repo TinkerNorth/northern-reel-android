@@ -93,6 +93,26 @@ class KodiClientTest {
         assertEquals(KodiResult.Error(KodiFailure.InvalidUrl), KodiUrlNormalizer.normalize("http://127.0.0.1:99999"))
     }
 
+    @Test
+    fun `url normalizer defaults local DNS hostnames to http port 8080 and requires local network permission`() {
+        val localDnsHosts = listOf("kodi.lan", "htpc.home.arpa", "kodi.home", "kodi.internal")
+        for (host in localDnsHosts) {
+            val expectedUrl = "http://$host:8080"
+            assertEquals(
+                "Expected local DNS host '$host' to default to http port 8080",
+                KodiResult.Success(expectedUrl),
+                KodiUrlNormalizer.normalize(host),
+            )
+            assertTrue(
+                "Expected requiresLocalNetworkPermission to be true for $expectedUrl",
+                KodiUrlNormalizer.requiresLocalNetworkPermission(expectedUrl),
+            )
+        }
+
+        assertFalse(KodiUrlNormalizer.requiresLocalNetworkPermission("http://localhost:8080"))
+        assertFalse(KodiUrlNormalizer.requiresLocalNetworkPermission("http://127.0.0.1:8080"))
+    }
+
     // ── KodiBasicAuth ────────────────────────────────────────────────────────
 
     @Test

@@ -55,8 +55,10 @@ class LocalMediaStore
             label: String?,
         ): LocalMediaConfig {
             val cleanLabel = label?.trim()?.takeIf { it.isNotEmpty() } ?: WebDavUrlNormalizer.defaultLabelFor(normalizedUrl)
+            val preserveDeviceScan = if (state.value.enabled) state.value.config.deviceScanEnabled else false
             val updated =
                 state.value.config.copy(
+                    deviceScanEnabled = preserveDeviceScan,
                     webDavUrl = normalizedUrl,
                     webDavUsername = username,
                     webDavPassword = password,

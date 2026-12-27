@@ -101,7 +101,7 @@ fun SourcesConnectScreen(
     modifier: Modifier = Modifier,
     initialSource: MediaSourceKind? = null,
     finishOnConnect: Boolean = false,
-    onCheckTriviaServer: () -> Unit = viewModel::checkTriviaServer,
+    onCheckTriviaServer: (String) -> Unit = { viewModel.checkTriviaServer(it) },
 ) {
     val summaries by viewModel.sourceSummaries.collectAsStateWithLifecycle()
     val connectedSources by viewModel.connectedSources.collectAsStateWithLifecycle()
@@ -213,7 +213,10 @@ fun SourcesConnectScreen(
                             viewModel.resetTriviaServer()
                             showTriviaServerDialog = false
                         },
-                        onDismiss = { showTriviaServerDialog = false },
+                        onDismiss = {
+                            viewModel.clearTriviaServerCheck()
+                            showTriviaServerDialog = false
+                        },
                         onCheckConnection = onCheckTriviaServer,
                     ),
             )

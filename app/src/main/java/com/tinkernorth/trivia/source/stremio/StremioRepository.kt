@@ -8,6 +8,8 @@ import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceSummary
 import com.tinkernorth.trivia.core.stremio.StremioAddonInfo
@@ -95,29 +97,29 @@ class StremioRepository internal constructor(
      * `.../manifest.json`, base URLs, or `stremio://` links) and persists the resulting
      * [StremioConfig] when at least one `movie` catalog is advertised.
      */
-    suspend fun connectAddon(manifestUrl: String): StremioResult<StremioConfig> =
-        withContext(io) {
-            when (val probe = client.fetchManifest(manifestUrl)) {
-                is StremioResult.Error -> probe
-                is StremioResult.Success -> {
-                    val info = probe.value
-                    val primaryCatalogId = selectPrimaryCatalogId(info.movieCatalogIds)
-                    if (primaryCatalogId == null) {
-                        StremioResult.Error(StremioFailure.NoMovieCatalogs)
-                    } else {
-                        val config =
-                            StremioConfig(
-                                addonManifestUrl = info.manifestUrl,
-                                addonName = info.name,
-                                catalogId = primaryCatalogId,
-                                availableMovieCatalogIds = info.movieCatalogIds,
-                            )
-                        persistConnection(config)
-                        StremioResult.Success(config)
-                    }
+    suspend fun connectAddon(manifestUrl: String): StremioResult<StremioConfig> {
+        val probe = withContext(io) { client.fetchManifest(manifestUrl) }
+        return when (probe) {
+            is StremioResult.Error -> probe
+            is StremioResult.Success -> {
+                val info = probe.value
+                val primaryCatalogId = selectPrimaryCatalogId(info.movieCatalogIds)
+                if (primaryCatalogId == null) {
+                    StremioResult.Error(StremioFailure.NoMovieCatalogs)
+                } else {
+                    val config =
+                        StremioConfig(
+                            addonManifestUrl = info.manifestUrl,
+                            addonName = info.name,
+                            catalogId = primaryCatalogId,
+                            availableMovieCatalogIds = info.movieCatalogIds,
+                        )
+                    persistConnection(config)
+                    StremioResult.Success(config)
                 }
             }
         }
+    }
 
     /** Returns `true` when Stremio (`com.stremio.one`) is installed and launchable on this device. */
     fun isStremioInstalled(context: Context): Boolean = launcher.isStremioInstalled(context)
@@ -131,7 +133,7 @@ class StremioRepository internal constructor(
                 ?: return Result.failure(IllegalStateException(ERROR_NOT_CONNECTED))
         return when (val result = withContext(io) { client.fetchMovies(connected.config, filter, searchQuery) }) {
             is StremioResult.Success -> Result.success(result.value)
-            is StremioResult.Error -> Result.failure(IllegalStateException(messageForFailure(result.failure)))
+            is StremioResult.Error -> Result.failure(exceptionForFailure(result.failure))
         }
     }
 
@@ -188,6 +190,24 @@ private fun subtitleFor(config: StremioConfig): String {
         .removePrefix("https://")
         .removePrefix("http://")
 }
+
+private fun exceptionForFailure(failure: StremioFailure): SourceLoadException =
+    SourceLoadException(
+        message = messageForFailure(failure),
+        reason = failureReasonFor(failure),
+    )
+
+private fun failureReasonFor(failure: StremioFailure): SourceLoadFailureReason =
+    when (failure) {
+        StremioFailure.LocalNetworkRequired -> SourceLoadFailureReason.LocalNetworkRequired
+        StremioFailure.InvalidUrl,
+        is StremioFailure.Unreachable,
+        is StremioFailure.Http,
+        StremioFailure.NoMovieCatalogs,
+        StremioFailure.InvalidResponse,
+        StremioFailure.Timeout,
+        -> SourceLoadFailureReason.Other
+    }
 
 internal fun messageForFailure(failure: StremioFailure): String =
     when (failure) {

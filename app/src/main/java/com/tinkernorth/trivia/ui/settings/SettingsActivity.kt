@@ -53,10 +53,13 @@ class SettingsActivity : BaseScreenActivity() {
 
     private var capabilitiesState by mutableStateOf<DisplayCapabilitiesInfo?>(null)
     private var updateQrUrl by mutableStateOf<String?>(null)
+    private var pendingTriviaCheckAddress: String? = null
 
     private val localNetworkPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-            viewModel.checkConnection()
+            val pending = pendingTriviaCheckAddress
+            pendingTriviaCheckAddress = null
+            viewModel.checkConnection(pending)
         }
 
     @OptIn(ExperimentalFoundationApi::class)
@@ -100,6 +103,8 @@ class SettingsActivity : BaseScreenActivity() {
                                 onChangeTriviaServer = viewModel::changeServer,
                                 onUseDefaultServer = viewModel::useDefaultServer,
                                 onCheckConnection = ::checkTriviaServerConnection,
+                                onCheckServerAddress = ::checkTriviaServerAddress,
+                                onClearConnectionCheck = viewModel::clearConnectionCheck,
                                 onSetMusicLevel = { slideshow.setMusicLevel(it) },
                                 onSetSecondsPerSlide = { slideshow.setSecondsPerSlide(it) },
                                 onSetSlideTheme = { slideshow.setSlideTheme(it) },
@@ -163,9 +168,19 @@ class SettingsActivity : BaseScreenActivity() {
 
     private fun checkTriviaServerConnection() {
         if (viewModel.serverNeedsLocalNetworkPermission && !hasLocalNetworkPermission(this)) {
+            pendingTriviaCheckAddress = null
             localNetworkPermission.launch(LOCAL_NETWORK_PERMISSION)
         } else {
             viewModel.checkConnection()
+        }
+    }
+
+    private fun checkTriviaServerAddress(rawAddress: String) {
+        if (viewModel.addressNeedsLocalNetworkPermission(rawAddress) && !hasLocalNetworkPermission(this)) {
+            pendingTriviaCheckAddress = rawAddress
+            localNetworkPermission.launch(LOCAL_NETWORK_PERMISSION)
+        } else {
+            viewModel.checkConnection(rawAddress)
         }
     }
 

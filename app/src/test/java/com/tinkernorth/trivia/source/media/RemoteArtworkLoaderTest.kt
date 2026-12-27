@@ -5,9 +5,12 @@ package com.tinkernorth.trivia.source.media
 
 import android.graphics.Bitmap
 import com.tinkernorth.trivia.core.net.BYTES_PER_MB
+import com.tinkernorth.trivia.core.net.TestTls
+import com.tinkernorth.trivia.core.net.trustingTestServer
 import com.tinkernorth.trivia.core.net.urlOf
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -31,6 +34,7 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 class RemoteArtworkLoaderTest {
     @get:Rule
@@ -258,4 +262,200 @@ class RemoteArtworkLoaderTest {
             // Non-media file URLs remain rejected safely.
             assertNull(loader.load("file:///etc/hosts", 600, 900))
         }
+
+    @Test
+    fun `cancelling first concurrent caller mid-flight does not poison second caller with null`() =
+        runTest {
+            val cacheDir = File(folder.root, "cancel_dedup_art")
+            val arrived = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            server.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest): MockResponse {
+                        arrived.countDown()
+                        release.await(5, TimeUnit.SECONDS)
+                        return MockResponse.Builder().body(Buffer().write("concurrent-image-bytes".toByteArray())).build()
+                    }
+                }
+            val url = server.urlOf("/Items/99/Images/Primary")
+            val bitmap = fakeBitmap()
+            val loader =
+                RemoteArtworkLoader(
+                    memoryCacheBytes = 4 * BYTES_PER_MB,
+                    io = Dispatchers.IO,
+                    diskCacheDir = { cacheDir },
+                    decodeAsset = { _, _, _ -> null },
+                    decodeFile = { file, _, _ -> if (file.readText() == "concurrent-image-bytes") bitmap else null },
+                )
+
+            val first = async(Dispatchers.IO) { loader.load(url, 600, 900) }
+            val secondResult =
+                try {
+                    assertTrue(arrived.await(5, TimeUnit.SECONDS))
+                    val second = async(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) { loader.load(url, 600, 900) }
+                    first.cancel()
+                    release.countDown()
+                    first.join()
+                    second.await()
+                } finally {
+                    release.countDown()
+                }
+
+            assertTrue(first.isCancelled)
+            assertSame(bitmap, secondResult)
+        }
+
+    @Test
+    fun `urlMatchesHeaderPrefix normalizes scheme and host case and equivalent default ports`() {
+        assertTrue(urlMatchesHeaderPrefix("HTTP://NAS.LOCAL/movies/poster.jpg", "http://nas.local/movies"))
+        assertTrue(urlMatchesHeaderPrefix("http://nas.local/movies/poster.jpg", "HTTP://NAS.LOCAL/movies"))
+        assertTrue(urlMatchesHeaderPrefix("http://nas.local:80/movies/poster.jpg", "http://nas.local/movies"))
+        assertTrue(urlMatchesHeaderPrefix("http://nas.local/movies/poster.jpg", "http://nas.local:80/movies"))
+        assertTrue(urlMatchesHeaderPrefix("https://nas.example:443/a.jpg", "https://nas.example"))
+        assertTrue(urlMatchesHeaderPrefix("https://nas.example/a.jpg", "https://nas.example:443"))
+
+        assertFalse(urlMatchesHeaderPrefix("http://nas.local:8080/movies/poster.jpg", "http://nas.local/movies"))
+        assertFalse(urlMatchesHeaderPrefix("http://nas.local:443/movies/poster.jpg", "http://nas.local/movies"))
+        assertFalse(urlMatchesHeaderPrefix("https://nas.local/movies/poster.jpg", "http://nas.local/movies"))
+        assertFalse(urlMatchesHeaderPrefix("http://nas.local.evil/movies/poster.jpg", "http://nas.local/movies"))
+        assertFalse(urlMatchesHeaderPrefix("http://nas.local/movies-extra/poster.jpg", "http://nas.local/movies"))
+    }
+
+    @Test
+    fun `cross-origin redirect strips registered auth headers instead of forwarding secrets`() =
+        runTest {
+            val cacheDir = File(folder.root, "redirect_art")
+            val originHeaders = AtomicReference<Pair<String?, String?>?>()
+            val targetHeaders = AtomicReference<Pair<String?, String?>?>()
+            val targetServer = MockWebServer()
+            targetServer.start()
+            try {
+                targetServer.dispatcher =
+                    object : Dispatcher() {
+                        override fun dispatch(request: RecordedRequest): MockResponse {
+                            targetHeaders.set(request.headers["Authorization"] to request.headers["X-Plex-Token"])
+                            return MockResponse.Builder().body(Buffer().write("redirected-image-bytes".toByteArray())).build()
+                        }
+                    }
+                val targetUrl = targetServer.urlOf("/cdn/poster.jpg")
+                server.dispatcher =
+                    object : Dispatcher() {
+                        override fun dispatch(request: RecordedRequest): MockResponse {
+                            originHeaders.set(request.headers["Authorization"] to request.headers["X-Plex-Token"])
+                            return MockResponse
+                                .Builder()
+                                .code(302)
+                                .addHeader("Location", targetUrl)
+                                .build()
+                        }
+                    }
+                val originPrefix = server.urlOf("").trimEnd('/')
+                val bitmap = fakeBitmap()
+                val loader =
+                    RemoteArtworkLoader(
+                        memoryCacheBytes = 4 * BYTES_PER_MB,
+                        io = Dispatchers.IO,
+                        diskCacheDir = { cacheDir },
+                        decodeAsset = { _, _, _ -> null },
+                        decodeFile = { file, _, _ -> if (file.readText() == "redirected-image-bytes") bitmap else null },
+                    )
+                loader.registerUrlHeaders(
+                    originPrefix,
+                    mapOf("Authorization" to "Basic origin-secret", "X-Plex-Token" to "plex-secret"),
+                )
+
+                val loaded = loader.load("$originPrefix/poster.jpg", 600, 900)
+
+                assertSame(bitmap, loaded)
+                assertEquals("Basic origin-secret" to "plex-secret", originHeaders.get())
+                assertEquals(null to null, targetHeaders.get())
+            } finally {
+                targetServer.close()
+            }
+        }
+
+    @Test
+    fun `public cleartext http urls and cleartext redirects are refused while lan cleartext and https are allowed`() =
+        runTest {
+            assertFalse(RemoteArtworkLoader.isAllowedRemoteUrl("http://public.example.com/poster.jpg"))
+            assertFalse(RemoteArtworkLoader.isAllowedRemoteUrl("http://8.8.8.8/poster.jpg"))
+            assertTrue(RemoteArtworkLoader.isAllowedRemoteUrl("https://public.example.com/poster.jpg"))
+            assertTrue(RemoteArtworkLoader.isAllowedRemoteUrl("http://nas.local/poster.jpg"))
+            assertTrue(RemoteArtworkLoader.isAllowedRemoteUrl("http://192.168.1.25:8096/poster.jpg"))
+            assertTrue(RemoteArtworkLoader.isAllowedRemoteUrl("http://127.0.0.1:8080/poster.jpg"))
+            assertNull(RemoteArtworkLoader.resolveRedirectTarget("https://nas.local/a.jpg", "http://nas.local/b.jpg"))
+            assertNull(RemoteArtworkLoader.resolveRedirectTarget("http://nas.local/a.jpg", "http://public.example.com/b.jpg"))
+            assertEquals(
+                "https://nas.local/b.jpg",
+                RemoteArtworkLoader.resolveRedirectTarget("http://nas.local/a.jpg", "https://nas.local/b.jpg"),
+            )
+
+            val loader =
+                RemoteArtworkLoader(
+                    memoryCacheBytes = 4 * BYTES_PER_MB,
+                    io = Dispatchers.IO,
+                    diskCacheDir = { File(folder.root, "public_http_art") },
+                    decodeAsset = { _, _, _ -> null },
+                    decodeFile = { _, _, _ -> fakeBitmap() },
+                )
+            assertNull(loader.load("http://public.example.com/poster.jpg", 600, 900))
+        }
+
+    @Test
+    fun `same-host http to https redirect preserves registered auth headers`() {
+        assertTrue(RemoteArtworkLoader.isSameHostHttpsUpgrade("http://nas.local/poster.jpg", "https://nas.local/poster.jpg"))
+        assertTrue(RemoteArtworkLoader.isSameHostHttpsUpgrade("http://nas.local:8096/a.jpg", "https://nas.local:8920/a.jpg"))
+        assertFalse(RemoteArtworkLoader.isSameHostHttpsUpgrade("http://nas.local/a.jpg", "https://other.example/a.jpg"))
+        assertFalse(RemoteArtworkLoader.isSameHostHttpsUpgrade("https://nas.local/a.jpg", "http://nas.local/a.jpg"))
+
+        trustingTestServer {
+            runTest {
+                val cacheDir = File(folder.root, "https_upgrade_art")
+                val targetHeaders = AtomicReference<Pair<String?, String?>?>()
+                val secureServer = MockWebServer()
+                secureServer.useHttps(TestTls.server.sslSocketFactory())
+                secureServer.start()
+                try {
+                    secureServer.dispatcher =
+                        object : Dispatcher() {
+                            override fun dispatch(request: RecordedRequest): MockResponse {
+                                targetHeaders.set(request.headers["Authorization"] to request.headers["X-Plex-Token"])
+                                return MockResponse.Builder().body(Buffer().write("upgraded-image-bytes".toByteArray())).build()
+                            }
+                        }
+                    val secureUrl = secureServer.urlOf("/secure/poster.jpg")
+                    server.dispatcher =
+                        object : Dispatcher() {
+                            override fun dispatch(request: RecordedRequest): MockResponse =
+                                MockResponse
+                                    .Builder()
+                                    .code(301)
+                                    .addHeader("Location", secureUrl)
+                                    .build()
+                        }
+                    val originPrefix = server.urlOf("").trimEnd('/')
+                    val bitmap = fakeBitmap()
+                    val loader =
+                        RemoteArtworkLoader(
+                            memoryCacheBytes = 4 * BYTES_PER_MB,
+                            io = Dispatchers.IO,
+                            diskCacheDir = { cacheDir },
+                            decodeAsset = { _, _, _ -> null },
+                            decodeFile = { file, _, _ -> if (file.readText() == "upgraded-image-bytes") bitmap else null },
+                        )
+                    loader.registerUrlHeaders(
+                        originPrefix,
+                        mapOf("Authorization" to "Basic nas-secret", "X-Plex-Token" to "plex-tok"),
+                    )
+
+                    val loaded = loader.load("$originPrefix/poster.jpg", 600, 900)
+
+                    assertSame(bitmap, loaded)
+                    assertEquals("Basic nas-secret" to "plex-tok", targetHeaders.get())
+                } finally {
+                    secureServer.close()
+                }
+            }
+        }
+    }
 }

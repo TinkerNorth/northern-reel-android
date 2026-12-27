@@ -11,6 +11,8 @@ import com.tinkernorth.trivia.core.sources.MediaFilter
 import com.tinkernorth.trivia.core.sources.MediaSourceKind
 import com.tinkernorth.trivia.core.sources.MediaSourceProvider
 import com.tinkernorth.trivia.core.sources.SourceLaunchResult
+import com.tinkernorth.trivia.core.sources.SourceLoadException
+import com.tinkernorth.trivia.core.sources.SourceLoadFailureReason
 import com.tinkernorth.trivia.core.sources.SourceMovie
 import com.tinkernorth.trivia.core.sources.SourceMoviesState
 import com.tinkernorth.trivia.core.sources.SourceSummary
@@ -28,6 +30,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -142,13 +145,13 @@ class MediaSourceHubTest {
             val reopened = MediaSourceHub(context, setOf(fakeKodi, fakePlex), backgroundScope)
             assertEquals(MediaSourceKind.KODI, reopened.activeSourceKind.value)
 
-            // Disconnect active Kodi -> promotes Plex, clears Kodi's movie count, resets moviesState.
+            // Disconnect active Kodi -> promotes Plex, clears Kodi's movie count, and starts loading Plex.
             hub.loadMovies(MediaFilter.ALL, null)
             assertEquals(1, hub.summaryOf(MediaSourceKind.KODI).movieCount)
             hub.disconnect(MediaSourceKind.KODI)
             assertEquals(MediaSourceKind.PLEX, hub.activeSourceKind.value)
             assertEquals("plex", backing[MediaSourceHub.KEY_ACTIVE_SOURCE])
-            assertEquals(SourceMoviesState.Idle, hub.moviesState.value)
+            assertEquals(SourceMoviesState.Loading, hub.moviesState.value)
             assertNull(hub.summaryOf(MediaSourceKind.KODI).movieCount)
             assertEquals(listOf(MediaSourceKind.PLEX), hub.connectedRealSources.value.map { it.kind })
 
@@ -366,6 +369,163 @@ class MediaSourceHubTest {
             assertNull(hub.summaryOf(MediaSourceKind.PLEX).movieCount)
         }
 
+    @Test
+    fun `cancelling caller coroutine mid-load does not leave moviesState stranded in Loading`() =
+        runTest {
+            val (context, _) = mapBackedPrefs()
+            val gate = CompletableDeferred<Result<List<SourceMovie>>>()
+            val expectedMovie = fakeMovie("p1", MediaSourceKind.PLEX, "Arrival")
+            val slowPlex =
+                FakeProvider(
+                    kind = MediaSourceKind.PLEX,
+                    connected = true,
+                    serverName = "Slow Plex",
+                    deferredResult = gate,
+                )
+            val hub = MediaSourceHub(context, setOf(slowPlex), backgroundScope)
+
+            val callerJob = launch { hub.loadMovies() }
+            runCurrent()
+            assertEquals(SourceMoviesState.Loading, hub.moviesState.value)
+
+            callerJob.cancel()
+            runCurrent()
+
+            gate.complete(Result.success(listOf(expectedMovie)))
+            runCurrent()
+
+            val expectedReady = SourceMoviesState.Ready(sourceKind = MediaSourceKind.PLEX, movies = listOf(expectedMovie))
+            assertEquals(expectedReady, hub.moviesState.value)
+        }
+
+    @Test
+    fun `loadMovies deduplicates movies with duplicate ids in Ready state`() =
+        runTest {
+            val (context, _) = mapBackedPrefs()
+            val duplicateMovies =
+                listOf(
+                    fakeMovie("m1", MediaSourceKind.PLEX, "Arrival"),
+                    fakeMovie("m2", MediaSourceKind.PLEX, "Dune"),
+                    fakeMovie("m1", MediaSourceKind.PLEX, "Arrival Duplicate"),
+                )
+            val plex =
+                FakeProvider(
+                    kind = MediaSourceKind.PLEX,
+                    connected = true,
+                    serverName = "Living Room Plex",
+                    movies = duplicateMovies,
+                )
+            val hub = MediaSourceHub(context, setOf(plex), backgroundScope)
+
+            val ready = hub.loadMovies() as SourceMoviesState.Ready
+
+            assertEquals(listOf("m1", "m2"), ready.movies.map { it.id })
+            assertEquals(listOf("Arrival", "Dune"), ready.movies.map { it.name })
+            assertEquals(2, hub.summaryOf(MediaSourceKind.PLEX).movieCount)
+        }
+
+    @Test
+    fun `disconnecting active source promotes remaining connected source and loads its movies`() =
+        runTest {
+            val (context, _) = mapBackedPrefs()
+            val plexMovies = listOf(fakeMovie("p1", MediaSourceKind.PLEX, "Arrival"))
+            val kodiMovies = listOf(fakeMovie("k1", MediaSourceKind.KODI, "Blade Runner"))
+            val plex =
+                FakeProvider(
+                    kind = MediaSourceKind.PLEX,
+                    connected = true,
+                    serverName = "Living Room Plex",
+                    movies = plexMovies,
+                )
+            val kodi =
+                FakeProvider(
+                    kind = MediaSourceKind.KODI,
+                    connected = true,
+                    serverName = "Theater Kodi",
+                    movies = kodiMovies,
+                )
+            val hub = MediaSourceHub(context, setOf(plex, kodi), backgroundScope)
+            hub.selectSource(MediaSourceKind.KODI)
+            hub.loadMovies()
+
+            hub.disconnect(MediaSourceKind.KODI)
+            runCurrent()
+
+            assertEquals(MediaSourceKind.PLEX, hub.activeSourceKind.value)
+            val expectedReady = SourceMoviesState.Ready(sourceKind = MediaSourceKind.PLEX, movies = plexMovies)
+            assertEquals(expectedReady, hub.moviesState.value)
+        }
+
+    @Test
+    fun `load failure with SourceLoadException surfaces failure reason on Failed state`() =
+        runTest {
+            val (context, _) = mapBackedPrefs()
+            val errorMessage = "Allow local network access to reach Plex"
+            val failure =
+                SourceLoadException(
+                    message = errorMessage,
+                    reason = SourceLoadFailureReason.LocalNetworkRequired,
+                )
+            val failingPlex =
+                FakeProvider(
+                    kind = MediaSourceKind.PLEX,
+                    connected = true,
+                    serverName = "Living Room Plex",
+                    deferredResult = CompletableDeferred(Result.failure(failure)),
+                )
+            val hub = MediaSourceHub(context, setOf(failingPlex), backgroundScope)
+
+            val failed = hub.loadMovies() as SourceMoviesState.Failed
+
+            assertEquals(MediaSourceKind.PLEX, failed.sourceKind)
+            assertEquals(errorMessage, failed.message)
+            assertEquals(SourceLoadFailureReason.LocalNetworkRequired, failed.reason)
+            assertEquals(failed, hub.moviesState.value)
+        }
+
+    @Test
+    fun `reconnecting the same active source via onSourceConnected clears stale count, resets filter, and loads fresh movies`() =
+        runTest {
+            val (context, _) = mapBackedPrefs()
+            val initialMovies =
+                listOf(
+                    fakeMovie("p1", MediaSourceKind.PLEX, "Arrival"),
+                    fakeMovie("p2", MediaSourceKind.PLEX, "Dune"),
+                )
+            val reconnectedMovies = listOf(fakeMovie("p3", MediaSourceKind.PLEX, "Interstellar"))
+            val plex =
+                FakeProvider(
+                    kind = MediaSourceKind.PLEX,
+                    connected = true,
+                    serverName = "Living Room Plex",
+                    movies = initialMovies,
+                )
+            val hub = MediaSourceHub(context, setOf(plex), backgroundScope)
+
+            hub.loadMovies(MediaFilter.ALL)
+            assertEquals(2, hub.summaryOf(MediaSourceKind.PLEX).movieCount)
+
+            hub.loadMovies(MediaFilter.FAVORITES)
+            assertEquals(MediaFilter.FAVORITES, hub.activeFilter.value)
+
+            val reconnectGate = CompletableDeferred<Result<List<SourceMovie>>>()
+            plex.deferredResult = reconnectGate
+            hub.onSourceConnected(MediaSourceKind.PLEX)
+
+            assertEquals(MediaFilter.ALL, hub.activeFilter.value)
+            assertNull(hub.summaryOf(MediaSourceKind.PLEX).movieCount)
+
+            runCurrent()
+            assertEquals(SourceMoviesState.Loading, hub.moviesState.value)
+
+            reconnectGate.complete(Result.success(reconnectedMovies))
+            runCurrent()
+
+            val expectedReady = SourceMoviesState.Ready(sourceKind = MediaSourceKind.PLEX, movies = reconnectedMovies)
+            assertEquals(expectedReady, hub.moviesState.value)
+            assertEquals(1, hub.summaryOf(MediaSourceKind.PLEX).movieCount)
+        }
+
     private fun MediaSourceHub.summaryOf(kind: MediaSourceKind): SourceSummary = sourceSummaries.value.first { it.kind == kind }
 
     private fun MediaSourceHub.connectedSummaryOf(kind: MediaSourceKind): SourceSummary =
@@ -398,7 +558,7 @@ class MediaSourceHubTest {
         connected: Boolean,
         serverName: String?,
         private val movies: List<SourceMovie> = emptyList(),
-        private val deferredResult: CompletableDeferred<Result<List<SourceMovie>>>? = null,
+        var deferredResult: CompletableDeferred<Result<List<SourceMovie>>>? = null,
     ) : MediaSourceProvider {
         private val summaryFlow =
             MutableStateFlow(

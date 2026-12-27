@@ -162,15 +162,17 @@ class WebDavClient internal constructor(
         if (responseResult !is WebDavResult.Success) {
             return PropfindStep.Done(responseResult)
         }
-        val redirect = resolveRedirectIfNeeded(url, responseResult.value, hop)
+        val redirect = resolveRedirectIfNeeded(target, responseResult.value, hop)
         return when (redirect) {
             null -> PropfindStep.Done(mapPropfindResponse(responseResult.value))
             is WebDavResult.Error -> PropfindStep.Done(redirect)
-            is WebDavResult.Success ->
+            is WebDavResult.Success -> {
+                val keepAuth = sameOrigin(target, redirect.value) || isSameHostHttpsUpgrade(target, redirect.value)
                 PropfindStep.Redirect(
                     nextUrl = redirect.value.fullUrl,
-                    nextAuth = if (sameOrigin(target, redirect.value)) authHeader else null,
+                    nextAuth = if (keepAuth) authHeader else null,
                 )
+            }
         }
     }
 
@@ -186,7 +188,7 @@ class WebDavClient internal constructor(
     }
 
     private fun resolveRedirectIfNeeded(
-        currentUrl: String,
+        currentTarget: ConnectionTarget,
         response: HttpResponse,
         hop: Int,
     ): WebDavResult<ConnectionTarget>? {
@@ -194,9 +196,11 @@ class WebDavClient internal constructor(
         if (response.statusCode !in REDIRECT_CODES || location.isNullOrBlank() || hop >= MAX_REDIRECTS) {
             return null
         }
-        val nextUrl = resolveHref(currentUrl, location) ?: return WebDavResult.Error(WebDavFailure.InvalidResponse)
+        val nextUrl = resolveHref(currentTarget.fullUrl, location) ?: return WebDavResult.Error(WebDavFailure.InvalidResponse)
         val nextTarget = parseConnectionTarget(nextUrl) ?: return WebDavResult.Error(WebDavFailure.InvalidUrl)
         return when {
+            currentTarget.isHttps && !nextTarget.isHttps ->
+                WebDavResult.Error(WebDavFailure.InvalidUrl)
             !nextTarget.isHttps && !WebDavUrlNormalizer.isCleartextHostAllowed(nextUrl) ->
                 WebDavResult.Error(WebDavFailure.InvalidUrl)
             WebDavUrlNormalizer.requiresLocalNetworkPermission(nextUrl) && !localNetworkAllowed() ->
@@ -244,17 +248,30 @@ class WebDavClient internal constructor(
 
     private fun openSocket(target: ConnectionTarget): Socket {
         val raw = Socket()
-        raw.connect(InetSocketAddress(target.host, target.port), connectTimeoutMs)
-        raw.soTimeout = readTimeoutMs
-        if (!target.isHttps) return raw
-        val ssl = sslSocketFactory.createSocket(raw, target.host, target.port, true) as SSLSocket
-        ssl.soTimeout = readTimeoutMs
-        ssl.startHandshake()
-        if (!hostnameVerifier.verify(target.host, ssl.session)) {
-            closeQuietly(ssl)
-            throw SSLPeerUnverifiedException("Hostname verification failed for ${target.host}")
+        var ssl: SSLSocket? = null
+        var connected = false
+        try {
+            raw.connect(InetSocketAddress(target.host, target.port), connectTimeoutMs)
+            raw.soTimeout = readTimeoutMs
+            if (!target.isHttps) {
+                connected = true
+                return raw
+            }
+            val tlsSocket = sslSocketFactory.createSocket(raw, target.host, target.port, true) as SSLSocket
+            ssl = tlsSocket
+            tlsSocket.soTimeout = readTimeoutMs
+            tlsSocket.startHandshake()
+            if (!hostnameVerifier.verify(target.host, tlsSocket.session)) {
+                throw SSLPeerUnverifiedException("Hostname verification failed for ${target.host}")
+            }
+            connected = true
+            return tlsSocket
+        } finally {
+            if (!connected) {
+                closeQuietly(ssl)
+                closeQuietly(raw)
+            }
         }
-        return ssl
     }
 
     private fun writePropfindRequest(
@@ -490,6 +507,11 @@ class WebDavClient internal constructor(
         b: ConnectionTarget,
     ): Boolean = a.isHttps == b.isHttps && a.host.equals(b.host, ignoreCase = true) && a.port == b.port
 
+    private fun isSameHostHttpsUpgrade(
+        from: ConnectionTarget,
+        to: ConnectionTarget,
+    ): Boolean = !from.isHttps && to.isHttps && from.host.equals(to.host, ignoreCase = true)
+
     private fun closeQuietly(socket: Socket?) {
         if (socket == null) return
         try {
@@ -620,14 +642,38 @@ class WebDavClient internal constructor(
             folderBaseUrl: String,
             rawHref: String,
         ): String? {
-            val sanitized = rawHref.trim().replace(" ", "%20")
-            if (sanitized.isEmpty()) return null
-            val baseParts = splitUriReference(folderBaseUrl)
-            val refParts = splitUriReference(sanitized)
-            val resolved = resolveReference(baseParts, refParts).toUriString()
-            val scheme = splitUriReference(resolved).scheme?.lowercase()
-            return resolved.takeIf { scheme == "http" || scheme == "https" }
+            val trimmed = rawHref.trim()
+            if (trimmed.isEmpty()) return null
+            val resolved = resolveReference(splitUriReference(folderBaseUrl), splitUriReference(trimmed))
+            val scheme = resolved.scheme?.lowercase(Locale.US)
+            val isHttpScheme = scheme == HTTP_SCHEME || scheme == HTTPS_SCHEME
+            val normalizedAuthority = resolved.authority?.let(::normalizeResolvedAuthority)
+            if (!isHttpScheme || normalizedAuthority == null) return null
+            val normalized =
+                resolved.copy(
+                    scheme = scheme,
+                    authority = normalizedAuthority,
+                    path = encodeUnsafeUriChars(resolved.path),
+                    query = resolved.query?.let(::encodeUnsafeUriChars),
+                    fragment = null,
+                )
+            return normalized.toUriString()
         }
+
+        private fun normalizeResolvedAuthority(authority: String): String? {
+            if (authority.isEmpty() || '@' in authority) return null
+            val host = hostOf(authority)?.lowercase(Locale.US)?.takeIf { it.isNotEmpty() } ?: return null
+            val afterHost = if (authority.startsWith('[')) authority.substringAfter(']') else authority
+            val rawPort = if (':' in afterHost) afterHost.substringAfter(':') else ""
+            val formattedHost = if (':' in host) "[$host]" else host
+            return if (rawPort.isEmpty()) formattedHost else "$formattedHost:$rawPort"
+        }
+
+        private fun encodeUnsafeUriChars(value: String): String =
+            value
+                .replace(" ", "%20")
+                .replace("[", "%5B")
+                .replace("]", "%5D")
 
         internal fun percentDecodePathSegment(encoded: String): String {
             if ('%' !in encoded) return encoded
@@ -822,6 +868,8 @@ class WebDavClient internal constructor(
         private const val WEBDAV_ID_PREFIX = "webdav:"
         private const val VIDEO_THUMB_PREFIX = "video-thumb://"
         private const val ID_HEX_LENGTH = 16
+        private const val HTTP_SCHEME = "http"
+        private const val HTTPS_SCHEME = "https"
         private const val HTTP_PREFIX = "http://"
         private const val DEFAULT_HTTP_PORT = 80
         private const val DEFAULT_HTTPS_PORT = 443

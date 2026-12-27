@@ -179,13 +179,14 @@ object JellyfinUrlNormalizer {
 
     /**
      * True when reaching [url] crosses onto another device on the local network and therefore
-     * requires `ACCESS_LOCAL_NETWORK` on Android 17+ (private/link-local IPs and `.local`,
-     * excluding loopback on this device).
+     * requires `ACCESS_LOCAL_NETWORK` on Android 17+ (private/link-local IPs, `.local`,
+     * `.home.arpa`, `.lan`, `.home`, `.internal`, and single-label LAN hostnames, excluding
+     * loopback on this device).
      */
     fun requiresLocalNetworkPermission(url: String): Boolean {
         val host = extractNormalizedHost(url) ?: return false
         val isLoopback = isLoopbackName(host) || addressScopeOf(host) == AddressScope.Loopback
-        return !isLoopback && isPrivateOrLocalHost(host)
+        return !isLoopback && (isPrivateOrLocalHost(host) || isLocalDnsName(host))
     }
 
     internal fun extractNormalizedHost(url: String): String? {
