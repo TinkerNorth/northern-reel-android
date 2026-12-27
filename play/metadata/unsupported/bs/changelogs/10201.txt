@@ -1,0 +1,1 @@
+Northern Reel 1.2.1: biblioteke filmova sada se uredno učitavaju nakon povezivanja sa servisima Jellyfin, Plex, Emby, Kodi, lokalnom/USB/WebDAV pohranom ili Stremio, uz ispravke pouzdanosti za sve veze.

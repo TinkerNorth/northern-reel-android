@@ -1,0 +1,1 @@
+Northern Reel 1.2.1: Filmbibliotheken werden nach dem Verbinden von Jellyfin, Plex, Emby, Kodi, lokalem/USB/WebDAV-Speicher oder Stremio zuverlässig fertig geladen, mit Stabilitätskorrekturen für alle Verbindungen.
