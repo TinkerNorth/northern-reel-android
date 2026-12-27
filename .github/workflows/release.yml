@@ -569,7 +569,7 @@ jobs:
           ls -l scan/
 
       - name: Vulnerability scan (Grype)
-        uses: anchore/scan-action@27805bf3b4e84b4a5c980df22ed233c00390a439 # v7.4.2
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         id: grype
         with:
           path: scan/
@@ -589,7 +589,7 @@ jobs:
           category: release-grype
 
       - name: Generate SBOM (SPDX)
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: scan/
           format: spdx-json
@@ -598,7 +598,7 @@ jobs:
           upload-release-assets: false
 
       - name: Generate SBOM (CycloneDX)
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: scan/
           format: cyclonedx-json
@@ -720,7 +720,7 @@ jobs:
       # to the previous release; the flip below is what makes publication
       # atomic for every client polling latest.json.
       - name: Upload to GitHub Releases (as draft)
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
