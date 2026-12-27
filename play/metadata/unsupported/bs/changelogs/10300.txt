@@ -1,0 +1,1 @@
+Northern Reel 1.3.0: pregledajte svaku povezanu videoteku u vlastitom redu u Biblioteci, Omiljenim i Pretrazi, učitavajte cijelu kolekciju po stranicama i pretražujte sve izvore tastaturom ili mikrofonom.

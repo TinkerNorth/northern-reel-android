@@ -1,0 +1,1 @@
+Northern Reel 1.3.0 : parcourez chaque bibliothèque connectée sur sa propre ligne dans Bibliothèque, Favoris et Recherche, chargez toute votre collection page par page et recherchez partout au clavier ou à la voix.

@@ -1,0 +1,1 @@
+Northern Reel 1.3.0: Jede verbundene Filmbibliothek erscheint jetzt in einer eigenen Zeile für Bibliothek, Favoriten und Suche, lädt vollständige Sammlungen seitenweise nach und unterstützt Tastatur- und Sprachsuche über alle Quellen.
