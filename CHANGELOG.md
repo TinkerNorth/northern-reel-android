@@ -11,6 +11,20 @@ release.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-27
+
+The pre-show transition now gives everyone time to settle in before the
+movie starts, with a fuller cinema courtesy reminder and unclipped chimes
+and announcements.
+
+### Changed
+
+- **Longer, fuller pre-show transition.** The courtesy reminder screen now
+  holds for 30 seconds with a complete cinema etiquette message, spoken
+  announcement, and countdown timer before advancing, and the Up Next
+  title card now holds for 15 seconds so the full fanfare and feature
+  announcement play cleanly.
+
 ## [1.3.0] - 2026-12-26
 
 Browse every connected movie library at once in its own row, scroll

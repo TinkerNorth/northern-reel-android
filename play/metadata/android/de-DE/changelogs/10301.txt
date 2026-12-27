@@ -1,0 +1,1 @@
+Northern Reel 1.3.1: Der Hinweis vor dem Film bleibt jetzt 30 Sekunden mit einer vollständigeren Kino-Ankündigung und Countdown sichtbar, und die Titelkarte davor läuft 15 Sekunden für ungekürzte Klänge und Ansagen.
