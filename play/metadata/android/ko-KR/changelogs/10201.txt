@@ -1,0 +1,1 @@
+Northern Reel 1.2.1: Jellyfin, Plex, Emby, Kodi, 로컬/USB/WebDAV 또는 Stremio를 연결한 뒤 영화 라이브러리가 멈추지 않고 정상적으로 불러와지며 모든 연결의 안정성이 개선되었어요.

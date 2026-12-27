@@ -1,0 +1,1 @@
+Northern Reel 1.2.1: movie libraries now finish loading cleanly after connecting Jellyfin, Plex, Emby, Kodi, local/USB/WebDAV, or Stremio, with reliability fixes across all connections.
