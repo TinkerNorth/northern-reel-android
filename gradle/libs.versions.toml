@@ -24,7 +24,7 @@ serialization = "1.11.0"
 profileinstaller = "1.4.1"
 media3 = "1.11.1"
 # A LiteRT bump needs more than this line: see "Updating dependencies" in CONTRIBUTING.md.
-litert = "2.3.0"
+litert = "2.5.0"
 guava = "33.7.2-android"
 zxing = "3.5.4"
 firebaseBom = "34.19.0"
